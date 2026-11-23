@@ -366,6 +366,13 @@ def test_profile_buttons_end_where_the_profile_box_ends(results):
     # Target, Save/Reload, Save as, Load, then the empty space under Auto Load and its
     # gap: a stretch, with no size or layout gap of its own, so the header is no wider.
     assert lined["stretch"] == [390, 126, 126, 126, 200 + 8] and lined["last item"] == "stretch"
+    # v108.190: the camera button is in no layout (a child of the column), so the row's items and
+    # stretches, and so the header's size, are as before; it stands one gap after Load, as tall,
+    # as wide as Load and no wider than the Auto Load selector, and follows Load when it moves.
+    assert lined["camera stretch"] == [390, 126, 126, 126, 200 + 8]
+    assert lined["camera items"] == ["w", "w", "w", "w", "stretch"] and lined["camera parent is the column"]
+    assert lined["camera geometry"] == [658 + 126 + 8, 4, 126, 40]
+    assert lined["narrow selector"] == [658 + 126 + 8, 90]
 
 
 def test_taskbar_restore_and_exit_launches(results):

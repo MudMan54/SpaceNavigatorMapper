@@ -1719,6 +1719,31 @@ def profile_buttons_case():
     lined.apply()
     out["stretch"] = [row.itemAt(i).stretch for i in range(row.count())]
     out["last item"] = row.itemAt(row.count() - 1).kind
+    # v108.190: the camera button after Load, in the space under the Auto Load selector.
+    column2 = fakeqt.QWidget()
+    layout2 = fakeqt.QVBoxLayout(column2)
+    layout2.setContentsMargins(0, 0, 0, 0)
+    row2 = fakeqt.QHBoxLayout()
+    row2.setSpacing(8)
+    layout2.addLayout(row2)
+    beside2 = fakeqt.QComboBox()
+    beside2.setFixedWidth(200)
+    buttons2 = [fakeqt.QPushButton(t) for t in ("Target", "Save/Reload", "Save as", "Load", "")]
+    camera = ProfileButtonRow(column2, row2, buttons2[0], buttons2[1:4], beside2, extra=buttons2[4])
+    column2.setGeometry(0, 0, 1000, 120)
+    camera.apply()
+    out["camera stretch"] = [row2.itemAt(i).stretch for i in range(row2.count())]
+    out["camera items"] = [row2.itemAt(i).kind for i in range(row2.count())]
+    out["camera parent is the column"] = buttons2[4].parent() is column2
+    load = buttons2[3]
+    load.setGeometry(658, 4, 126, 40)  # where the layout puts Load: it moves, the camera follows
+    fakeqt.send_event(load, "Move")
+    g = buttons2[4].geometry()
+    out["camera geometry"] = [g.x(), g.y(), g.width(), g.height()]
+    beside2.setFixedWidth(90)
+    fakeqt.send_event(beside2, "Resize")
+    g = buttons2[4].geometry()
+    out["narrow selector"] = [g.x(), g.width()]
     return out
 
 

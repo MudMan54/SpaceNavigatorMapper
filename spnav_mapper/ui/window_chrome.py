@@ -733,8 +733,13 @@ class WindowChromeMixin:
             pass
         try:
             ensure_dir(CONFIG_DIR)
+            data = self._profile_data()
+            if self.profile_path and os.path.isfile(str(self.profile_path)):
+                from ..profile_note import without_note_images
+
+                data = without_note_images(data)  # v108.190: the profile file has the pictures
             with open(LAST_CONFIG_FILE, "w", encoding="utf-8") as f:
-                json.dump(self._profile_data(), f, indent=2, ensure_ascii=False)
+                json.dump(data, f, indent=2, ensure_ascii=False)
         except OSError:
             pass
         try:

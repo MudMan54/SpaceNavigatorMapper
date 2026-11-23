@@ -1002,3 +1002,155 @@ def test_exit_with_axis_history_open_saves_the_editors_own_place(v189):
     assert second["history: closed"]["snapshot"]["geometry"] == moved
     state = json.loads(second["exit"]["configs"]["window_state.json"][-1])
     assert state["per_monitor"]["\\\\.\\DISPLAY1"]["full"]["relative_x"] == 300
+
+
+# v108.190 -------------------------------------------------------------------
+@pytest.fixture(scope="module")
+def v190(tmp_path_factory):
+    return run_session(tmp_path_factory.mktemp("v190"), "v190")
+
+
+def test_v190_session_has_no_errors(v190):
+    assert "LAUNCH FAILURE" not in v190 and "DRIVER FAILURE" not in v190
+    for label, checkpoint in v190.items():
+        assert not checkpoint.get("trace"), label
+        assert not checkpoint["errors"], (label, checkpoint["errors"])
+        assert not checkpoint.get("step_failure"), (label, checkpoint["step_failure"])
+
+
+def _v190(v190, label):
+    return v190[label]["attrs"]["v190"]
+
+
+def test_the_camera_button_follows_load(v190):
+    button = _v190(v190, "camera: beside Load")["button"]
+    # Not one of the row's items (the header keeps its size): placed one gap after Load, as tall.
+    assert button["row"] == ["Target: MANUAL ON", "Save/Reload", "Save as", "Load"]
+    assert button["beside load"] == [0, 70, 40] and button["width"][0] == button["width"][1]
+    assert button["camera is extra"] and button["name"] == "CameraButton"
+    assert button["tip"].startswith("Screenshot for the profile's note")
+    # As tall as Load (the snapshot's button sizes).
+    sizes = {}
+
+    def walk(node):
+        if isinstance(node, dict):
+            if node.get("cls") == "ScaledHeaderButton":
+                sizes[node.get("text") or node.get("name")] = (node.get("min"), node.get("max"))
+            for value in node.values():
+                walk(value)
+        elif isinstance(node, list):
+            for value in node:
+                walk(value)
+
+    walk(v190["camera: beside Load"]["snapshot"]["central"])
+    assert sizes["CameraButton"] == sizes["Load"]
+
+
+def test_the_prompt_finds_the_games_monitor_and_reads_its_settings_file(v190):
+    probe = _v190(v190, "camera: the prompt")
+    prompt, chosen = probe["prompt"], probe["prompt, file chosen"]
+    assert prompt["title"] == "Screenshot for the Profile Note — game"
+    # The monitors by the names Windows gives them; the game's is chosen, and says so.
+    assert prompt["screens"] == [
+        "Monitor 1 – DELL U2723QE – 2560 × 1440",
+        "Monitor 2 – ASUS VG32VQR – 3840 × 2160  (the game is here)",
+    ]
+    assert prompt["chosen"] == "\\\\.\\DISPLAY2" and prompt["why"] == "Chosen because the game is on it."
+    assert prompt["mode"].startswith("No game settings file chosen") and prompt["default"] == [True, False]
+    # The MW4 file, kept under %LOCALAPPDATA% so it is found under any user name; in exclusive
+    # fullscreen the prompt warns (amber), offers Borderless and makes Capture in 5 s the default.
+    assert chosen["portable"] == "%LOCALAPPDATA%/Activision/Call of Duty/players/s.1.0.cod26.txt"
+    assert chosen["file"] == "<SBX>/logs/Activision/Call of Duty/players/s.1.0.cod26.txt"
+    assert chosen["mode"].startswith(
+        "⚠ Call of Duty (MW4, BO6, Call of Duty HQ): Display Mode Fullscreen (exclusive), saved "
+    )
+    assert "monitor ASUS VG32VQR" in chosen["mode"] and "use Capture in 5 s" in chosen["mode"]
+    assert chosen["amber"] == "QLabel { color:#fbbf24; }"
+    assert chosen["borderless"][1] is True and chosen["default"] == [False, True]
+
+
+def test_a_capture_goes_into_the_note_and_the_profile_file(v190):
+    step = v190["camera: captured into the note"]
+    probe = step["attrs"]["v190"]["captured"]
+    effects = [e[1:] for e in step["effects"]]
+    # The game's window comes to the front before its monitor is captured.
+    grabs = [n for n, e in enumerate(effects) if e[0] == "screen-grab"]
+    front = effects.index(["SetForegroundWindow", 0x5001])
+    assert grabs[-1] > front and effects[grabs[-1]] == ["screen-grab", "\\\\.\\DISPLAY2"]
+    assert probe["images"] == [["png", 3840, 2160, "Movement tab"]] and probe["text"] == ""
+    assert probe["capture"] == {
+        "settings_file": "%LOCALAPPDATA%/Activision/Call of Duty/players/s.1.0.cod26.txt"
+    }
+    assert probe["last_config has them"] is False  # the profile file has them
+    assert probe["tip"].startswith("Note: 1 screenshot")
+    assert step["snapshot"]["status"] == "✔ Screenshot added to the note in game.json"
+
+
+def test_borderless_is_set_once_the_game_has_closed(v190):
+    probe = _v190(v190, "borderless: set once the game has closed")
+    pending = _v190(v190, "camera: captured into the note")["captured"]["pending"]
+    assert pending == [
+        {
+            "files": ["<SBX>/logs/Activision/Call of Duty/players/s.1.0.cod26.txt"],
+            "exe": "C:/Games/MyGame/game.exe",
+            "game": "Call of Duty (MW4, BO6, Call of Duty HQ)",
+        }
+    ]
+    assert "DisplayMode@0;22564;43096 = Fullscreen //" in probe["while running"]  # not while it runs
+    # Nor while its process is still there with no window left (it writes its file as it exits).
+    left = _v190(v190, "borderless: waits while its process exits")["process left"]
+    assert "DisplayMode@0;22564;43096 = Fullscreen //" in left
+    closed = probe["closed"]
+    assert "DisplayMode@0;22564;43096 = Fullscreen borderless window // one of Windowed" in closed["file"]
+    assert "PreferredDisplayMode@0;15994;11445 = Fullscreen borderless window // one of" in closed["file"]
+    assert closed["crlf kept"] and closed["pending"] == []
+    assert len(closed["backups"]) == 1 and closed["backups"][0].startswith("s.1.0.cod26.txt_")
+    status = v190["borderless: set once the game has closed"]["snapshot"]["status"]
+    assert status.startswith("✔ Borderless set in s.1.0.cod26.txt")
+
+
+def test_a_black_screenshot_is_not_added(v190):
+    step = v190["camera: a black screenshot is not added"]
+    assert step["attrs"]["v190"]["black"] == 1
+    assert any(e[1] == "message-box" and "came out black" in e[4] for e in step["effects"])
+
+
+def test_capture_in_5_s_and_a_monitor_chosen_by_hand(v190):
+    probe = _v190(v190, "camera: capture in 5 s, the first monitor by hand")["countdown"]
+    assert probe["messages"] == [f"📷 Screenshot of Monitor 1 in {n} s…" for n in (5, 4, 3, 2, 1)]
+    assert probe["images"][-1] == [2560, 1440, "Combat tab"]
+    assert probe["capture"]["screen"] == "\\\\.\\DISPLAY1"  # chosen by hand: remembered
+    assert probe["shrink"] is True
+
+
+def test_the_note_window_shows_pastes_and_saves_the_pictures(v190):
+    dialog = _v190(v190, "note: the window shows the screenshots")["dialog"]
+    assert [c for _t, c in dialog["tiles"]] == ["Movement tab", "Combat tab"]
+    assert dialog["summary"].startswith("2 of 24 · ") and dialog["modality"] == "Qt.WindowModal"
+    assert len(dialog["fonts"]) == 1  # all in the note's font
+    assert dialog["buttons"]["Remove"] is False and dialog["buttons"]["Compare"] is True
+    pasted = _v190(v190, "note: pasted pictures, then Save Note")
+    assert pasted["paste"]["count"] == 4 and pasted["paste"]["can paste a picture"]
+    assert pasted["saved"] == [[3840, "Movement tab"], [2560, "Combat tab"], [1920, "Pasted one"], [1280, ""]]
+
+
+def test_the_viewer_and_compare(v190):
+    viewer = _v190(v190, "viewer: fit, zoom, the next picture")["viewer"]
+    assert viewer["fit"] == [0.3333, [0.0, 0.0]] and viewer["zoomed"] == 0.5208
+    assert viewer["stepped"].endswith("Combat tab  (2 of 4)   ·   2560 × 1440")
+    assert viewer["geometry saved"] and viewer["kept"] == 0
+    compare = _v190(v190, "viewer: compare, zoom linked")["compare"]
+    assert compare == {"linked": [1.0, False], "unlinked": [0.8, 1.0]}
+
+
+def test_pictures_go_into_other_profiles(v190):
+    assert _v190(v190, "note: copied, pasted into another profile's note")["pasted into notes"] == [
+        "Movement tab"
+    ]
+    probe = _v190(v190, "copy to profiles: again, nothing doubles up")
+    assert probe["copy lists"] == [["notes"], ["notes"]]  # the loaded profile is not listed
+    first, again = probe["copied"]
+    assert first[0] == "✔ Copied into 1 profile: 3 added, 1 already there"
+    assert first[1] == ["Movement tab", "Combat tab", "Pasted one", ""] and first[2] == "Notes' own note."
+    assert again[0] == "✔ Copied into 1 profile: 4 already there" and again[1] == first[1]
+    assert _v190(v190, "note: a picture removed")["removed"] == ["Combat tab", "Pasted one", ""]

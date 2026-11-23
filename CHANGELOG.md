@@ -5,6 +5,66 @@ with every update since. The user's README is the PDF reference manual,
 `spnav_mapper/resources/SpaceNavigator_Mapper_README.pdf`: right-click the
 "SpaceNavigator Mapper" title in the app to open it.
 
+## v108.190 — Screenshots in the profile's note; the camera button
+
+- **A camera button after Load** (in the space under the Auto Load selector,
+  as tall as Load and as wide, no wider than the selector): a screenshot of
+  the game's screen for the profile's note, so the profile keeps the game's
+  actual settings (key binds, Hold or Toggle) for reference and comparison.
+  The icon is drawn in code; no icon file. It is placed beside Load rather
+  than added to the row (`ProfileButtonRow.place_extra()`), so the header
+  and the editor keep exactly their size: the scripted sessions of v108.189
+  and v108.190 give the same editor geometry and the same keys.
+- **It asks first.** The prompt shows a preview of the monitor it is about to
+  capture, the monitors named as Windows names them
+  (`monitor_friendly_names()`: *Monitor 2 – ASUS VG32VQR – 2560 × 1440*), and
+  why that one: chosen by hand for this profile (remembered in the profile),
+  the game's window is on it, the game's settings file names it, or the
+  Mapper is not on it (`choose_screen()`). **Capture** hides the prompt,
+  brings the game's window to the front and captures 450 ms later; **Capture
+  in 5 s** counts down in the status bar. A caption can be typed, and **Keep
+  it at most 2560 pixels wide** stores a 4K screenshot at about half its size.
+  A screenshot that comes out black (exclusive fullscreen) is not added.
+- **The game's settings file** (Browse… in the prompt, kept in the profile as
+  `capture.settings_file` with `%LOCALAPPDATA%`, `%APPDATA%`,
+  `%USERPROFILE%` or `%DOCUMENTS%` for the user's own folder, so a shared
+  profile finds it under any user name): the prompt reads the game's Display
+  Mode and its `Monitor` line and warns, in amber, about exclusive
+  fullscreen, with Capture in 5 s as the default button then. Formats
+  (`game_settings.py`): Call of Duty's `@` style (MW4 `s.1.0.cod26.txt`, BO6
+  `s.1.0.cod24.txt0` / `.txt1`, read from the copy saved last), MWIII's
+  `.cst`, Cold War's `config.ini`; Vanguard, MW2019 and Battlefield read only,
+  since their files do not list their choices.
+- **Switch to Borderless at next launch** (MW4/BO6, MWIII, Cold War): once
+  the game has not been running for two checks 3 s apart, the file is copied
+  into `configs\backups\game_settings` and its Display Mode lines get
+  *Fullscreen borderless window* (`"2"` for Cold War). Only the values
+  change; the rest of the file stays byte for byte, CRLF included. BO6's two
+  copies are changed together, or neither. A switch still waiting is kept in
+  `ui_preferences.json` (`pending_borderless`) and done after the next start.
+- **The note's window shows the pictures** under the text: thumbnails with
+  the time taken, an editable caption and Select; Ctrl+V pastes a picture (a
+  Win+Shift+S screenshot, a copied picture, or another note's pictures with
+  their captions), also in the text box; Add Image… (PNG, JPEG); View,
+  Compare, Copy, Copy to Profiles…, Remove; a right-click menu with Open in
+  Windows and Save as File…. Up to 24 pictures. The window is now modal to
+  the editor only, so the viewer works beside it.
+- **A viewer of the Mapper's own** (`image_viewer.py`): wheel zoom about the
+  pointer, drag to pan, double-click for whole / 100%, ◀ ▶ and the arrow
+  keys, Open in Windows. **Compare** shows two side by side, their zoom and
+  position linked. Both remember their place and size.
+- **Copy to Profiles…** writes the chosen pictures into other profiles' notes
+  (those for the same game listed first), after a confirm prompt and a
+  backup of each; their note text stays; pictures already there are skipped;
+  optionally a picture replaces the one with the same caption.
+- **Stored in the profile file**, in the note: `"images": [{"format", "data"
+  (base64), "caption", "taken", "width", "height"}]`, written only when there
+  are some. `last_config.json` leaves them out while a profile file is loaded
+  (`without_note_images()`).
+- Untested on Windows, like v108.178 to v108.189: the capture, the monitor
+  names and the process check run here only against the test rig's stand-in
+  for Qt and Windows.
+
 ## v108.189 — An opened note stays read; Axis History asks Windows for the monitor
 
 - **A note that has been opened is remembered on this PC.** The profile name

@@ -55,6 +55,15 @@ choose. Logic by Don Muddiman; code by Don Muddiman, ChatGPT and Claude.
   when the profile is loaded, until the note has been opened once on this
   PC; then the name stays red, at the next starts too. For profiles you
   share.
+- **Screenshots in the note.** The camera button after *Load* captures the
+  game's screen into the profile's note, after a prompt that previews the
+  monitor (found from the game's window, or the `Monitor` line of the game's
+  own settings file). The prompt reads the game's Display Mode from that file
+  and warns about exclusive fullscreen; for Call of Duty's MW4, BO6, MWIII and
+  Cold War files it can switch the game to Borderless once it has closed. In
+  the note: thumbnails with captions, Ctrl+V to paste a screenshot, a viewer
+  with zoom and a side-by-side compare, and *Copy to Profiles…* for profiles
+  of the same game. The pictures are kept in the profile file.
 - **Axis History beside the editor.** *Options > Axis History* moves the
   editor to the top left of its monitor and opens a window over the rest of
   it (closing it puts the editor back): the last 5 of 10 seconds of any axes as
@@ -229,6 +238,9 @@ spnav_mapper/
   axis_history.py           axis history recording, summary, CSV, graph shapes, key rows, window view (no Qt)
   axis_history_report.py    the Axis History export's chart report: one HTML page with SVG graphs (no Qt)
   profile_note.py           a profile's note: its place in the file, the name's flash states (no Qt)
+  note_images.py            the note's screenshots: kept as base64, merged, copied (no Qt)
+  game_settings.py          a game's settings file: display mode, monitor, Borderless; portable paths (no Qt)
+  image_zoom.py             the viewer's zoom and pan (no Qt)
   win32.py                  windows, processes, program names, target filter
   auto_profiles.py          Auto-Profiles rules (no Qt)
   backups.py                save with backup, restore
@@ -244,6 +256,9 @@ spnav_mapper/
     axis_history_window.py  the Axis History window (several axes), its graphs and Options switch;
                             attached to the editor; Export
     profile_note_dialog.py  the profile's note: its dialog, the profile name's flash, Options > Profile Note…
+    note_pictures.py        the note's thumbnails, clipboard, Add Image…, Copy to Profiles…
+    image_viewer.py         the screenshot viewer and Compare
+    capture_dialog.py       the camera button, its prompt, the capture, Borderless once the game has closed
     auto_profiles_menu.py   Auto-Profiles menu, timer, status label
     window_chrome.py        icon, title, tray, close-to-tray, Options and Display menus, closing
     placement.py            Display > Positions Saved; the editor's position per monitor

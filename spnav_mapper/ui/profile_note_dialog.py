@@ -9,12 +9,16 @@ the next load or the next start, until the note's text changes.
 
 Save Note writes the note, and only the note, into the loaded profile's
 file at once; the profile's other unsaved changes stay unsaved.
+
+v108.190: the note's screenshots are shown under its text (note_pictures.py):
+Ctrl+V pastes a picture, a double-click opens one in the viewer. The window
+is modal to the editor only, so the viewer it opens can be used beside it.
 """
 
 import os
 
 from PyQt5.QtCore import Qt, QTimer
-from PyQt5.QtGui import QFont
+from PyQt5.QtGui import QFont, QKeySequence
 from PyQt5.QtWidgets import (
     QApplication,
     QCheckBox,
@@ -23,10 +27,12 @@ from PyQt5.QtWidgets import (
     QLabel,
     QPlainTextEdit,
     QPushButton,
+    QShortcut,
     QVBoxLayout,
     QWidget,
 )
 
+from ..note_images import CLIP_MIME
 from ..paths import CONFIG_DIR
 from ..profile_note import (
     FLASH_MS,
@@ -38,6 +44,7 @@ from ..profile_note import (
     name_state,
     name_tip,
     note_from_config,
+    note_images_from_config,
     note_read,
     with_note_read,
     write_note_to_profile,
@@ -85,8 +92,39 @@ def font_css_size(font):
     return f"{font.pointSizeF():.1f}pt" if font.pointSizeF() > 0 else f"{font.pixelSize()}px"
 
 
+class NoteTextEdit(QPlainTextEdit):
+    """The note's text box: a pasted (or dropped) picture goes to the note's screenshots (v108.190)."""
+
+    def __init__(self, dialog):
+        """The note's text box in the note's window `dialog`."""
+        super().__init__()
+        self._dialog = dialog
+
+    def canInsertFromMimeData(self, source):
+        """Pictures can be pasted too."""
+        try:
+            if source.hasImage() or source.hasFormat(CLIP_MIME):
+                return True
+        except AttributeError:
+            pass
+        return super().canInsertFromMimeData(source)
+
+    def insertFromMimeData(self, source):
+        """Ctrl+V: a picture is added to the screenshots, text goes into the note."""
+        from .note_pictures import images_from_mime
+
+        try:
+            images = images_from_mime(source, QApplication.clipboard())
+        except AttributeError:
+            images = []
+        if images:
+            self._dialog.pictures.add(images, "Pasted")
+            return
+        super().insertFromMimeData(source)
+
+
 class ProfileNoteDialog(QDialog):
-    """The loaded profile's note: its text, Important, then Save Note or Close."""
+    """The loaded profile's note: its text, Important, its screenshots, then Save Note or Close."""
 
     def __init__(self, win):
         """Build the dialog for the Mapper window `win`, showing the note it has now."""
@@ -106,18 +144,31 @@ class ProfileNoteDialog(QDialog):
         )
         intro.setWordWrap(True)
         layout.addWidget(intro)
-        self.text_edit = QPlainTextEdit()
+        self.text_edit = NoteTextEdit(self)
         self.text_edit.setPlainText(win.profile_note)
         self.text_edit.setPlaceholderText("Type the note here.")
         self.text_edit.setTabChangesFocus(True)
-        self.text_edit.setMinimumSize(S(700), S(300))
+        self.text_edit.setMinimumSize(S(700), S(220))
         layout.addWidget(self.text_edit, 1)
         self.important_chk = QCheckBox("Important: the profile needs this to work (its name flashes)")
         self.important_chk.setChecked(bool(win.profile_note_important))
         self.important_chk.setToolTip(IMPORTANT_TIP)
         layout.addWidget(self.important_chk)
+        # v108.190: the note's screenshots, a copy changed here; Save Note writes them.
+        from .note_pictures import NoteThumbStrip, copy_to_clipboard
+
+        self.images = [dict(i) for i in getattr(win, "profile_note_images", [])]
+        self.note_font = note_font(win)
+        self.pictures = NoteThumbStrip(self, self.images)
+        layout.addWidget(self.pictures)
+        # Ctrl+V and Ctrl+C away from the text: the pictures (in the text box Ctrl+V
+        # pastes a picture too, and Ctrl+C copies text).
+        self._paste_key = QShortcut(QKeySequence(QKeySequence.Paste), self)
+        self._paste_key.activated.connect(self.pictures.paste)
+        self._copy_key = QShortcut(QKeySequence(QKeySequence.Copy), self)
+        self._copy_key.activated.connect(lambda: copy_to_clipboard(self.pictures.chosen()))
         self.where = QLabel(
-            f"Save Note writes the note into {name} at once, and nothing else of the profile."
+            f"Save Note writes the note, with its screenshots, into {name} at once, and nothing else of the profile."
             if name
             else "No profile file is loaded: the note is kept with the settings. Save as writes it to a profile."
         )
@@ -137,7 +188,6 @@ class ProfileNoteDialog(QDialog):
         # the Auto-Profiles drop-down. A style sheet keeps a parent's font from
         # reaching its children, so each control gets it and the style sheets
         # carry the size too.
-        self.note_font = note_font(win)
         size = font_css_size(self.note_font)
         self.setFont(self.note_font)
         for child in self.findChildren(QWidget):
@@ -148,41 +198,66 @@ class ProfileNoteDialog(QDialog):
             "QPlainTextEdit { background:#1f2937; color:#e5e7eb; border:1px solid #334155; "
             f"border-radius:4px; padding:4px; font-size:{size}; }}"
         )
+        # v108.190: modal to the editor only, so the picture viewer it opens can be used.
+        try:
+            self.setWindowModality(Qt.WindowModal)
+        except (AttributeError, TypeError):
+            pass
 
     def save(self):
-        """Save Note: keep the text and Important, write them to the profile file, and close."""
-        save_note(self.win, self.text_edit.toPlainText(), self.important_chk.isChecked())
+        """Save Note: keep the text, Important and the screenshots, write them to the profile file, and close."""
+        save_note(self.win, self.text_edit.toPlainText(), self.important_chk.isChecked(), self.images)
         self.accept()
 
 
-def save_note(win, text, important):
+def write_loaded_note(win, what="Note saved", extra=None):
+    """Write the loaded profile's note (text and screenshots) into its file; returns the status line.
+
+    `extra` are other profile fields written in the same save (v108.190).
+    With no profile file loaded, the note is kept with the settings.
+    """
+    path = getattr(win, "profile_path", None)
+    text, important = win.profile_note, win.profile_note_important
+    images = list(getattr(win, "profile_note_images", []))
+    if path and os.path.isfile(str(path)):
+        name = os.path.basename(str(path))
+        try:
+            write_note_to_profile(
+                str(path), text, important, os.path.join(CONFIG_DIR, "backups"), images=images, extra=extra
+            )
+            win._note_written = True
+            if what == "Note saved" and not text and not images:
+                message = f"✔ Note removed from {name}"
+            else:
+                message = f"✔ {what} in {name}"
+        except (OSError, ValueError) as exc:
+            win._note_written = False
+            message = f"✖ The note could not be saved in {name}: {exc}"
+    else:
+        win._note_written = False
+        win.note_profile_edit()
+        message = f"{what}: kept with the settings. Save as writes it to a profile."
+    refresh_note(win)
+    win.statusBar().showMessage(message, 5000)
+    return message
+
+
+def save_note(win, text, important, images=None):
     """Give the loaded profile this note, and write it into the profile's file. True when written.
 
     Only the note is written: the file's other contents stay as they are, so
     changes made in the editor and not yet saved are not saved by this. With
     no profile file loaded the note is kept with the settings, like any
-    other change.
+    other change. v108.190: `images`, the note's screenshots (None: as they are).
     """
     text = clean_note(text)
     win.profile_note, win.profile_note_important = text, bool(text and important)
+    if images is not None:
+        win.profile_note_images = [dict(i) for i in images]
     win._note_seen = True  # whoever writes it has read it
     remember_note_read(win)  # v108.189: at the next starts too
-    path = getattr(win, "profile_path", None)
-    written = False
-    if path and os.path.isfile(str(path)):
-        name = os.path.basename(str(path))
-        try:
-            write_note_to_profile(str(path), text, important, os.path.join(CONFIG_DIR, "backups"))
-            written = True
-            message = f"✔ Note saved in {name}" if text else f"✔ Note removed from {name}"
-        except (OSError, ValueError) as exc:
-            message = f"✖ The note could not be saved in {name}: {exc}"
-    else:
-        win.note_profile_edit()
-        message = "Note kept with the settings: Save as writes it to a profile."
-    refresh_note(win)
-    win.statusBar().showMessage(message, 5000)
-    return written
+    write_loaded_note(win)
+    return bool(win._note_written)
 
 
 def note_read_here(win):
@@ -230,6 +305,7 @@ def open_profile_note(win):
 def take_note_from_profile(win, cfg):
     """A profile is being put into the window: take its note (not yet shown; see note_loaded())."""
     win.profile_note, win.profile_note_important = note_from_config(cfg)
+    win.profile_note_images = note_images_from_config(cfg)  # v108.190
 
 
 def note_loaded(win):
@@ -253,7 +329,9 @@ def refresh_note(win):
     else:
         timer.stop()
     win.profile_display.set_name_colour(flash_colour(state, win._note_flash_phase))
-    win.profile_display.setToolTip(name_tip(win.profile_note, win.profile_note_important, win._note_seen))
+    win.profile_display.setToolTip(
+        name_tip(win.profile_note, win.profile_note_important, win._note_seen, win.profile_note_images)
+    )
     from .window_chrome import refresh_title
 
     refresh_title(win)
@@ -292,6 +370,8 @@ def _name_right_clicked(win, event=None):
 def install_profile_note(win):
     """Give the Mapper window its note: no note yet, the flash timer, and the profile name's clicks."""
     win.profile_note, win.profile_note_important = "", False
+    win.profile_note_images = []  # v108.190: the note's screenshots
+    win._note_written = False
     win._note_seen = True
     win._notes_read = []  # opened since the start, should the preferences not take it
     win._note_flash_phase = True

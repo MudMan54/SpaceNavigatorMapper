@@ -1,0 +1,305 @@
+"""v108.190: the note's screenshots, the game's settings file and Borderless, the viewer's zoom (no Qt)."""
+
+import json
+import os
+
+import pytest
+
+from spnav_mapper import game_settings as gs
+from spnav_mapper import image_zoom as zoom
+from spnav_mapper import note_images as ni
+from spnav_mapper import profile_note
+
+PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 40
+JPG = b"\xff\xd8\xff\xe0" + b"\x01" * 40
+
+
+# --- The note's pictures ----------------------------------------------------------
+def test_a_picture_is_kept_as_base64_with_its_caption_and_time():
+    image = ni.new_image(PNG, "  Movement   tab ", 2560, 1440, taken="2026-11-23 18:30")
+    assert image["format"] == "png" and image["caption"] == "Movement tab"
+    assert (image["width"], image["height"], image["taken"]) == (2560, 1440, "2026-11-23 18:30")
+    assert ni.image_bytes(image) == PNG
+    assert ni.new_image(JPG)["format"] == "jpg"
+    assert ni.new_image(b"GIF89a....") is None  # PNG and JPEG only
+    assert ni.image_label(image) == "2026-11-23 18:30 — Movement tab"
+
+
+def test_pictures_read_from_a_file_are_checked():
+    good = ni.new_image(PNG, "a")
+    kept = ni.clean_images([good, good, {"data": "not base64!"}, {"data": "AAAAAAAAAAAAAAAAAAAA"}, "x", None])
+    assert kept == [good]  # each once; what is not a PNG or JPEG is dropped
+    many = [ni.new_image(PNG + bytes([n]), str(n)) for n in range(ni.MAX_IMAGES + 5)]
+    assert len(ni.clean_images(many)) == ni.MAX_IMAGES
+
+
+def test_merging_skips_what_is_there_and_can_replace_by_caption():
+    old = [ni.new_image(PNG + b"1", "Movement tab"), ni.new_image(PNG + b"2", "Combat tab")]
+    merged, report = ni.merge_images(old, [old[0], ni.new_image(PNG + b"3", "Audio")])
+    assert [i["caption"] for i in merged] == ["Movement tab", "Combat tab", "Audio"]
+    assert report == {"added": 1, "replaced": 0, "skipped": 1, "full": 0}
+    newer = ni.new_image(PNG + b"4", "movement TAB")
+    merged, report = ni.merge_images(old, [newer], replace_same_caption=True)
+    assert merged[0]["data"] == newer["data"] and len(merged) == 2 and report["replaced"] == 1
+    merged, report = ni.merge_images(old, [newer])  # without: added beside it
+    assert len(merged) == 3 and report["added"] == 1
+    assert ni.report_text({"added": 2, "replaced": 1, "skipped": 1, "full": 0}) == (
+        "2 added, 1 replaced, 1 already there"
+    )
+
+
+def test_the_clipboard_copy_keeps_captions():
+    images = [ni.new_image(PNG, "Movement tab")]
+    assert ni.images_from_clip(ni.clip_payload(images)) == images
+    assert ni.images_from_clip(b"not json") == [] and ni.images_from_clip(b'{"x": 1}') == []
+
+
+def test_sizes_and_shrinking():
+    assert ni.shrunk_size(3840, 2160) == (2560, 1440)
+    assert ni.shrunk_size(1920, 1080) == (1920, 1080)
+    assert ni.size_text(0) == "0 KB" and ni.size_text(5 * 1024 * 1024) == "5.0 MB"
+    assert ni.images_summary([ni.new_image(PNG)]) == "1 screenshot · 1 KB" and ni.images_summary([]) == ""
+
+
+def test_profiles_to_copy_into_list_the_same_game_first(tmp_path):
+    for name, exe in (
+        ("bo6", r"C:\Games\cod.exe"),
+        ("alpha", ""),
+        ("mw4", r"D:\CoD\cod.exe"),
+        ("me", "cod.exe"),
+    ):
+        (tmp_path / f"{name}.json").write_text(json.dumps({"axes": {}, "target_exe": exe}))
+    (tmp_path / "last_config.json").write_text(json.dumps({"axes": {}}))
+    (tmp_path / "settings.json").write_text(json.dumps({"no": "axes"}))
+    found = ni.profiles_for_copy(str(tmp_path), str(tmp_path / "me.json"), r"E:\cod.exe")
+    assert [(name, same) for _path, name, same in found] == [("bo6", True), ("mw4", True), ("alpha", False)]
+
+
+# --- In the profile file ------------------------------------------------------------
+def test_a_note_with_pictures_is_written_into_the_profile(tmp_path):
+    path = tmp_path / "game.json"
+    path.write_text(json.dumps({"axes": {}, "comment1": "kept"}))
+    image = ni.new_image(PNG, "Movement tab")
+    profile_note.write_note_to_profile(str(path), "Bind Prone", True, str(tmp_path / "b"), images=[image])
+    saved = json.loads(path.read_text())
+    assert saved["note"] == {"text": "Bind Prone", "important": True, "images": [image]}
+    assert saved["comment1"] == "kept"
+    # Only the text changed: the file's pictures stay (KEEP), and other fields can come with it.
+    profile_note.write_note_to_profile(
+        str(path), "Bind Prone to Ctrl", False, str(tmp_path / "b"), extra={"capture": {"screen": "D2"}}
+    )
+    saved = json.loads(path.read_text())
+    assert saved["note"]["images"] == [image] and saved["capture"] == {"screen": "D2"}
+    # Pictures without text are a note too; no text and no pictures: no note.
+    assert profile_note.note_to_config("", True, [image]) == {
+        "text": "",
+        "important": False,
+        "images": [image],
+    }
+    assert profile_note.note_to_config("Only text", True) == {"text": "Only text", "important": True}
+    assert profile_note.note_to_config("", False, []) is None
+
+
+def test_last_config_does_not_repeat_the_pictures():
+    image = ni.new_image(PNG)
+    cfg = {"axes": {}, "note": {"text": "t", "important": False, "images": [image]}}
+    assert profile_note.without_note_images(cfg)["note"] == {"text": "t", "important": False}
+    assert cfg["note"]["images"] == [image]  # the profile's own data is unchanged
+    assert "note" not in profile_note.without_note_images({"note": {"text": "", "images": [image]}})
+    plain = {"note": {"text": "t", "important": True}}
+    assert profile_note.without_note_images(plain) is plain
+
+
+def test_copying_pictures_into_another_profile_keeps_its_note_text(tmp_path):
+    path = tmp_path / "bo6.json"
+    path.write_text(json.dumps({"axes": {}, "note": {"text": "BO6's own", "important": True}}))
+    images = [ni.new_image(PNG + b"1", "Movement tab"), ni.new_image(PNG + b"2", "Combat tab")]
+    report = profile_note.copy_images_to_profile(str(path), images, str(tmp_path / "b"))
+    assert report["added"] == 2
+    saved = json.loads(path.read_text())["note"]
+    assert (saved["text"], saved["important"], len(saved["images"])) == ("BO6's own", True, 2)
+    before = path.stat().st_mtime_ns
+    assert profile_note.copy_images_to_profile(str(path), images, str(tmp_path / "b"))["skipped"] == 2
+    assert path.stat().st_mtime_ns == before  # nothing changed: not written
+
+
+def test_the_name_tip_counts_the_pictures():
+    image = ni.new_image(PNG)
+    assert profile_note.name_tip("", False, True, [image]).startswith("Note: 1 screenshot")
+    assert profile_note.name_tip("Text", False, True, [image]).endswith("With 1 screenshot · 1 KB.")
+
+
+# --- The game's settings file ---------------------------------------------------------
+MW4 = (
+    "// Fullscreen mode\r\n"
+    "DisplayMode@0;22564;43096 = Fullscreen // one of Windowed, Fullscreen, Fullscreen borderless window, "
+    "Fullscreen borderless extended window\r\n\r\n"
+    "// Monitor name of the monitor used to display the game\r\nMonitor@0;2059;35888 = ASUS VG32VQR\r\n\r\n"
+    "/// Fullscreen mode preference\r\n"
+    "PreferredDisplayMode@0;15994;11445 = Fullscreen borderless window // one of Fullscreen, "
+    "Fullscreen borderless window, Fullscreen borderless extended window\r\n"
+)
+MWIII = (
+    "// Fullscreen mode\n"
+    'DisplayMode:0.0 = "Fullscreen" // one of [Windowed, Fullscreen, Fullscreen borderless window, '
+    "Fullscreen borderless extended window]\n"
+    '// Fullscreen mode preference\nPreferredDisplayMode:0.0 = "Fullscreen borderless window" // one of [...]\n'
+)
+COLD_WAR = '// 0 - Windowed, 1 - Fullscreen, 2 - Fullscreen Window, 3 - Fullscreen Extended Window\nfullscreen_mode = "1" // 0 to 3\n'
+VANGUARD = '  // Fullscreen mode \nDisplayMode = "Fullscreen"\n'
+MW2019 = 'seta x "1"\nsetcl -1492172900 "Fullscreen"\n'
+BF4 = "GstRender.FullscreenEnabled 1\nGstRender.FullscreenMode 0\nGstRender.FullscreenRefreshRate 164.554\n"
+
+
+@pytest.mark.parametrize(
+    "text, fmt, mode, value, monitor, editable",
+    [
+        (MW4, "cod", gs.EXCLUSIVE, "Fullscreen", "ASUS VG32VQR", True),
+        (
+            MW4.replace("= Fullscreen //", "= Fullscreen borderless window //"),
+            "cod",
+            gs.BORDERLESS,
+            "Fullscreen borderless window",
+            "ASUS VG32VQR",
+            True,
+        ),
+        (MWIII, "cod_cst", gs.EXCLUSIVE, "Fullscreen", "", True),
+        (COLD_WAR, "cold_war", gs.EXCLUSIVE, "1", "", True),
+        (COLD_WAR.replace('"1"', '"2"'), "cold_war", gs.BORDERLESS, "2", "", True),
+        (VANGUARD, "vanguard", gs.EXCLUSIVE, "Fullscreen", "", False),
+        (MW2019, "mw2019", gs.EXCLUSIVE, "Fullscreen", "", False),
+        (BF4, "battlefield", gs.FULLSCREEN, "1", "", False),
+        ("GstRender.FullscreenEnabled 0\n", "battlefield", gs.WINDOWED, "0", "", False),
+        ("nothing here", "", gs.UNKNOWN, "", "", False),
+    ],
+)
+def test_the_display_mode_is_read_from_each_format(text, fmt, mode, value, monitor, editable):
+    info = gs.read_text(text)
+    assert (info["format"], info["mode"], info["value"], info["monitor"], info["editable"]) == (
+        fmt,
+        mode,
+        value,
+        monitor,
+        editable,
+    )
+
+
+def test_borderless_changes_only_the_values():
+    text, changed = gs.borderless_text(MW4, gs.find_format(MW4))
+    assert changed == 1  # PreferredDisplayMode was Borderless already
+    assert text == MW4.replace("= Fullscreen //", "= Fullscreen borderless window //", 1)
+    assert "\r\n" in text and text.count("\r\n") == MW4.count("\r\n")
+    text, changed = gs.borderless_text(MWIII, gs.find_format(MWIII))
+    assert changed == 1 and 'DisplayMode:0.0 = "Fullscreen borderless window" // one of [Windowed' in text
+    text, changed = gs.borderless_text(COLD_WAR, gs.find_format(COLD_WAR))
+    assert text == COLD_WAR.replace('"1"', '"2"') and changed == 1
+    for read_only in (VANGUARD, MW2019, BF4):
+        assert gs.borderless_text(read_only, gs.find_format(read_only)) is None
+
+
+def test_bo6s_two_copies_are_read_and_switched_together(tmp_path):
+    first, second = tmp_path / "s.1.0.cod24.txt0", tmp_path / "s.1.0.cod24.txt1"
+    first.write_bytes(MW4.encode())
+    second.write_bytes(MW4.replace("Fullscreen //", "Windowed //", 1).encode())
+    os.utime(first, (1_000_000, 1_000_000))
+    os.utime(second, (2_000_000, 2_000_000))  # saved last: read
+    info = gs.read_settings(str(first))
+    assert info["files"] == [str(second), str(first)] and info["mode"] == gs.WINDOWED
+    result = gs.switch_to_borderless(info["files"], str(tmp_path / "backups"))
+    assert result["ok"] and result["changed"] == 2 and len(result["backups"]) == 2
+    for path in (first, second):
+        assert gs.read_text(path.read_bytes().decode())["mode"] == gs.BORDERLESS
+    backed = sorted(p.name for p in (tmp_path / "backups").iterdir())
+    assert backed[0].startswith("s.1.0.cod24.txt0_") and backed[0].endswith(".bak")
+    assert (tmp_path / "backups" / backed[0]).read_bytes() == MW4.encode()  # the bytes before
+    again = gs.switch_to_borderless(info["files"], str(tmp_path / "backups"))
+    assert again["ok"] and again["changed"] == 0 and not again["backups"]
+
+
+def test_nothing_is_changed_when_one_copy_cannot_be(tmp_path):
+    first, second = tmp_path / "s.1.0.cod24.txt0", tmp_path / "s.1.0.cod24.txt1"
+    first.write_bytes(MW4.encode())
+    second.write_bytes(b"no display line\n")
+    result = gs.switch_to_borderless([str(first), str(second)], str(tmp_path / "b"))
+    assert not result["ok"] and "was not found" in result["message"]
+    assert first.read_bytes() == MW4.encode() and not (tmp_path / "b").exists()
+
+
+def test_a_read_only_file_is_left_alone(tmp_path, monkeypatch):
+    path = tmp_path / "s.1.0.cod26.txt"
+    path.write_bytes(MW4.encode())
+    monkeypatch.setattr(gs, "writable", lambda p: False)
+    result = gs.switch_to_borderless([str(path)], str(tmp_path / "b"))
+    assert not result["ok"] and "read-only" in result["message"] and path.read_bytes() == MW4.encode()
+
+
+def test_odd_bytes_come_back_as_they_were():
+    raw = b"\xef\xbb\xbfDisplayMode@0;1;2 = Fullscreen // x\r\nOdd \xff\xfe bytes\r\n"
+    text, _ = gs.borderless_text(gs.decode(raw), gs.FORMATS_BY_ID["cod"])
+    assert gs.encode(text) == raw.replace(b"= Fullscreen //", b"= Fullscreen borderless window //")
+
+
+def test_paths_under_any_user_name():
+    folders = gs.user_folders(
+        "/home/don/OneDrive/Documents",
+        {
+            "USERPROFILE": "/home/don",
+            "LOCALAPPDATA": "/home/don/AppData/Local",
+            "APPDATA": "/home/don/AppData/Roaming",
+        },
+    )
+    mw4 = "/home/don/AppData/Local/Activision/Call of Duty/players/s.1.0.cod26.txt"
+    portable = gs.to_portable(mw4, folders)
+    assert portable == os.path.join(
+        "%LOCALAPPDATA%", "Activision", "Call of Duty", "players", "s.1.0.cod26.txt"
+    )
+    bo6 = "/home/don/OneDrive/Documents/Call of Duty/players/s.1.0.cod24.txt0"
+    assert gs.to_portable(bo6, folders).startswith("%DOCUMENTS%")  # the longest folder wins
+    elsewhere = gs.user_folders("", {"USERPROFILE": "/home/ann", "LOCALAPPDATA": "/home/ann/AppData/Local"})
+    assert gs.from_portable(portable, elsewhere) == (
+        "/home/ann/AppData/Local/Activision/Call of Duty/players/s.1.0.cod26.txt"
+    )
+    assert (
+        gs.from_portable("%DOCUMENTS%\\Call of Duty\\x.txt0", elsewhere)
+        == "/home/ann/Documents/Call of Duty/x.txt0"
+    )
+    assert gs.to_portable("/srv/games/x.txt", folders) == "/srv/games/x.txt"
+
+
+def test_the_monitor_is_chosen_in_order():
+    names = [r"\\.\DISPLAY1", r"\\.\DISPLAY2"]
+    d1, d2 = names
+    assert gs.choose_screen(names, remembered=d1, game=d2) == (d1, "chosen for this profile")
+    assert gs.choose_screen(names, game=d2, monitor_matches=[d1]) == (d2, "the game is on it")
+    assert gs.choose_screen(names, monitor_matches=[d2]) == (d2, "named in the game's settings file")
+    assert gs.choose_screen(names, monitor_matches=[d1, d2], mapper=d1) == (d2, "the Mapper is not on it")
+    assert gs.choose_screen(names, remembered="gone") == (d1, "")
+    assert gs.choose_screen([]) == ("", "")
+
+
+def test_waiting_switches_are_kept_once_per_file():
+    stored = gs.with_pending([], ["/a/s.txt0", "/a/s.txt1"], "cod.exe", "BO6")
+    stored = gs.with_pending(stored, ["/a/s.txt1"], "cod.exe", "BO6")
+    assert stored == [{"files": ["/a/s.txt1"], "exe": "cod.exe", "game": "BO6"}]
+    assert gs.is_pending(stored, ["/a/s.txt1"]) and not gs.is_pending(stored, ["/b/x"])
+    assert gs.without_pending(stored, ["/a/s.txt1"]) == []
+    assert gs.clean_pending([{"files": []}, "x", {"files": ["/f"], "exe": 3}]) == [
+        {"files": ["/f"], "exe": "", "game": ""}
+    ]
+    assert gs.clean_capture({"settings_file": " %DOCUMENTS%\\x ", "screen": "", "other": 1}) == {
+        "settings_file": "%DOCUMENTS%\\x"
+    }
+
+
+# --- The viewer's zoom ---------------------------------------------------------------------
+def test_fit_zoom_and_pan():
+    assert zoom.fit_scale(3840, 2160, 1280, 720) == pytest.approx(1 / 3)
+    assert zoom.fit_scale(640, 360, 1280, 720) == 1.0  # never larger than 100%
+    assert zoom.stepped(1.0, 1) == 1.25 and zoom.stepped(1.0, -100) == zoom.MIN_SCALE
+    # The pixel under the pointer stays there.
+    offset = zoom.zoom_about((0.0, 0.0), (640, 360), 0.5, 1.0)
+    assert offset == (-640.0, -360.0)  # picture pixel (1280, 720) was at 640,360 and still is
+    # Kept covering the view, or centred where it is smaller.
+    assert zoom.clamp_offset((50, -9999), 3840, 2160, 1.0, 1280, 720) == (0.0, 720 - 2160)
+    assert zoom.clamp_offset((0, 0), 640, 360, 1.0, 1280, 720) == (320.0, 180.0)
+    assert zoom.percent_text(0.333) == "33%"

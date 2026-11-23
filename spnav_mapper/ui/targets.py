@@ -234,8 +234,10 @@ class TargetsMixin:
             profile.update(self._target_fields())
             with open(path, "w", encoding="utf-8") as stream:
                 json.dump(profile, stream, indent=2, ensure_ascii=False)
-            with open(LAST_CONFIG_FILE, "w", encoding="utf-8") as stream:
-                json.dump(profile, stream, indent=2, ensure_ascii=False)
+            from ..profile_note import without_note_images
+
+            with open(LAST_CONFIG_FILE, "w", encoding="utf-8") as stream:  # v108.190: without the pictures
+                json.dump(without_note_images(profile), stream, indent=2, ensure_ascii=False)
             self.statusBar().showMessage("✔ Target saved to profile", 2000)
             self._link_to_its_program(path, profile, quiet=True)  # v108.170: and in its Auto-Profiles group
         except (OSError, TypeError, ValueError):

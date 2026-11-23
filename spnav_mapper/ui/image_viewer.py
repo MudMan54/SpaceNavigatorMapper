@@ -1,0 +1,515 @@
+"""The note's pictures in the Mapper's own viewer, and two side by side (v108.190).
+
+A double-click on a thumbnail in the Profile Note window opens the picture
+here. The mouse wheel zooms about the pointer, dragging pans, a double-click
+switches between the whole picture and 100%, and the arrow keys step through
+the note's pictures. Compare shows two pictures side by side with their zoom
+and position linked, to compare a game's settings before and after an
+update. Each window remembers its place and size, so it can stay on the
+second monitor while the game runs.
+
+The windows have no parent: they stay open when the note's window closes.
+"""
+
+from PyQt5.QtCore import QRectF, Qt
+from PyQt5.QtGui import QColor, QGuiApplication, QPainter
+from PyQt5.QtWidgets import (
+    QCheckBox,
+    QHBoxLayout,
+    QLabel,
+    QPushButton,
+    QVBoxLayout,
+    QWidget,
+)
+
+from ..image_zoom import (
+    centred,
+    clamp_offset,
+    clamp_scale,
+    fit_scale,
+    percent_text,
+    stepped,
+    zoom_about,
+)
+from ..note_images import image_label
+from .note_pictures import open_in_windows, pixmap_of
+from .scaling import S
+
+VIEWER_PREFERENCE = "note_viewer_geometry"
+COMPARE_PREFERENCE = "note_compare_geometry"
+BACKGROUND = "#111827"
+
+
+def _point(event):
+    """The event's position in the widget as (x, y)."""
+    for name in ("position", "pos"):
+        try:
+            p = getattr(event, name)()
+            return float(p.x()), float(p.y())
+        except (AttributeError, TypeError):
+            continue
+    return None
+
+
+class ImageCanvas(QWidget):
+    """One picture, zoomed and panned: the wheel zooms, dragging pans, a double-click fits or 100%."""
+
+    def __init__(self, parent=None):
+        """An empty canvas; set_pixmap() gives it a picture."""
+        super().__init__(parent)
+        self.pixmap = None
+        self.zoom = 1.0
+        self.offset = (0.0, 0.0)
+        self.fit = True
+        self._drag = None
+        self.on_view_changed = None  # called with the canvas after the user zoomed or panned
+        self.setMinimumSize(S(240), S(160))
+        self.setFocusPolicy(Qt.StrongFocus)
+        self.setCursor(Qt.OpenHandCursor)
+
+    def picture_size(self):
+        """(width, height) of the picture, (0, 0) without one."""
+        if self.pixmap is None or self.pixmap.isNull():
+            return 0, 0
+        return self.pixmap.width(), self.pixmap.height()
+
+    def view_size(self):
+        """(width, height) of the canvas."""
+        return max(1, self.width()), max(1, self.height())
+
+    def set_pixmap(self, pixmap, keep_view=False):
+        """Show `pixmap`, the whole of it (or at the view it had, when `keep_view`)."""
+        self.pixmap = pixmap
+        if keep_view and not self.fit:
+            self._clamp()
+        else:
+            self.fit_now(notify=False)
+        self.update()
+
+    def fit_now(self, notify=True):
+        """Show the whole picture (at most 100%)."""
+        w, h = self.picture_size()
+        vw, vh = self.view_size()
+        self.fit = True
+        self.zoom = fit_scale(w, h, vw, vh)
+        self.offset = centred(w, h, self.zoom, vw, vh)
+        self.update()
+        if notify:
+            self._notify()
+
+    def _clamp(self):
+        """Keep the picture covering the view (or centred where it is smaller)."""
+        w, h = self.picture_size()
+        vw, vh = self.view_size()
+        self.offset = clamp_offset(self.offset, w, h, self.zoom, vw, vh)
+
+    def set_view(self, zoom, offset, fit):
+        """Take another canvas' view (Compare, its zoom linked); does not notify."""
+        if fit:
+            self.fit_now(notify=False)
+            return
+        self.fit, self.zoom, self.offset = False, clamp_scale(zoom), tuple(offset)
+        self._clamp()
+        self.update()
+
+    def zoom_to(self, zoom, point=None):
+        """Zoom to `zoom`, keeping the picture's pixel under `point` (else the centre) in its place."""
+        vw, vh = self.view_size()
+        point = point or (vw / 2.0, vh / 2.0)
+        zoom = clamp_scale(zoom)
+        self.offset = zoom_about(self.offset, point, self.zoom, zoom)
+        self.zoom, self.fit = zoom, False
+        self._clamp()
+        self.update()
+        self._notify()
+
+    def zoom_steps(self, steps, point=None):
+        """Zoom `steps` notches in (negative: out)."""
+        self.zoom_to(stepped(self.zoom, steps), point)
+
+    def actual_size(self, point=None):
+        """100%: one picture pixel to one screen pixel."""
+        self.zoom_to(1.0, point)
+
+    def _notify(self):
+        """Tell the window (and a linked canvas) that the view changed."""
+        if callable(self.on_view_changed):
+            self.on_view_changed(self)
+
+    # --- Qt events ---
+    def paintEvent(self, event=None):
+        """The picture at its zoom and place, on a dark background."""
+        painter = QPainter(self)
+        try:
+            painter.fillRect(self.rect(), QColor(BACKGROUND))
+            w, h = self.picture_size()
+            if not w:
+                painter.setPen(QColor("#9ca3af"))
+                painter.drawText(self.rect(), Qt.AlignCenter, "This picture cannot be shown.")
+                return
+            painter.setRenderHint(QPainter.SmoothPixmapTransform, self.zoom < 1.0)
+            ox, oy = self.offset
+            painter.drawPixmap(QRectF(ox, oy, w * self.zoom, h * self.zoom), self.pixmap, QRectF(0, 0, w, h))
+        finally:
+            painter.end()
+
+    def resizeEvent(self, event=None):
+        """Keep the whole picture shown (fit), or keep the view inside the picture."""
+        if self.fit:
+            self.fit_now(notify=False)
+        else:
+            self._clamp()
+        try:
+            super().resizeEvent(event)
+        except (AttributeError, TypeError):
+            pass
+
+    def wheelEvent(self, event):
+        """The wheel zooms about the pointer."""
+        try:
+            notches = event.angleDelta().y() / 120.0
+        except AttributeError:
+            return
+        if notches:
+            self.zoom_steps(notches, _point(event))
+        event.accept()
+
+    def mousePressEvent(self, event):
+        """The left button starts panning."""
+        if event.button() == Qt.LeftButton:
+            self._drag = (_point(event), self.offset)
+            self.setCursor(Qt.ClosedHandCursor)
+
+    def mouseMoveEvent(self, event):
+        """Panning: the picture follows the mouse."""
+        if not self._drag:
+            return
+        start, offset = self._drag
+        now = _point(event)
+        if start is None or now is None:
+            return
+        self.offset = (offset[0] + now[0] - start[0], offset[1] + now[1] - start[1])
+        self.fit = False
+        self._clamp()
+        self.update()
+        self._notify()
+
+    def mouseReleaseEvent(self, event):
+        """Panning ends."""
+        self._drag = None
+        self.setCursor(Qt.OpenHandCursor)
+
+    def mouseDoubleClickEvent(self, event):
+        """The whole picture, or 100% about the pointer."""
+        if self.fit or abs(self.zoom - 1.0) > 0.001:
+            self.actual_size(_point(event))
+        else:
+            self.fit_now()
+
+
+def _restore_geometry(window, key, default_size):
+    """Put the window where it was last (when that is on a connected monitor), else centred on the Mapper's."""
+    from ..display_preferences import read_preferences
+
+    saved = read_preferences().get(key)
+    try:
+        x, y, w, h = (int(saved[k]) for k in ("x", "y", "w", "h"))
+    except (KeyError, TypeError, ValueError):
+        x = y = w = h = None
+    if w and h and w > 100 and h > 100:
+        for screen in QGuiApplication.screens():
+            area = screen.availableGeometry()
+            if area.contains(x + min(w, area.width()) // 2, y + 20):
+                window.setGeometry(x, y, min(w, area.width()), min(h, area.height()))
+                return True
+    w, h = default_size
+    screen = QGuiApplication.primaryScreen()
+    owner = getattr(window, "win", None)
+    try:
+        from .placement import window_screen
+
+        screen = window_screen(owner) or screen
+    except Exception:  # no window yet / not on Windows
+        pass
+    area = screen.availableGeometry() if screen is not None else None
+    if area is not None:
+        w, h = min(w, area.width()), min(h, area.height())
+        window.setGeometry(area.x() + (area.width() - w) // 2, area.y() + (area.height() - h) // 2, w, h)
+    else:
+        window.resize(w, h)
+    return False
+
+
+def _save_geometry(window, key):
+    """Remember the window's place and size."""
+    from ..display_preferences import update_preference
+
+    g = window.geometry()
+    try:
+        update_preference(key, {"x": g.x(), "y": g.y(), "w": g.width(), "h": g.height()})
+    except OSError:
+        pass
+
+
+def _window_setup(window, title):
+    """A parentless window with the Mapper's icon and dark colours.
+
+    Closing it never ends the Mapper, even when it is the last window shown
+    (the editor hidden in the tray).
+    """
+    window.setAttribute(Qt.WA_QuitOnClose, False)
+    window.setWindowTitle(title)
+    try:
+        from .window_chrome import application_icon
+
+        window.setWindowIcon(application_icon())
+    except Exception:  # the icon is only decoration
+        pass
+    window.setStyleSheet(
+        "QWidget { background:#1f2937; color:#e5e7eb; } "
+        "QPushButton { background:#374151; border:1px solid #4b5563; border-radius:4px; padding:4px 10px; } "
+        "QPushButton:disabled { color:#6b7280; }"
+    )
+
+
+def _button(text, tip, action):
+    """A toolbar button with its tip and action."""
+    button = QPushButton(text)
+    button.setToolTip(tip)
+    button.clicked.connect(lambda _checked=False: action())
+    return button
+
+
+class ImageViewer(QWidget):
+    """One of the note's pictures at a time: ◀ ▶ through them, zoom, pan, Open in Windows."""
+
+    def __init__(self, win, images, index=0):
+        """A window for `images` (the note's pictures), showing the `index`th."""
+        super().__init__(None)
+        self.win, self.images, self.index = win, list(images), 0
+        self.setWindowFlags(Qt.Window)
+        _window_setup(self, "Note Screenshot")
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(S(8), S(8), S(8), S(8))
+        layout.setSpacing(S(6))
+        bar = QHBoxLayout()
+        self.prev_btn = _button("◀", "The previous picture (Left arrow).", lambda: self.step(-1))
+        self.next_btn = _button("▶", "The next picture (Right arrow).", lambda: self.step(1))
+        self.fit_btn = _button("Fit", "The whole picture (F).", lambda: self.canvas.fit_now())
+        self.actual_btn = _button(
+            "100%", "One picture pixel to one screen pixel (1).", lambda: self.canvas.actual_size()
+        )
+        self.out_btn = _button("−", "Zoom out (−, or the mouse wheel).", lambda: self.canvas.zoom_steps(-1))
+        self.in_btn = _button("+", "Zoom in (+, or the mouse wheel).", lambda: self.canvas.zoom_steps(1))
+        self.zoom_label = QLabel("")
+        self.windows_btn = _button(
+            "Open in Windows", "Open the picture in Windows' own viewer (Photos).", self.open_in_windows
+        )
+        close = _button("Close", "Close the viewer (Esc).", self.close)
+        for widget in (
+            self.prev_btn,
+            self.next_btn,
+            self.fit_btn,
+            self.actual_btn,
+            self.out_btn,
+            self.in_btn,
+        ):
+            bar.addWidget(widget)
+        bar.addWidget(self.zoom_label)
+        bar.addStretch(1)
+        bar.addWidget(self.windows_btn)
+        bar.addWidget(close)
+        layout.addLayout(bar)
+        self.caption = QLabel("")
+        layout.addWidget(self.caption)
+        self.canvas = ImageCanvas(self)
+        self.canvas.on_view_changed = lambda _canvas: self._show_zoom()
+        layout.addWidget(self.canvas, 1)
+        _restore_geometry(self, VIEWER_PREFERENCE, (S(1280), S(820)))
+        self.show_image(index)
+
+    def show_image(self, index):
+        """Show the `index`th picture, the whole of it."""
+        if not self.images:
+            return
+        self.index = index % len(self.images)
+        image = self.images[self.index]
+        self.canvas.set_pixmap(pixmap_of(image))
+        many = len(self.images) > 1
+        self.prev_btn.setEnabled(many)
+        self.next_btn.setEnabled(many)
+        where = f"  ({self.index + 1} of {len(self.images)})" if many else ""
+        self.caption.setText(
+            f"{image_label(image)}{where}   ·   {image.get('width', 0)} × {image.get('height', 0)}"
+        )
+        self.setWindowTitle(f"Note Screenshot — {image_label(image)}")
+        self._show_zoom()
+
+    def step(self, by):
+        """The next (or previous) picture."""
+        self.show_image(self.index + by)
+
+    def _show_zoom(self):
+        """Show the zoom: Fit and the percentage."""
+        self.zoom_label.setText(("Fit " if self.canvas.fit else "") + percent_text(self.canvas.zoom))
+
+    def open_in_windows(self):
+        """Open the picture shown in Windows' own viewer."""
+        if self.images:
+            return open_in_windows(self.images[self.index])
+        return ""
+
+    def keyPressEvent(self, event):
+        """← → pictures, F fit, 1 100%, + − zoom, Esc closes."""
+        key = event.key()
+        actions = {
+            Qt.Key_Left: lambda: self.step(-1),
+            Qt.Key_Right: lambda: self.step(1),
+            Qt.Key_F: self.canvas.fit_now,
+            Qt.Key_1: self.canvas.actual_size,
+            Qt.Key_Plus: lambda: self.canvas.zoom_steps(1),
+            Qt.Key_Equal: lambda: self.canvas.zoom_steps(1),
+            Qt.Key_Minus: lambda: self.canvas.zoom_steps(-1),
+            Qt.Key_Escape: self.close,
+        }
+        action = actions.get(key)
+        if action is None:
+            try:
+                super().keyPressEvent(event)
+            except (AttributeError, TypeError):
+                pass
+            return
+        action()
+
+    def closeEvent(self, event):
+        """Remember the place and size."""
+        _save_geometry(self, VIEWER_PREFERENCE)
+        _forget(self)
+        try:
+            super().closeEvent(event)
+        except (AttributeError, TypeError):
+            pass
+
+
+class CompareWindow(QWidget):
+    """Two pictures side by side, their zoom and position linked."""
+
+    def __init__(self, win, images):
+        """A window comparing the two pictures `images`."""
+        super().__init__(None)
+        self.win, self.images = win, list(images)[:2]
+        self.setWindowFlags(Qt.Window)
+        _window_setup(self, "Compare Screenshots")
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(S(8), S(8), S(8), S(8))
+        layout.setSpacing(S(6))
+        bar = QHBoxLayout()
+        self.link_chk = QCheckBox("Link zoom")
+        self.link_chk.setChecked(True)
+        self.link_chk.setToolTip("Zoom and pan both pictures together.")
+        bar.addWidget(self.link_chk)
+        bar.addWidget(_button("Fit", "Both pictures whole.", self.fit_both))
+        bar.addWidget(_button("100%", "Both at one picture pixel to one screen pixel.", self.actual_both))
+        bar.addWidget(_button("Swap", "Swap the left and right pictures.", self.swap))
+        bar.addStretch(1)
+        bar.addWidget(_button("Close", "Close (Esc).", self.close))
+        layout.addLayout(bar)
+        row = QHBoxLayout()
+        row.setSpacing(S(8))
+        self.labels, self.canvases = [], []
+        for side in range(2):
+            column = QVBoxLayout()
+            label = QLabel("")
+            canvas = ImageCanvas(self)
+            canvas.on_view_changed = lambda c, s=side: self._linked(s)
+            column.addWidget(label)
+            column.addWidget(canvas, 1)
+            row.addLayout(column, 1)
+            self.labels.append(label)
+            self.canvases.append(canvas)
+        layout.addLayout(row, 1)
+        _restore_geometry(self, COMPARE_PREFERENCE, (S(1700), S(820)))
+        self.show_images()
+
+    def show_images(self):
+        """Put the two pictures in their canvases."""
+        for label, canvas, image in zip(self.labels, self.canvases, self.images):
+            label.setText(f"{image_label(image)}   ·   {image.get('width', 0)} × {image.get('height', 0)}")
+            canvas.set_pixmap(pixmap_of(image))
+        if self.images:
+            self.setWindowTitle("Compare — " + "  |  ".join(image_label(i) for i in self.images))
+
+    def _linked(self, side):
+        """One canvas was zoomed or panned: the other follows while Link zoom is ticked."""
+        if not self.link_chk.isChecked():
+            return
+        source = self.canvases[side]
+        for canvas in self.canvases:
+            if canvas is not source:
+                canvas.set_view(source.zoom, source.offset, source.fit)
+
+    def fit_both(self):
+        """Both pictures whole."""
+        for canvas in self.canvases:
+            canvas.fit_now(notify=False)
+
+    def actual_both(self):
+        """Both pictures at 100%."""
+        for canvas in self.canvases:
+            canvas.zoom_to(1.0)
+
+    def swap(self):
+        """The left picture to the right and the right to the left."""
+        self.images.reverse()
+        self.show_images()
+
+    def keyPressEvent(self, event):
+        """Esc closes; F fits both; 1 shows both at 100%."""
+        key = event.key()
+        if key == Qt.Key_Escape:
+            self.close()
+        elif key == Qt.Key_F:
+            self.fit_both()
+        elif key == Qt.Key_1:
+            self.actual_both()
+
+    def closeEvent(self, event):
+        """Remember the place and size."""
+        _save_geometry(self, COMPARE_PREFERENCE)
+        _forget(self)
+        try:
+            super().closeEvent(event)
+        except (AttributeError, TypeError):
+            pass
+
+
+def _forget(window):
+    """The window closed: the Mapper no longer keeps it."""
+    win = getattr(window, "win", None)
+    kept = getattr(win, "_note_viewers", None)
+    if kept and window in kept:
+        kept.remove(window)
+
+
+def _keep(win, window):
+    """Keep the window while it is open (it has no parent), and show it in front."""
+    if not hasattr(win, "_note_viewers"):
+        win._note_viewers = []
+    win._note_viewers.append(window)
+    window.show()
+    try:
+        window.raise_()
+        window.activateWindow()
+    except (AttributeError, RuntimeError):
+        pass
+    return window
+
+
+def open_viewer(win, images, index=0, owner=None):
+    """Open the viewer on the `index`th of `images`."""
+    return _keep(win, ImageViewer(win, images, index))
+
+
+def open_compare(win, images, owner=None):
+    """Open two pictures side by side."""
+    return _keep(win, CompareWindow(win, images))

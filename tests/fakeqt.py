@@ -13,6 +13,7 @@ Use:  env = fakeqt.install(); ...import the app...; env.advance(500)
 import builtins
 import ctypes
 import inspect
+import json
 import sys
 import types
 import zlib
@@ -422,7 +423,7 @@ class QColor:
 
 
 class QKeySequence(str):
-    pass
+    Paste, Copy, Cut, Undo, Redo, SelectAll = "Ctrl+V", "Ctrl+C", "Ctrl+X", "Ctrl+Z", "Ctrl+Y", "Ctrl+A"
 
 
 # --------------------------------------------------------------------------
@@ -823,6 +824,12 @@ class QWidget(QObject):
     def setWindowFlags(self, f):
         self._flags = f
 
+    def setWindowModality(self, m):
+        self._modality = m
+
+    def windowModality(self):
+        return getattr(self, "_modality", None)
+
     def overrideWindowFlags(self, f):
         self._flags = f
         FLAG_CHANGES.append((self, int(f)))
@@ -1195,6 +1202,14 @@ class QScreen(QObject):
     def size(self):
         return self._g.size()
 
+    def grabWindow(self, window=0, *a):
+        """A picture of the screen: its size, in the colour W32.screen_colours gives it (v108.190)."""
+        effect("screen-grab", self._n)
+        g = self._g
+        out = QPixmap(g.width(), g.height())
+        out._c = W32.screen_colours.get(self._n, 0xFF2A4B6C)
+        return out
+
 
 class QPalette(metaclass=_Meta):
     def __init__(self, *a):
@@ -1230,33 +1245,256 @@ class QIcon:
         pass
 
 
+_FAKE_IMAGE = b"\x89PNG\r\n\x1a\nFAKE"  # a fake PNG: this, then JSON {"w", "h", "c"}
+
+
+def fake_png(w, h, colour=0xFF2A4B6C):
+    """The bytes the fake QImage.save() writes, and loadFromData() reads back."""
+    return _FAKE_IMAGE + json.dumps({"w": int(w), "h": int(h), "c": int(colour)}).encode()
+
+
 class QPixmap(QIcon):
-    def loadFromData(self, *a):
-        return True
+    def __init__(self, *a):
+        super().__init__(*a)
+        self._w, self._h, self._c, self._null = 32, 32, 0xFF2A4B6C, False
+        if len(a) >= 2 and all(isinstance(v, (int, float)) for v in a[:2]):
+            self._w, self._h = int(a[0]), int(a[1])
+        elif a and isinstance(a[0], QSize):
+            self._w, self._h = a[0].width(), a[0].height()
+        elif a and isinstance(a[0], QPixmap):
+            self._w, self._h, self._c, self._null = a[0]._w, a[0]._h, a[0]._c, a[0]._null
+
+    def loadFromData(self, data, *a):
+        data = bytes(data or b"")
+        if data.startswith(_FAKE_IMAGE):
+            try:
+                info = json.loads(data[len(_FAKE_IMAGE) :].decode())
+                self._w, self._h, self._c = int(info["w"]), int(info["h"]), int(info["c"])
+                self._null = False
+                return True
+            except (ValueError, KeyError):
+                pass
+        if data.startswith(b"\x89PNG\r\n\x1a\n") or data.startswith(b"\xff\xd8\xff"):
+            self._w, self._h, self._null = 640, 360, False
+            return True
+        self._null = True
+        return False
 
     def load(self, *a):
         return True
 
     def width(self):
-        return 32
+        return self._w
 
     def height(self):
-        return 32
+        return self._h
+
+    def size(self):
+        return QSize(self._w, self._h)
+
+    def isNull(self):
+        return self._null
+
+    def _copy(self, w, h):
+        out = type(self)()
+        out._w, out._h, out._c, out._null = max(1, int(w)), max(1, int(h)), self._c, self._null
+        return out
 
     def scaled(self, *a, **k):
-        return self
+        if a and isinstance(a[0], QSize):
+            w, h = a[0].width(), a[0].height()
+        elif len(a) >= 2 and all(isinstance(v, (int, float)) for v in a[:2]):
+            w, h = a[0], a[1]
+        else:
+            return self
+        if self._w and self._h:
+            ratio = min(w / self._w, h / self._h)
+            return self._copy(round(self._w * ratio), round(self._h * ratio))
+        return self._copy(w, h)
+
+    def scaledToWidth(self, w, *a):
+        return self._copy(w, round(self._h * w / max(1, self._w)))
+
+    def toImage(self):
+        out = QImage()
+        out._w, out._h, out._c, out._null = self._w, self._h, self._c, self._null
+        return out
+
+    @staticmethod
+    def fromImage(image, *a):
+        out = QPixmap()
+        out._w, out._h, out._c, out._null = image._w, image._h, image._c, image._null
+        return out
 
     def fill(self, *a):
         pass
 
-    def save(self, *a):
-        return True
+    def save(self, target=None, *a):
+        if isinstance(target, QBuffer):
+            target.write(fake_png(self._w, self._h, self._c))
+            effect("image-save", self._w, self._h)
+        return not self._null
 
     def setDevicePixelRatio(self, *a):
         pass
 
 
-QImage = QPixmap
+class QImage(QPixmap):
+    def pixel(self, x, y):
+        return self._c
+
+    @staticmethod
+    def fromData(data, *a):
+        out = QImage()
+        out.loadFromData(data)
+        return out
+
+
+class QByteArray:
+    def __init__(self, data=b""):
+        self._data = bytearray(bytes(data or b""))
+
+    def __bytes__(self):
+        return bytes(self._data)
+
+    def data(self):
+        return bytes(self._data)
+
+    def size(self):
+        return len(self._data)
+
+    def append(self, more):
+        self._data.extend(bytes(more))
+        return self
+
+
+class QIODevice(QObject):
+    pass
+
+
+class QBuffer(QIODevice):
+    def __init__(self, array=None, *a):
+        super().__init__()
+        self._array = array if isinstance(array, QByteArray) else QByteArray()
+
+    def open(self, *a):
+        return True
+
+    def write(self, data):
+        self._array.append(data)
+        return len(data)
+
+    def close(self):
+        pass
+
+    def data(self):
+        return self._array
+
+
+class QMimeData(QObject):
+    def __init__(self, *a):
+        super().__init__(*a)
+        self._formats, self._image, self._urls, self._text = {}, None, [], None
+
+    def setData(self, fmt, data):
+        self._formats[str(fmt)] = bytes(data)
+
+    def data(self, fmt):
+        return QByteArray(self._formats.get(str(fmt), b""))
+
+    def hasFormat(self, fmt):
+        return str(fmt) in self._formats
+
+    def setImageData(self, image):
+        self._image = image
+
+    def hasImage(self):
+        return self._image is not None
+
+    def imageData(self):
+        return self._image
+
+    def setUrls(self, urls):
+        self._urls = list(urls)
+
+    def hasUrls(self):
+        return bool(self._urls)
+
+    def urls(self):
+        return list(self._urls)
+
+    def setText(self, text):
+        self._text = str(text)
+
+    def hasText(self):
+        return self._text is not None
+
+    def text(self):
+        return self._text or ""
+
+
+class QUrl:
+    def __init__(self, path=""):
+        self._path = str(path)
+
+    @staticmethod
+    def fromLocalFile(path):
+        return QUrl(path)
+
+    def toLocalFile(self):
+        return self._path
+
+
+class FakeClipboard(QObject):
+    def __init__(self):
+        super().__init__()
+        self._mime = QMimeData()
+
+    def mimeData(self, *a):
+        return self._mime
+
+    def setMimeData(self, mime, *a):
+        self._mime = mime
+        effect("clipboard", sorted(mime._formats), mime.hasImage())
+
+    def image(self, *a):
+        image = self._mime._image
+        if image is None:
+            out = QImage()
+            out._null = True
+            return out
+        return image
+
+    def setImage(self, image, *a):
+        mime = QMimeData()
+        mime.setImageData(image)
+        self.setMimeData(mime)
+
+    def setText(self, text, *a):
+        mime = QMimeData()
+        mime.setText(text)
+        self.setMimeData(mime)
+
+    def text(self, *a):
+        return self._mime.text()
+
+
+CLIPBOARD = FakeClipboard()
+
+
+class QShortcut(QObject):
+    def __init__(self, key=None, parent=None, *a):
+        super().__init__(parent) if isinstance(parent, QObject) else super().__init__()
+        self._key = key
+
+    def key(self):
+        return self._key
+
+    def setContext(self, *a):
+        pass
+
+    def setEnabled(self, *a):
+        pass
 
 
 class QBrush:
@@ -1449,7 +1687,14 @@ class _Item:
 
     def sizeHint(self):
         if self.kind == "w":
-            return self.obj.sizeHint()
+            hint = self.obj.sizeHint()
+            # As QWidgetItem::sizeHint(): an Ignored policy gives no width (height) to the layout.
+            policy = getattr(self.obj, "_policy", None) or ()
+            if policy and repr(policy[0]) == "QSizePolicy.Ignored":
+                hint = QSize(0, hint.height())
+            if len(policy) > 1 and repr(policy[1]) == "QSizePolicy.Ignored":
+                hint = QSize(hint.width(), 0)
+            return hint
         if self.kind == "l":
             return self.obj.sizeHint()
         return QSize(int(self.extra or 0), int(self.extra or 0))
@@ -1793,8 +2038,11 @@ class QAbstractButton(_Textual):
     def setAutoDefault(self, *a):
         pass
 
-    def setDefault(self, *a):
-        pass
+    def setDefault(self, on=True):
+        self._default = bool(on)
+
+    def isDefault(self):
+        return getattr(self, "_default", False)
 
     def setMenu(self, m):
         self._menu = m
@@ -3159,7 +3407,7 @@ class QCoreApplication(QObject):
 
     @staticmethod
     def clipboard():
-        return QObject()
+        return CLIPBOARD
 
     def setStyleSheet(self, s):
         self._qss = str(s)
@@ -3213,6 +3461,11 @@ class QFileDialog(QDialog):
     @staticmethod
     def getOpenFileName(*a, **k):
         return (QFileDialog._answer("open", *a), "")
+
+    @staticmethod
+    def getOpenFileNames(*a, **k):
+        ans = QFileDialog._answer("open-many", *a)
+        return ([ans] if isinstance(ans, str) and ans else list(ans or []), "")
 
     @staticmethod
     def getExistingDirectory(*a, **k):
@@ -3320,6 +3573,15 @@ class Win32State:
         # and Windows' default GUI font as (lfHeight, face) (None: no font).
         self.system_dpi = 0
         self.gui_font = None
+        # v108.190: the monitor names Windows' display paths give ({device: name}),
+        # the Documents folder, the shell's notification state (3: a program in
+        # exclusive fullscreen) and the colour of each screen's screenshot.
+        self.monitor_names = {}
+        self.processes = None  # file names a Toolhelp snapshot lists (None: no snapshot)
+        self._snap_index = 0
+        self.documents = ""
+        self.notification_state = 5
+        self.screen_colours = {}
 
     def pid_of(self, hwnd):
         for h, _t, pid, _e in self.windows:
@@ -3449,7 +3711,35 @@ def _user32(name):
         point.x, point.y = point.x + origin[0], point.y + origin[1]
         return 1
 
+    names = lambda: list(s.monitor_names.items())  # noqa: E731
+
+    def buffer_sizes(flags, paths_ref, modes_ref):
+        _set_value(paths_ref, len(names()))
+        _set_value(modes_ref, 0)
+        return 0
+
+    def query_config(flags, paths_ref, paths, modes_ref, modes, topology):
+        for i in range(len(names())):
+            paths[i].sourceInfo.id = i
+            paths[i].targetInfo.id = 100 + i
+        return 0
+
+    def device_info(ref):
+        obj = _deref(ref)
+        listed = names()
+        kind, ident = obj.header.type, obj.header.id
+        if kind == 1 and ident < len(listed):
+            obj.viewGdiDeviceName = listed[ident][0]
+            return 0
+        if kind == 2 and 0 <= ident - 100 < len(listed):
+            obj.monitorFriendlyDeviceName = listed[ident - 100][1]
+            return 0
+        return 87
+
     table = {
+        "GetDisplayConfigBufferSizes": buffer_sizes,
+        "QueryDisplayConfig": query_config,
+        "DisplayConfigGetDeviceInfo": device_info,
         "EnumWindows": enum_windows,
         "MonitorFromWindow": monitor_from_window,
         "ClientToScreen": client_to_screen,
@@ -3495,7 +3785,27 @@ def _kernel32(name):
         _set_value(size_ref, len(exe))
         return 1
 
+    def snapshot(flags, pid):
+        if s.processes is None:
+            return 0
+        s._snap_index = 0
+        return 9000
+
+    def next_process(h, ref):
+        if s._snap_index >= len(s.processes):
+            return 0
+        _deref(ref).szExeFile = s.processes[s._snap_index]
+        s._snap_index += 1
+        return 1
+
+    def first_process(h, ref):
+        s._snap_index = 0
+        return next_process(h, ref)
+
     table = {
+        "CreateToolhelp32Snapshot": snapshot,
+        "Process32FirstW": first_process,
+        "Process32NextW": next_process,
         "OpenProcess": open_process,
         "QueryFullProcessImageNameW": query_image,
         "CloseHandle": lambda h: 1,
@@ -3515,6 +3825,23 @@ def _shcore(name):
         return 0
 
     return {"GetDpiForMonitor": dpi_for_monitor}.get(name, lambda *a: 0)
+
+
+def _shell32(name):
+    def notification_state(ref):
+        _set_value(ref, W32.notification_state)
+        return 0
+
+    def known_folder(guid_ref, flags, token, path_ref):
+        if not W32.documents:
+            return 1
+        _set_value(path_ref, W32.documents)
+        return 0
+
+    return {
+        "SHQueryUserNotificationState": notification_state,
+        "SHGetKnownFolderPath": known_folder,
+    }.get(name, lambda *a: 0)
 
 
 def _gdi32(name):
@@ -3541,9 +3868,13 @@ class _DLL:
         if name.startswith("__"):
             raise AttributeError(name)
         if name not in self._funcs:
-            maker = {"user32": _user32, "kernel32": _kernel32, "shcore": _shcore, "gdi32": _gdi32}.get(
-                self._dllname
-            )
+            maker = {
+                "user32": _user32,
+                "kernel32": _kernel32,
+                "shcore": _shcore,
+                "gdi32": _gdi32,
+                "shell32": _shell32,
+            }.get(self._dllname)
             impl = maker(name) if maker else (lambda *a: 0)
             self._funcs[name] = _Func(self, name, impl)
         return self._funcs[name]

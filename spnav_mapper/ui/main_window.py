@@ -46,6 +46,7 @@ from . import scaling as _ui_scaling
 from .auto_profiles_menu import AutoProfilesMixin
 from .axis_history_window import freeze_button_pressed
 from .axis_panel import AxisPanel
+from .capture_dialog import install_capture, make_camera_button
 from .editor_fit import fit_controls_to_text
 from .keyboard_popup import KeyboardPopup
 from .profile_buttons import ProfileButtonRow
@@ -257,6 +258,7 @@ class MainWindow(ProfilesMixin, TargetsMixin, AutoProfilesMixin, WindowChromeMix
         # so does a click while the name flashes for an important note not yet
         # opened; otherwise a click opens the target list as before.
         install_profile_note(self)
+        install_capture(self)  # v108.190: the screenshot prompt; a switch to Borderless still waiting
         left_v.addLayout(row_combo)
 
         row_actions = QHBoxLayout()
@@ -288,6 +290,8 @@ class MainWindow(ProfilesMixin, TargetsMixin, AutoProfilesMixin, WindowChromeMix
             "Save the profile under a new .json name (a file dialog), and make it the loaded one."
         )
         loadb.setToolTip("Load a profile (.json) from a file dialog.")
+        # v108.190: the camera button beside Load: a screenshot of the game for the profile's note.
+        camera = make_camera_button(self)
         if _ui_scaling.UI_SIZE_FACTOR < 1.0:
             # Positive layout stretch otherwise turns tiny text into a wide
             # rectangular button. Maximum follows the styled text-size hint
@@ -305,6 +309,7 @@ class MainWindow(ProfilesMixin, TargetsMixin, AutoProfilesMixin, WindowChromeMix
             (save_btn, saveb, loadb),
             self.auto_chk,
             compact=_ui_scaling.UI_SIZE_FACTOR < 1.0,
+            extra=camera,
         )
         # -----------------------------------------------
 

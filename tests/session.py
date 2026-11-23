@@ -4,7 +4,7 @@
     python tests/session.py single  <SpaceNavigator_Mapper_..._Complete.py> out.json [script] [sandbox root]
 
 script: full (default), restart, restart_tray, tray_exit, fresh, tray, switch, v187, v189,
-v189_again (the next start in the sandbox v189 left).
+v189_again (the next start in the sandbox v189 left), v190.
 
 The whole app starts through bootstrap.launch() with a seeded configs/
 folder, then the script clicks, types and moves the axes. Every checkpoint
@@ -382,6 +382,8 @@ def probe(win):
             )
     if getattr(win, "_v187", None):
         out["v187"] = json.loads(json.dumps(win._v187, default=repr))
+    if getattr(win, "_v190", None):
+        out["v190"] = json.loads(json.dumps(win._v190, default=repr))
     if hasattr(win, "profile_note"):  # v108.187: the profile's note and the profile name's colour
         tray = getattr(win, "_tray", None)
         out["note"] = {
@@ -690,6 +692,341 @@ def v189(W):
     step("exit", lambda: find_action(W(), "Options", "Exit SpaceNavigator Mapper").trigger(), 500)
 
 
+MW4_SETTINGS = (
+    "// Fullscreen mode\r\n"
+    "DisplayMode@0;22564;43096 = Fullscreen // one of Windowed, Fullscreen, Fullscreen borderless window, "
+    "Fullscreen borderless extended window\r\n\r\n"
+    "// Monitor name of the monitor used to display the game\r\n"
+    "Monitor@0;2059;35888 = ASUS VG32VQR\r\n\r\n"
+    "/// Fullscreen mode preference\r\n"
+    "PreferredDisplayMode@0;15994;11445 = Fullscreen // one of Fullscreen, Fullscreen borderless window, "
+    "Fullscreen borderless extended window\r\n"
+)
+
+
+def v190(W):
+    """v108.190: the camera button, its prompt, the note's screenshots, the viewer, Copy to Profiles."""
+    import importlib
+
+    from fakeqt import QPushButton, QRect, QScreen, find_action
+
+    capture = importlib.import_module("spnav_mapper.ui.capture_dialog")
+    pictures = importlib.import_module("spnav_mapper.ui.note_pictures")
+    notes = importlib.import_module("spnav_mapper.ui.profile_note_dialog")
+    viewer = importlib.import_module("spnav_mapper.ui.image_viewer")
+    D1, D2 = r"\\.\DISPLAY1", r"\\.\DISPLAY2"
+    game, other = SBX + "/configs/game.json", SBX + "/configs/notes.json"
+    players = SBX + "/logs/Activision/Call of Duty/players"  # LOCALAPPDATA is <SBX>/logs here
+    mw4 = players + "/s.1.0.cod26.txt"
+    W()._v190 = {}
+
+    def read(path):
+        with open(path, encoding="utf-8") as stream:
+            return json.load(stream)
+
+    def note_of(path):
+        return read(path).get("note") or {}
+
+    def button_row():
+        row = W()._profile_buttons
+        camera = W()._camera_btn
+        load = row.buttons[-1]
+        load.setGeometry(420, 70, 140, 40)
+        fakeqt.send_event(load, "Move")
+        g = camera.geometry()
+        W()._v190["button"] = {
+            "row": [
+                w.text()
+                for w in (row.row.itemAt(i).widget() for i in range(row.row.count()))
+                if w is not None
+            ],
+            "camera is extra": row.extra is camera,
+            "beside load": [g.x() - (420 + 140 + row.row.spacing()), g.y(), g.height()],
+            "width": [g.width(), min(140, row.beside_width())],
+            "tip": camera.toolTip().splitlines()[0],
+            "name": camera.objectName(),
+            "height": [camera.minimumHeight(), camera.maximumHeight()],
+        }
+
+    step("camera: beside Load", button_row)
+
+    def two_monitors():
+        # The game (My Game, game.exe) is on the second monitor, an ASUS VG32VQR; the Mapper on the first.
+        s2 = QScreen(D2, QRect(2560, 0, 3840, 2160), QRect(2560, 0, 3840, 2120))
+        fakeqt.QCoreApplication._screens.append(s2)
+        env.win32.monitors.append((D2, 2560, 0, 3840, 2160, 2120, 96, False))
+        env.win32.window_monitor = lambda h: D2 if h == 0x5001 else D1
+        env.win32.monitor_names = {D1: "DELL U2723QE", D2: "ASUS VG32VQR"}
+        env.win32.documents = SBX + "/Documents"
+        os.makedirs(players, exist_ok=True)
+        with open(mw4, "wb") as stream:
+            stream.write(MW4_SETTINGS.encode("utf-8"))
+        W().target_exe_path = "C:/Games/MyGame/game.exe"
+        W().target_hwnd = 0x5001
+
+    step("camera: two monitors, the game on the second", two_monitors)
+
+    def prompt_probe(dialog):
+        return {
+            "title": dialog.windowTitle(),
+            "screens": [dialog.screen_combo.itemText(i) for i in range(dialog.screen_combo.count())],
+            "chosen": dialog.chosen_screen(),
+            "why": dialog.why.text(),
+            "file": dialog.file_edit.text().replace(SBX, "<SBX>"),
+            "portable": dialog.settings.get("settings_file", ""),
+            "mode": dialog.mode_label.text().replace(SBX, "<SBX>"),
+            "amber": dialog.mode_label.styleSheet(),
+            "borderless": [dialog.borderless_chk.isVisible(), dialog.borderless_chk.isEnabled()],
+            "default": [dialog.capture_btn.isDefault(), dialog.later_btn.isDefault()],
+        }
+
+    def prompt():
+        dialog = capture.CaptureDialog(W())
+        W()._v190["prompt"] = prompt_probe(dialog)
+        fakeqt.QFileDialog.ANSWERS = [mw4]
+        dialog.browse()
+        W()._v190["prompt, file chosen"] = prompt_probe(dialog)
+
+    step("camera: the prompt", prompt)
+
+    def capture_with(setup):
+        dialogs = capture.CaptureDialog
+        saved = dialogs.exec_
+
+        def run(dialog):
+            setup(dialog)
+            return 1 if dialog.result() else 0
+
+        dialogs.exec_ = run
+        try:
+            capture.open_capture(W())
+        finally:
+            dialogs.exec_ = saved
+
+    def first(dialog):
+        fakeqt.QFileDialog.ANSWERS = [mw4]
+        dialog.browse()
+        dialog.borderless_chk.setChecked(True)
+        dialog.caption_edit.setText("Movement   tab ")
+        dialog.finish(0)
+
+    def captured():
+        capture_with(first)
+        env.advance(600)  # the prompt has gone, the game is in front: the screenshot
+        saved = read(game)
+        W()._v190["captured"] = {
+            "choice": {k: v for k, v in W()._capture_choice.items() if k != "files"},
+            "images": [(i["format"], i["width"], i["height"], i["caption"]) for i in saved["note"]["images"]],
+            "text": saved["note"]["text"],
+            "capture": saved.get("capture"),
+            "last_config has them": "images" in (read(SBX + "/configs/last_config.json").get("note") or {}),
+            "pending": read(SBX + "/configs/ui_preferences.json").get("pending_borderless"),
+            "in memory": len(W().profile_note_images),
+            "tip": W().profile_display.toolTip(),
+        }
+
+    step("camera: captured into the note", captured, 800)
+
+    def game_still_running():
+        env.advance(7000)
+        with open(mw4, "rb") as stream:
+            W()._v190["while running"] = stream.read().decode("utf-8")
+
+    def window_gone_process_left():
+        # Exiting, the game has no window left but its process is still writing its file.
+        env.win32.processes = ["System", "explorer.exe", "GAME.EXE"]
+        env.win32.windows = [w for w in env.win32.windows if w[0] != 0x5001]
+        env.advance(7000)
+        with open(mw4, "rb") as stream:
+            W()._v190["process left"] = stream.read().decode("utf-8")
+
+    step("borderless: waits while the game runs", game_still_running)
+    step("borderless: waits while its process exits", window_gone_process_left)
+
+    def game_closed():
+        env.win32.processes = ["System", "explorer.exe"]
+        env.advance(7000)
+        with open(mw4, "rb") as stream:
+            after = stream.read()
+        backups = SBX + "/configs/backups/game_settings"
+        W()._v190["closed"] = {
+            "file": after.decode("utf-8"),
+            "crlf kept": after.count(b"\r\n") == MW4_SETTINGS.count("\r\n"),
+            "backups": sorted(os.listdir(backups)) if os.path.isdir(backups) else [],
+            "pending": read(SBX + "/configs/ui_preferences.json").get("pending_borderless"),
+        }
+        env.win32.windows.insert(0, (0x5001, "My Game", 777, "C:/Games/MyGame/game.exe"))
+        env.win32.processes = None
+
+    step("borderless: set once the game has closed", game_closed)
+
+    def black():
+        env.win32.screen_colours[D2] = 0xFF000000
+        capture_with(lambda d: d.finish(0))
+        env.advance(600)
+        env.win32.screen_colours.pop(D2)
+        W()._v190["black"] = len(note_of(game).get("images", []))
+
+    step("camera: a black screenshot is not added", black, 800)
+
+    def later(dialog):
+        dialog.screen_combo.setCurrentIndex(0)  # the first monitor, by hand
+        dialog.caption_edit.setText("Combat tab")
+        dialog.shrink_chk.setChecked(True)
+        dialog.finish(5)
+
+    def countdown():
+        capture_with(later)
+        messages = []
+        for _ in range(5):
+            messages.append(W().statusBar().currentMessage())
+            env.advance(1000)
+        env.advance(200)
+        saved = read(game)
+        W()._v190["countdown"] = {
+            "messages": messages,
+            "images": [(i["width"], i["height"], i["caption"]) for i in saved["note"]["images"]],
+            "capture": saved.get("capture"),
+            "shrink": read(SBX + "/configs/ui_preferences.json").get("note_images_shrink"),
+        }
+
+    step("camera: capture in 5 s, the first monitor by hand", countdown, 400)
+
+    def dialog_probe(dialog):
+        strip = dialog.pictures
+        return {
+            "tiles": [(t.taken.text() != "", t.caption.text()) for t in strip.tiles],
+            "summary": strip.summary.text(),
+            "modality": repr(dialog.windowModality()),
+            "fonts": sorted({round(w.font().pointSizeF(), 2) for w in dialog.findChildren(fakeqt.QWidget)}),
+            "buttons": {b.text(): b.isEnabled() for b in dialog.findChildren(QPushButton)},
+        }
+
+    def note_window():
+        dialog = W()._v190_dialog = notes.ProfileNoteDialog(W())
+        W()._v190["dialog"] = dialog_probe(dialog)
+
+    step("note: the window shows the screenshots", note_window)
+
+    def paste_a_screenshot():
+        dialog = W()._v190_dialog
+        image = fakeqt.QImage(1920, 1080)
+        fakeqt.CLIPBOARD.setImage(image)
+        dialog.pictures.paste()  # the Paste button (Ctrl+V away from the text)
+        mime = fakeqt.QMimeData()
+        mime.setImageData(fakeqt.QImage(1280, 720))
+        fakeqt.CLIPBOARD.setMimeData(mime)
+        dialog.text_edit.insertFromMimeData(mime)  # Ctrl+V in the text box
+        text_only = fakeqt.QMimeData()
+        text_only.setText("not a picture")
+        W()._v190["paste"] = {
+            "count": len(dialog.images),
+            "message": dialog.pictures.message.text(),
+            "can paste a picture": dialog.text_edit.canInsertFromMimeData(mime),
+        }
+        dialog.pictures.tiles[2].caption.setText("Pasted one")
+        dialog.pictures.tiles[2]._caption_edited("Pasted one")
+        dialog.save()
+        W()._v190["saved"] = [(i["width"], i["caption"]) for i in note_of(game)["images"]]
+
+    step("note: pasted pictures, then Save Note", paste_a_screenshot)
+
+    def viewer_window():
+        window = viewer.open_viewer(W(), W().profile_note_images, 0)
+        canvas = window.canvas
+        canvas.resize(1280, 720)
+        canvas.fit_now()
+        fit = (round(canvas.zoom, 4), [round(v, 1) for v in canvas.offset])
+        canvas.zoom_steps(2, (640, 360))
+        zoomed = round(canvas.zoom, 4)
+        window.step(1)
+        caption = window.caption.text()
+        canvas.paintEvent(None)
+        window.close()
+        W()._v190["viewer"] = {
+            "fit": fit,
+            "zoomed": zoomed,
+            "stepped": caption,
+            "geometry saved": "note_viewer_geometry" in read(SBX + "/configs/ui_preferences.json"),
+            "kept": len(getattr(W(), "_note_viewers", [])),
+        }
+
+    step("viewer: fit, zoom, the next picture", viewer_window)
+
+    def compare():
+        window = viewer.open_compare(W(), W().profile_note_images[:2])
+        left, right = window.canvases
+        for c in (left, right):
+            c.resize(800, 600)
+        left.zoom_to(1.0, (400, 300))
+        linked = [round(right.zoom, 3), right.fit]
+        window.link_chk.setChecked(False)
+        left.zoom_steps(-1)
+        W()._v190["compare"] = {"linked": linked, "unlinked": [round(left.zoom, 3), round(right.zoom, 3)]}
+        window.close()
+
+    step("viewer: compare, zoom linked", compare)
+
+    def copy_paste_between_profiles():
+        pictures.copy_to_clipboard(W().profile_note_images[:1])
+        W()._load_config_from_path(other)
+        dialog = notes.ProfileNoteDialog(W())
+        dialog.pictures.paste()
+        dialog.save()
+        W()._v190["pasted into notes"] = [i["caption"] for i in note_of(other)["images"]]
+        W()._load_config_from_path(game)
+
+    step("note: copied, pasted into another profile's note", copy_paste_between_profiles)
+
+    def copy_to(replace=False):
+        def run():
+            dialogs = pictures.CopyToProfilesDialog
+            saved = dialogs.exec_
+
+            def tick(dialog):
+                for box in dialog.boxes:
+                    box.setChecked(True)
+                dialog.replace_chk.setChecked(replace)
+                W()._v190.setdefault("copy lists", []).append([b.text() for b in dialog.boxes])
+                return 1
+
+            dialogs.exec_ = tick
+            try:
+                images = [dict(i) for i in W().profile_note_images]
+                if replace:
+                    images[0]["data"] = images[1]["data"][:-8] + "AAAAAA=="  # a new picture, the same caption
+                line = pictures.copy_to_profiles(W(), images)
+            finally:
+                dialogs.exec_ = saved
+            W()._v190.setdefault("copied", []).append(
+                [line, [i["caption"] for i in note_of(other)["images"]], note_of(other)["text"]]
+            )
+
+        return run
+
+    def note_text_in_other():
+        notes_cfg = read(other)
+        notes_cfg["note"]["text"] = "Notes' own note."
+        with open(other, "w", encoding="utf-8") as stream:
+            json.dump(notes_cfg, stream)
+
+    step("copy to profiles: the other profile has its own note", note_text_in_other)
+    step("copy to profiles: copied", copy_to())
+    step("copy to profiles: again, nothing doubles up", copy_to())
+
+    def remove():
+        dialog = notes.ProfileNoteDialog(W())
+        dialog.pictures.tiles[0].select.setChecked(True)
+        fakeqt.QMessageBox.ANSWER = fakeqt.QMessageBox.Yes
+        dialog.pictures.remove(dialog.pictures.selected())
+        fakeqt.QMessageBox.ANSWER = None
+        dialog.save()
+        W()._v190["removed"] = [i["caption"] for i in note_of(game)["images"]]
+
+    step("note: a picture removed", remove)
+    step("exit", lambda: find_action(W(), "Options", "Exit SpaceNavigator Mapper").trigger(), 500)
+
+
 def session(app):
     from fakeqt import QPushButton, QRect, QScreen, find_action, find_widget
 
@@ -700,6 +1037,8 @@ def session(app):
         return v187(W)
     if SCRIPT in ("v189", "v189_again"):
         return v189(W)
+    if SCRIPT == "v190":
+        return v190(W)
     if SCRIPT == "tray":
         step(
             "restore from login tray",

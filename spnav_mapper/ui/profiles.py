@@ -12,9 +12,10 @@ from PyQt5.QtWidgets import QFileDialog, QMessageBox
 
 from ..auto_profiles import link_profile_to_program, unlink_profile_from_program
 from ..backups import restore_backup, save_with_backup
+from ..game_settings import clean_capture
 from ..keyboard_io import combo_to_text
 from ..paths import CONFIG_DIR, LAST_CONFIG_FILE, LAST_PATH_FILE
-from ..profile_note import put_note
+from ..profile_note import put_note, without_note_images
 from ..settings import AXES, REVISION_DATE, VERSION, ensure_dir
 from ..win32 import best_program_name, version_info_strings
 from .profile_note_dialog import note_loaded, take_note_from_profile
@@ -181,7 +182,7 @@ class ProfilesMixin:
             with open(LAST_PATH_FILE, "w", encoding="utf-8") as lf:  # Save/Reload writes here next
                 lf.write(path)
             with open(LAST_CONFIG_FILE, "w", encoding="utf-8") as f:
-                json.dump(cfg, f, indent=2, ensure_ascii=False)
+                json.dump(without_note_images(cfg), f, indent=2, ensure_ascii=False)
             self.profile_path = path
             self.profile_display.setText(os.path.splitext(os.path.basename(path))[0])
             self.statusBar().showMessage(f"✔ Config saved to {path}", 3000)
@@ -217,8 +218,8 @@ class ProfilesMixin:
             save_with_backup(path, cfg, os.path.join(CONFIG_DIR, "backups"))
             with open(LAST_PATH_FILE, "w", encoding="utf-8") as lf:
                 lf.write(str(path))
-            with open(LAST_CONFIG_FILE, "w", encoding="utf-8") as f:
-                json.dump(cfg, f, indent=2, ensure_ascii=False)
+            with open(LAST_CONFIG_FILE, "w", encoding="utf-8") as f:  # v108.190: the file has the pictures
+                json.dump(without_note_images(cfg), f, indent=2, ensure_ascii=False)
             self.statusBar().showMessage(f"✔ Saved to {path}", 3000)
             self._link_to_its_program(path, cfg)
             self.rearm_edit_warning()  # v108.171: saved; the next change warns again
@@ -261,6 +262,7 @@ class ProfilesMixin:
         # First: a bind without its own Tap Dwell gets the profile's (v108.166).
         self.tap_down_ms = int(cfg.get("tap_down_ms", self.tap_down_ms))
         take_note_from_profile(self, cfg)  # v108.187: its note, if it has one
+        self.capture_settings = clean_capture(cfg.get("capture"))  # v108.190: the screenshot prompt's
         for name in AXES:
             if name in cfg.get("axes", {}):
                 self.axes[name].set_config(cfg["axes"][name])
@@ -301,8 +303,8 @@ class ProfilesMixin:
         try:
             cfg, changed = self._read_profile(path)
             self._apply_profile(cfg)
-            with open(LAST_CONFIG_FILE, "w", encoding="utf-8") as f:
-                json.dump(cfg, f, indent=2, ensure_ascii=False)
+            with open(LAST_CONFIG_FILE, "w", encoding="utf-8") as f:  # v108.190: the file has the pictures
+                json.dump(without_note_images(cfg), f, indent=2, ensure_ascii=False)
             self.statusBar().showMessage(
                 f"✔ Config loaded{' (migrated)' if changed else ''} from {path}", 3000
             )
@@ -359,8 +361,14 @@ class ProfilesMixin:
             "version": self.version_str,
         }
         cfg.update(self._target_fields())
-        # v108.187: the profile's note, written only when there is one.
-        return put_note(cfg, self.profile_note, self.profile_note_important)
+        # v108.190: the screenshot prompt's settings file and monitor, when set.
+        capture = clean_capture(getattr(self, "capture_settings", None))
+        if capture:
+            cfg["capture"] = capture
+        # v108.187: the profile's note, written only when there is one (v108.190: with its pictures).
+        return put_note(
+            cfg, self.profile_note, self.profile_note_important, getattr(self, "profile_note_images", [])
+        )
 
     def _target_fields(self):
         """The target program's profile fields, so Auto-Profiles and re-finding the

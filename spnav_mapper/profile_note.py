@@ -15,12 +15,18 @@ v108.189: that the note has been opened is remembered on this PC (in
 ui_preferences.json, by what the note says), so the name does not flash again
 at the next start. It flashes again when the note's text changes, and on a
 PC the note has not been opened on.
+
+v108.190: a note can also hold screenshots, under "images" (note_images.py),
+written only when it has some. last_config.json leaves them out while a
+profile file is loaded (without_note_images()): that file has them.
 """
 
+import copy
 import hashlib
 import json
 
 from .backups import save_with_backup
+from .note_images import clean_images, images_summary, merge_images
 
 NOTE_MAX_CHARS = 4000  # more is cut off: a note, not a document
 TIP_CHARS = 600  # as much of the note as the profile name's tip shows
@@ -55,15 +61,31 @@ def note_from_config(cfg):
     return text, bool(text and note.get("important"))
 
 
-def note_to_config(text, important):
-    """The "note" entry of a profile file for this note, or None when there is no text."""
+def note_images_from_config(cfg):
+    """The screenshots of the note in profile data `cfg` (v108.190): [] when it has none."""
+    note = cfg.get("note") if isinstance(cfg, dict) else None
+    return clean_images(note.get("images")) if isinstance(note, dict) else []
+
+
+def note_to_config(text, important, images=()):
+    """The "note" entry of a profile file for this note, or None when it has no text and no screenshots.
+
+    "images" is written only when there are some (v108.190), so a note of
+    text alone is written as before.
+    """
     text = clean_note(text)
-    return {"text": text, "important": bool(important)} if text else None
+    images = clean_images(list(images or ()))
+    if not text and not images:
+        return None
+    entry = {"text": text, "important": bool(text and important)}
+    if images:
+        entry["images"] = images
+    return entry
 
 
-def put_note(cfg, text, important):
-    """Set (or, without text, remove) the note in profile data `cfg`; returns `cfg`."""
-    entry = note_to_config(text, important)
+def put_note(cfg, text, important, images=()):
+    """Set (or, without text or screenshots, remove) the note in profile data `cfg`; returns `cfg`."""
+    entry = note_to_config(text, important, images)
     if entry is None:
         cfg.pop("note", None)
     else:
@@ -71,18 +93,82 @@ def put_note(cfg, text, important):
     return cfg
 
 
-def write_note_to_profile(path, text, important, backup_directory):
-    """Write only the note into the profile file `path`; the rest of the file stays as it is.
+KEEP = object()  # write_note_to_profile(): leave the file's screenshots as they are
 
-    The file's previous contents go to the backups folder first, as with
-    every save. Raises OSError or ValueError when the file cannot be read as
-    a profile or written.
-    """
+
+def read_profile_file(path):
+    """The profile data in file `path`. Raises OSError or ValueError when it is not a profile."""
     with open(path, encoding="utf-8") as stream:
         cfg = json.load(stream)
     if not isinstance(cfg, dict):
         raise ValueError("not a profile file")
-    return save_with_backup(path, put_note(cfg, text, important), backup_directory)
+    return cfg
+
+
+def update_profile_file(path, change, backup_directory):
+    """Apply `change(cfg)` to the profile in file `path` and write it; the rest stays as it is.
+
+    The file's previous contents go to the backups folder first, as with
+    every save. Raises OSError or ValueError when the file cannot be read as
+    a profile or written. Returns the backup's path.
+    """
+    cfg = read_profile_file(path)
+    change(cfg)
+    return save_with_backup(path, cfg, backup_directory)
+
+
+def write_note_to_profile(path, text, important, backup_directory, images=KEEP, extra=None):
+    """Write only the note into the profile file `path`; the rest of the file stays as it is.
+
+    v108.190: `images` are the note's screenshots (KEEP: those in the file
+    stay), and `extra` other profile fields written with it (the capture
+    prompt's settings), in the same save. The file's previous contents go to
+    the backups folder first, as with every save. Raises OSError or
+    ValueError when the file cannot be read as a profile or written.
+    """
+
+    def change(cfg):
+        kept = note_images_from_config(cfg) if images is KEEP else images
+        put_note(cfg, text, important, kept)
+        for key, value in (extra or {}).items():
+            if value is None:
+                cfg.pop(key, None)
+            else:
+                cfg[key] = value
+
+    return update_profile_file(path, change, backup_directory)
+
+
+def copy_images_to_profile(path, images, backup_directory, replace_same_caption=False):
+    """Add screenshots to the note of the profile in file `path` (v108.190); returns merge_images()' report.
+
+    The profile's note text stays as it is. Pictures already there are
+    skipped; with `replace_same_caption`, one with the caption of a picture
+    there replaces it. Nothing is written when nothing changes.
+    """
+    cfg = read_profile_file(path)
+    text, important = note_from_config(cfg)
+    merged, report = merge_images(note_images_from_config(cfg), images, replace_same_caption)
+    if report["added"] or report["replaced"]:
+        put_note(cfg, text, important, merged)
+        save_with_backup(path, cfg, backup_directory)
+    return report
+
+
+def without_note_images(cfg):
+    """A copy of profile data `cfg` without the note's screenshots (for last_config.json, v108.190).
+
+    While a profile file is loaded, it has them: last_config.json, written at
+    every load, save and exit, does not repeat megabytes of pictures.
+    """
+    note = cfg.get("note") if isinstance(cfg, dict) else None
+    if not isinstance(note, dict) or "images" not in note:
+        return cfg
+    out = dict(cfg)
+    out["note"] = {k: copy.deepcopy(v) for k, v in note.items() if k != "images"}
+    if not out["note"].get("text"):
+        out.pop("note")
+    return out
 
 
 def note_mark(text):
@@ -140,10 +226,13 @@ def flash_colour(state, phase):
     return RED if state == READ else None
 
 
-def name_tip(text, important, seen):
+def name_tip(text, important, seen, images=()):
     """The profile name's hover tip: what a click does, and the note (its first TIP_CHARS characters)."""
     text = clean_note(text)
+    pictures = images_summary(list(images or ()))
     if not text:
+        if pictures:
+            return f"Note: {pictures} (right-click to open it; a click chooses the target program's window)."
         return (
             "Click: choose the target program's window.\n"
             "Right-click: add a note to this profile (also Options > Profile Note…)."
@@ -156,7 +245,8 @@ def name_tip(text, important, seen):
         head = "Important note (right-click to open it; a click chooses the target program's window):"
     else:
         head = "Note (right-click to open it; a click chooses the target program's window):"
-    return f"{head}\n\n{shown}"
+    tail = f"\n\nWith {pictures}." if pictures else ""
+    return f"{head}\n\n{shown}{tail}"
 
 
 def tray_line(text, important, seen):

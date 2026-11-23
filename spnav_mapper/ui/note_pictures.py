@@ -1,0 +1,673 @@
+"""The note's screenshots in the Mapper window (v108.190): thumbnails, clipboard, Copy to Profiles.
+
+The Profile Note window shows the note's pictures as a row of thumbnails
+under its text, each with the time it was taken and a caption that can be
+typed. Ctrl+V pastes a picture (a Win+Shift+S screenshot, a copied picture,
+or a picture copied from another profile's note, with its caption); Add
+Image… takes PNG and JPEG files. A double-click opens a picture in the
+Mapper's own viewer (image_viewer.py). Copy to Profiles… writes the chosen
+pictures into other profiles' notes at once, so profiles for the same game
+do not each need their own screenshots.
+"""
+
+import os
+import tempfile
+
+from PyQt5.QtCore import QBuffer, QByteArray, QIODevice, QMimeData, Qt
+from PyQt5.QtGui import QImage, QPixmap
+from PyQt5.QtWidgets import (
+    QApplication,
+    QCheckBox,
+    QDialog,
+    QFileDialog,
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QMenu,
+    QMessageBox,
+    QPushButton,
+    QScrollArea,
+    QVBoxLayout,
+    QWidget,
+)
+
+from ..note_images import (
+    CLIP_MIME,
+    MAX_IMAGES,
+    SHRINK_PREFERENCE,
+    SHRINK_WIDTH,
+    clean_caption,
+    clip_payload,
+    image_bytes,
+    image_label,
+    image_mark,
+    image_size,
+    images_from_clip,
+    merge_images,
+    new_image,
+    profiles_for_copy,
+    report_text,
+    size_text,
+)
+from ..paths import CONFIG_DIR
+from .scaling import S
+
+THUMB_W, THUMB_H = 208, 117  # 16:9, before the Display size
+_PIXMAPS = {}  # mark -> QPixmap: the last pictures decoded (a 4K one is about 33 MB in memory)
+_PIXMAPS_KEEP = 4
+_THUMBS = {}  # (mark, width, height) -> QPixmap: thumbnails, small
+_THUMBS_KEEP = 96
+
+
+def _keep(cache, key, value, most):
+    """Keep `value` in `cache`, dropping the oldest beyond `most`."""
+    cache.pop(key, None)
+    while len(cache) >= most:
+        cache.pop(next(iter(cache)))
+    cache[key] = value
+    return value
+
+
+def pixmap_of(image):
+    """The picture as a QPixmap (the last few are kept decoded); a null QPixmap when it cannot be decoded."""
+    mark = image_mark(image)
+    pixmap = _PIXMAPS.get(mark)
+    if pixmap is None:
+        pixmap = QPixmap()
+        pixmap.loadFromData(image_bytes(image))
+    return _keep(_PIXMAPS, mark, pixmap, _PIXMAPS_KEEP)
+
+
+def thumbnail_of(image, width, height):
+    """The picture scaled to fit `width` x `height` (kept), or a null QPixmap."""
+    key = (image_mark(image), int(width), int(height))
+    thumb = _THUMBS.get(key)
+    if thumb is None:
+        full = pixmap_of(image)
+        thumb = (
+            full if full.isNull() else full.scaled(width, height, Qt.KeepAspectRatio, Qt.SmoothTransformation)
+        )
+    return _keep(_THUMBS, key, thumb, _THUMBS_KEEP)
+
+
+def shrink_wanted():
+    """True when new pictures are kept at most SHRINK_WIDTH pixels wide (a preference)."""
+    from ..display_preferences import read_preferences
+
+    return bool(read_preferences().get(SHRINK_PREFERENCE, False))
+
+
+def set_shrink_wanted(on):
+    """Remember "Keep at most 2560 pixels wide"."""
+    from ..display_preferences import update_preference
+
+    try:
+        update_preference(SHRINK_PREFERENCE, bool(on))
+    except OSError:
+        pass
+
+
+def png_bytes(image):
+    """The PNG bytes of a QImage (b"" when it cannot be written)."""
+    data = QByteArray()
+    buffer = QBuffer(data)
+    buffer.open(QIODevice.WriteOnly)
+    ok = image.save(buffer, "PNG")
+    buffer.close()
+    return bytes(data.data()) if ok else b""
+
+
+def image_from_qimage(image, caption="", shrink=None):
+    """A note picture from a QImage (a screenshot or a pasted picture), or None when it is empty."""
+    if image is None or image.isNull():
+        return None
+    if shrink is None:
+        shrink = shrink_wanted()
+    if shrink and image.width() > SHRINK_WIDTH:
+        image = image.scaledToWidth(SHRINK_WIDTH, Qt.SmoothTransformation)
+    return new_image(png_bytes(image), caption, image.width(), image.height())
+
+
+def image_from_file(path, shrink=None):
+    """A note picture from a PNG or JPEG file (kept as it is unless it is to be shrunk), or None."""
+    try:
+        with open(path, "rb") as stream:
+            data = stream.read()
+    except OSError:
+        return None
+    qimage = QImage()
+    if not qimage.loadFromData(data) or qimage.isNull():
+        return None
+    caption = os.path.splitext(os.path.basename(path))[0]
+    if shrink is None:
+        shrink = shrink_wanted()
+    if shrink and qimage.width() > SHRINK_WIDTH:
+        return image_from_qimage(qimage, caption, True)
+    return new_image(data, caption, qimage.width(), qimage.height())
+
+
+def images_from_mime(mime, clipboard=None):
+    """The pictures a clipboard or drop holds: a note's copy (with captions), a picture, or image files."""
+    if mime is None:
+        return []
+    if mime.hasFormat(CLIP_MIME):
+        found = images_from_clip(bytes(mime.data(CLIP_MIME).data()))
+        if found:
+            return found
+    if mime.hasImage():
+        image = mime.imageData()
+        if isinstance(image, QPixmap) and not isinstance(image, QImage):
+            image = image.toImage()
+        if not isinstance(image, QImage) and clipboard is not None:
+            image = clipboard.image()
+        found = image_from_qimage(image) if isinstance(image, QImage) else None
+        if found:
+            return [found]
+    out = []
+    if mime.hasUrls():
+        for url in mime.urls():
+            path = url.toLocalFile()
+            if path and os.path.splitext(path)[1].lower() in (".png", ".jpg", ".jpeg"):
+                image = image_from_file(path)
+                if image:
+                    out.append(image)
+    return out
+
+
+def clipboard_images():
+    """The pictures on the clipboard ([] when it holds none)."""
+    clipboard = QApplication.clipboard()
+    return images_from_mime(clipboard.mimeData(), clipboard)
+
+
+def copy_to_clipboard(images):
+    """Put pictures on the clipboard: for another note (with captions), and the first as a picture."""
+    if not images:
+        return False
+    mime = QMimeData()
+    mime.setData(CLIP_MIME, QByteArray(clip_payload(images)))
+    first = QImage()
+    if first.loadFromData(image_bytes(images[0])):
+        mime.setImageData(first)
+    QApplication.clipboard().setMimeData(mime)
+    return True
+
+
+def open_in_windows(image):
+    """Open the picture in Windows' own viewer (Photos, or the program set for PNG/JPEG files)."""
+    folder = os.path.join(tempfile.gettempdir(), "SpaceNavigatorMapper")
+    os.makedirs(folder, exist_ok=True)
+    path = os.path.join(
+        folder, f"note_{image_mark(image)}.{'jpg' if image.get('format') == 'jpg' else 'png'}"
+    )
+    if not os.path.isfile(path):
+        with open(path, "wb") as stream:
+            stream.write(image_bytes(image))
+    os.startfile(path)  # noqa: S606  (Windows only, as the Mapper)
+    return path
+
+
+# --- The note's pictures, kept and written -----------------------------------
+
+
+def add_note_images(win, images):
+    """Add pictures to the loaded profile's note and write it into the profile file at once.
+
+    Returns (merge report, status message). With no profile file loaded the
+    pictures are kept with the settings, like any other change.
+    """
+    from .profile_note_dialog import write_loaded_note
+
+    merged, report = merge_images(win.profile_note_images, images)
+    if not (report["added"] or report["replaced"]):
+        return report, f"Screenshot not added: {report_text(report)}"
+    win.profile_note_images = merged
+    return report, write_loaded_note(win, "Screenshot added to the note")
+
+
+# --- Thumbnails ---------------------------------------------------------------
+
+
+class NoteThumb(QFrame):
+    """One picture of the note: its thumbnail, when it was taken, its caption and Select."""
+
+    def __init__(self, strip, image, index):
+        """Build the tile for `image`, the `index`th picture of `strip`'s dialog."""
+        super().__init__()
+        self.strip, self.image, self.index = strip, image, index
+        self.setObjectName("NoteThumb")
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(S(6), S(6), S(6), S(6))
+        layout.setSpacing(S(4))
+        self.picture = QLabel()
+        self.picture.setFixedSize(S(THUMB_W), S(THUMB_H))
+        self.picture.setAlignment(Qt.AlignCenter)
+        thumb = thumbnail_of(image, S(THUMB_W), S(THUMB_H))
+        if not thumb.isNull():
+            self.picture.setPixmap(thumb)
+        else:
+            self.picture.setText("(cannot be shown)")
+        self.picture.setToolTip(
+            f"{image_label(image)}\n{image.get('width', 0)} × {image.get('height', 0)}, "
+            f"{size_text(image_size(image))}\nDouble-click: open it. Right-click: more."
+        )
+        self.picture.setCursor(Qt.PointingHandCursor)
+        self.picture.mouseDoubleClickEvent = lambda event=None: strip.view(self.index)
+        layout.addWidget(self.picture)
+        self.taken = QLabel(image.get("taken") or "")
+        layout.addWidget(self.taken)
+        self.caption = QLineEdit(image.get("caption") or "")
+        self.caption.setPlaceholderText("Caption, e.g. Movement tab")
+        self.caption.setMaxLength(80)
+        self.caption.textEdited.connect(self._caption_edited)
+        layout.addWidget(self.caption)
+        self.select = QCheckBox("Select")
+        self.select.setToolTip("Select pictures for View, Compare, Copy, Copy to Profiles… and Remove.")
+        self.select.toggled.connect(lambda _on: strip.selection_changed())
+        layout.addWidget(self.select)
+        self.setFixedWidth(S(THUMB_W) + S(12))
+        self.contextMenuEvent = self._menu
+
+    def _caption_edited(self, text):
+        """A caption typed: kept with the picture (Save Note writes it)."""
+        self.image["caption"] = clean_caption(text)
+        self.strip.changed()
+
+    def _menu(self, event=None):
+        """Right-click: what can be done with this picture."""
+        strip = self.strip
+        menu = QMenu(self)
+        for label, action in (
+            ("Open", lambda: strip.view(self.index)),
+            ("Compare with…", lambda: strip.compare(first=self.index)),
+            ("Open in Windows", lambda: open_in_windows(self.image)),
+            ("Copy  (Ctrl+C)", lambda: copy_to_clipboard([self.image])),
+            ("Copy to Profiles…", lambda: strip.copy_to_profiles([self.image])),
+            ("Save as File…", lambda: strip.save_file(self.image)),
+            ("Remove", lambda: strip.remove([self.index])),
+        ):
+            menu.addAction(label).triggered.connect(lambda _checked=False, act=action: act())
+        try:
+            position = event.globalPos()
+        except AttributeError:
+            from PyQt5.QtGui import QCursor
+
+            position = QCursor.pos()
+        menu.exec_(position)
+        strip._last_menu = menu
+
+
+class NoteThumbStrip(QWidget):
+    """The note's pictures under its text: thumbnails in a row, and what can be done with them."""
+
+    def __init__(self, dialog, images):
+        """Build the strip for the note dialog `dialog`, showing (and changing) the list `images`."""
+        super().__init__(dialog)
+        self.dialog, self.images = dialog, images
+        self.tiles = []
+        self._last_menu = None
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(S(6))
+        head = QHBoxLayout()
+        self.title = QLabel("Screenshots")
+        head.addWidget(self.title)
+        head.addStretch(1)
+        self.summary = QLabel("")
+        head.addWidget(self.summary)
+        layout.addLayout(head)
+        self.scroll = QScrollArea()
+        self.scroll.setWidgetResizable(True)
+        self.scroll.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.scroll.setFixedHeight(S(THUMB_H) + S(130))
+        self.row_widget = QWidget()
+        self.row = QHBoxLayout(self.row_widget)
+        self.row.setContentsMargins(S(4), S(4), S(4), S(4))
+        self.row.setSpacing(S(8))
+        self.scroll.setWidget(self.row_widget)
+        layout.addWidget(self.scroll)
+        self.empty = QLabel(
+            "No screenshots yet. The camera button beside Load captures the game's screen; "
+            "Ctrl+V here pastes a screenshot (Win+Shift+S) or a picture copied from another note."
+        )
+        self.empty.setWordWrap(True)
+        layout.addWidget(self.empty)
+        buttons = QHBoxLayout()
+        buttons.setSpacing(S(6))
+        self.add_btn = QPushButton("Add Image…")
+        self.add_btn.setToolTip("Add PNG or JPEG files to the note.")
+        self.add_btn.clicked.connect(self.add_files)
+        self.paste_btn = QPushButton("Paste")
+        self.paste_btn.setToolTip(
+            "Paste the picture on the clipboard (also Ctrl+V): a Win+Shift+S screenshot, a copied picture, "
+            "or pictures copied from another profile's note, with their captions."
+        )
+        self.paste_btn.clicked.connect(self.paste)
+        self.view_btn = QPushButton("View")
+        self.view_btn.setToolTip("Open the selected picture (else the first) in the viewer.")
+        self.view_btn.clicked.connect(lambda: self.view(self._first_selected()))
+        self.compare_btn = QPushButton("Compare")
+        self.compare_btn.setToolTip("Show two selected pictures side by side, their zoom linked.")
+        self.compare_btn.clicked.connect(lambda: self.compare())
+        self.copy_btn = QPushButton("Copy")
+        self.copy_btn.setToolTip(
+            "Copy the selected pictures (else all) to the clipboard (also Ctrl+C); "
+            "Ctrl+V in another profile's note pastes them, with their captions."
+        )
+        self.copy_btn.clicked.connect(lambda: copy_to_clipboard(self.chosen()))
+        self.copy_to_btn = QPushButton("Copy to Profiles…")
+        self.copy_to_btn.setToolTip(
+            "Write the selected pictures (else all) into other profiles' notes at once: "
+            "profiles for the same game need not each have their own screenshots."
+        )
+        self.copy_to_btn.clicked.connect(lambda: self.copy_to_profiles())
+        self.remove_btn = QPushButton("Remove")
+        self.remove_btn.setToolTip("Remove the selected pictures from the note (Save Note writes it).")
+        self.remove_btn.clicked.connect(lambda: self.remove(self.selected()))
+        for button in (
+            self.add_btn,
+            self.paste_btn,
+            self.view_btn,
+            self.compare_btn,
+            self.copy_btn,
+            self.copy_to_btn,
+            self.remove_btn,
+        ):
+            buttons.addWidget(button)
+        buttons.addStretch(1)
+        layout.addLayout(buttons)
+        self.shrink_chk = QCheckBox(
+            f"Keep new pictures at most {SHRINK_WIDTH} pixels wide (about half the size)"
+        )
+        self.shrink_chk.setChecked(shrink_wanted())
+        self.shrink_chk.setToolTip(
+            "Each picture is kept in the profile file. A 4K screenshot of a settings menu is about 2-5 MB; "
+            f"at {SHRINK_WIDTH} pixels wide its text stays readable at about half that."
+        )
+        self.shrink_chk.toggled.connect(set_shrink_wanted)
+        layout.addWidget(self.shrink_chk)
+        self.message = QLabel("")
+        self.message.setWordWrap(True)
+        layout.addWidget(self.message)
+        self.refresh()
+
+    # --- showing ---
+    def refresh(self):
+        """Show the pictures again (after one was added or removed)."""
+        for tile in self.tiles:
+            self.row.removeWidget(tile)
+            tile.setParent(None)
+            tile.deleteLater()
+        self.tiles = []
+        while self.row.count():
+            self.row.takeAt(0)
+        for index, image in enumerate(self.images):
+            tile = NoteThumb(self, image, index)
+            self.tiles.append(tile)
+            self.row.addWidget(tile)
+        self.row.addStretch(1)
+        has = bool(self.images)
+        self.scroll.setVisible(has)
+        self.empty.setVisible(not has)
+        self.summary.setText(self._summary())
+        font = getattr(self.dialog, "note_font", None)
+        if font is not None:
+            for widget in [self] + self.findChildren(QWidget):
+                widget.setFont(font)
+        self.selection_changed()
+
+    def _summary(self):
+        """'3 of 24 · 4.2 MB in the profile file'."""
+        if not self.images:
+            return ""
+        total = sum(image_size(i) for i in self.images)
+        count = len(self.images)
+        return f"{count} of {MAX_IMAGES} · {size_text(total)} in the profile file"
+
+    def changed(self):
+        """A caption was typed: Save Note writes it."""
+        self.summary.setText(self._summary())
+
+    def say(self, text):
+        """A line under the buttons: what the last action did."""
+        self.message.setText(text)
+
+    def selection_changed(self):
+        """Enable the buttons that need pictures or a selection."""
+        has, chosen = bool(self.images), len(self.selected())
+        for button in (self.view_btn, self.copy_btn, self.copy_to_btn):
+            button.setEnabled(has)
+        self.compare_btn.setEnabled(len(self.images) >= 2)
+        self.remove_btn.setEnabled(chosen > 0)
+
+    # --- choosing ---
+    def selected(self):
+        """The indexes of the selected pictures."""
+        return [n for n, tile in enumerate(self.tiles) if tile.select.isChecked()]
+
+    def _first_selected(self):
+        """The first selected picture's index, else 0."""
+        chosen = self.selected()
+        return chosen[0] if chosen else 0
+
+    def chosen(self):
+        """The selected pictures, else all of them."""
+        chosen = self.selected()
+        return [self.images[n] for n in chosen] if chosen else list(self.images)
+
+    # --- actions ---
+    def add(self, images, what="Added"):
+        """Add pictures to the note (Save Note writes them); says what was added."""
+        merged, report = merge_images(self.images, images)
+        self.images[:] = merged
+        self.refresh()
+        self.say(f"{what}: {report_text(report)}. Save Note writes the note with them.")
+        return report
+
+    def add_files(self):
+        """Add Image…: PNG or JPEG files."""
+        paths, _ = QFileDialog.getOpenFileNames(
+            self.dialog, "Add Image", os.path.expanduser("~"), "Images (*.png *.jpg *.jpeg)"
+        )
+        paths = [paths] if isinstance(paths, str) and paths else list(paths or ())
+        images = [i for i in (image_from_file(p) for p in paths) if i]
+        if images:
+            return self.add(images, "Added")
+        if paths:
+            self.say("Those files could not be read as PNG or JPEG pictures.")
+        return None
+
+    def paste(self):
+        """Paste the clipboard's picture(s)."""
+        images = clipboard_images()
+        if not images:
+            self.say(
+                "The clipboard holds no picture. Win+Shift+S takes a screenshot of a part of the screen."
+            )
+            return None
+        return self.add(images, "Pasted")
+
+    def view(self, index=0):
+        """Open the `index`th picture in the viewer."""
+        if not self.images:
+            return None
+        from .image_viewer import open_viewer
+
+        return open_viewer(
+            self.dialog.win, self.images, max(0, min(index, len(self.images) - 1)), self.dialog
+        )
+
+    def compare(self, first=None):
+        """Show two pictures side by side: the two selected, else `first` and the next."""
+        chosen = self.selected()
+        if first is not None:
+            chosen = [first] + [n for n in chosen if n != first]
+        if len(chosen) < 2:
+            if len(self.images) < 2:
+                self.say("Compare needs two pictures.")
+                return None
+            start = chosen[0] if chosen else 0
+            chosen = [start, (start + 1) % len(self.images)]
+        from .image_viewer import open_compare
+
+        return open_compare(self.dialog.win, [self.images[chosen[0]], self.images[chosen[1]]], self.dialog)
+
+    def remove(self, indexes):
+        """Remove pictures from the note, after asking (Save Note writes the note without them)."""
+        indexes = sorted(set(i for i in indexes if 0 <= i < len(self.images)), reverse=True)
+        if not indexes:
+            return False
+        count = len(indexes)
+        answer = QMessageBox.question(
+            self.dialog,
+            "Remove Screenshots",
+            f"Remove {count} picture{'s' if count != 1 else ''} from the note?\n\n"
+            "Save Note writes the note without them; Close keeps the note as it was.",
+            QMessageBox.Yes | QMessageBox.No,
+            QMessageBox.No,
+        )
+        if answer != QMessageBox.Yes:
+            return False
+        for index in indexes:
+            del self.images[index]
+        self.refresh()
+        self.say(f"{count} removed. Save Note writes the note without them.")
+        return True
+
+    def save_file(self, image):
+        """Save as File…: the picture as a PNG or JPEG file."""
+        ext = "jpg" if image.get("format") == "jpg" else "png"
+        name = (clean_caption(image.get("caption")) or "screenshot").replace(" ", "_")
+        path, _ = QFileDialog.getSaveFileName(
+            self.dialog, "Save Screenshot", os.path.join(os.path.expanduser("~"), f"{name}.{ext}"), f"*.{ext}"
+        )
+        if not path:
+            return ""
+        try:
+            with open(path, "wb") as stream:
+                stream.write(image_bytes(image))
+        except OSError as exc:
+            self.say(f"It could not be saved: {exc}")
+            return ""
+        self.say(f"Saved as {path}")
+        return path
+
+    def copy_to_profiles(self, images=None):
+        """Copy to Profiles…: the selected pictures (else all) into other profiles' notes."""
+        images = list(images or self.chosen())
+        if not images:
+            return None
+        result = copy_to_profiles(self.dialog.win, images, self.dialog)
+        if result:
+            self.say(result)
+        return result
+
+
+# --- Copy to Profiles ---------------------------------------------------------
+
+
+class CopyToProfilesDialog(QDialog):
+    """The profiles to copy pictures into: those for the same game first."""
+
+    def __init__(self, win, count, parent=None):
+        """List the profile files in configs/ but the loaded one."""
+        super().__init__(parent or win)
+        self.setWindowTitle("Copy to Profiles")
+        try:
+            self.setWindowFlags(self.windowFlags() & ~Qt.WindowContextHelpButtonHint)
+        except (AttributeError, TypeError):
+            pass
+        exe = ""
+        try:
+            exe = win._target_program_path() or win.target_exe_path
+        except (AttributeError, OSError):
+            exe = getattr(win, "target_exe_path", "")
+        self.profiles = profiles_for_copy(CONFIG_DIR, getattr(win, "profile_path", "") or "", exe or "")
+        layout = QVBoxLayout(self)
+        layout.setSpacing(S(8))
+        intro = QLabel(
+            f"Copy {count} picture{'s' if count != 1 else ''} into the notes of these profiles. "
+            "Their text stays as it is; pictures already there are skipped."
+        )
+        intro.setWordWrap(True)
+        layout.addWidget(intro)
+        self.boxes = []
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        inner = QWidget()
+        column = QVBoxLayout(inner)
+        column.setSpacing(S(4))
+        for path, name, same in self.profiles:
+            box = QCheckBox(f"{name}   (same game)" if same else name)
+            box.setToolTip(path)
+            box._spnav_path = path
+            self.boxes.append(box)
+            column.addWidget(box)
+        if not self.profiles:
+            column.addWidget(QLabel("There is no other profile in the configs folder."))
+        column.addStretch(1)
+        scroll.setWidget(inner)
+        scroll.setMinimumSize(S(520), S(260))
+        layout.addWidget(scroll, 1)
+        self.replace_chk = QCheckBox("Replace pictures that have the same caption")
+        self.replace_chk.setToolTip(
+            "After a game update: the new screenshot of the Movement tab takes the place of the old one "
+            "in each profile, instead of being added beside it."
+        )
+        layout.addWidget(self.replace_chk)
+        row = QHBoxLayout()
+        row.addStretch(1)
+        self.copy_btn = QPushButton("Copy")
+        self.copy_btn.setDefault(True)
+        self.copy_btn.clicked.connect(self.accept)
+        cancel = QPushButton("Cancel")
+        cancel.clicked.connect(self.reject)
+        row.addWidget(self.copy_btn)
+        row.addWidget(cancel)
+        layout.addLayout(row)
+
+    def chosen(self):
+        """The paths of the ticked profiles."""
+        return [box._spnav_path for box in self.boxes if box.isChecked()]
+
+
+def copy_to_profiles(win, images, parent=None, ask=True):
+    """Choose profiles, confirm, and copy `images` into their notes. Returns the status line ("" if not)."""
+    dialog = win._copy_to_profiles_dialog = CopyToProfilesDialog(win, len(images), parent)
+    if not dialog.exec_():  # Accepted (1), not Rejected (0)
+        return ""
+    targets = dialog.chosen()
+    if not targets:
+        return "No profile was ticked: nothing was copied."
+    count, places = len(images), len(targets)
+    if ask:
+        answer = QMessageBox.question(
+            parent or win,
+            "Copy to Profiles",
+            f"Copy {count} picture{'s' if count != 1 else ''} into {places} profile{'s' if places != 1 else ''}?\n\n"
+            "Each profile's previous contents go to the backups folder first.",
+            QMessageBox.Yes | QMessageBox.No,
+            QMessageBox.Yes,
+        )
+        if answer != QMessageBox.Yes:
+            return "Copy to Profiles cancelled."
+    from ..profile_note import copy_images_to_profile
+
+    done, failed, totals = [], [], {"added": 0, "replaced": 0, "skipped": 0, "full": 0}
+    for path in targets:
+        try:
+            report = copy_images_to_profile(
+                path, images, os.path.join(CONFIG_DIR, "backups"), dialog.replace_chk.isChecked()
+            )
+        except (OSError, ValueError) as exc:
+            failed.append(f"{os.path.basename(path)} ({exc})")
+            continue
+        done.append(os.path.basename(path))
+        for key in totals:
+            totals[key] += report[key]
+    line = f"✔ Copied into {len(done)} profile{'s' if len(done) != 1 else ''}: {report_text(totals)}"
+    if failed:
+        line += "; ✖ not into " + ", ".join(failed)
+    win.statusBar().showMessage(line, 8000)
+    return line

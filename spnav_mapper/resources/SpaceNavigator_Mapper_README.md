@@ -1,7 +1,7 @@
 # SpaceNavigator Mapper — Full Editor README
 
 **Application:** SpaceNavigator Mapper (Windows / PyQt5)  
-**Version:** v108.189 (11/21/2026)  
+**Version:** v108.190 (11/23/2026)  
 **Purpose:** Map a 3Dconnexion SpaceNavigator's six motion axes and two hardware buttons to keyboard inputs.  
 **Interface covered:** the Full Editor, the application's only interface. Compact Mode was removed in v108.137.  
 **Logic by:** Don Muddiman  
@@ -31,6 +31,7 @@ SpaceNavigator Mapper reads a SpaceNavigator HID device and turns its motion and
 | **Auto Load / Manual On / Off** | How output is switched on: by the target program being in front (Auto Load), always (Manual On), or never (Off). See section 4. |
 | **Target: OFF / ON** | Turns output on or off. In Auto Load it follows the target program automatically; it flashes while the Mapper itself, not its target, is in front. **Target: ON (History)** while the Axis History window is open (section 4). |
 | **Save/Reload**, **Save as**, **Load** | The same width, from Target to where the **Profile** box ends; Target keeps its width. |
+| **Camera button** (after Load, under Auto Load) | A screenshot of the game for the profile's note, after a confirm prompt that shows which monitor (see *The note's screenshots* in section 5). As tall as Load and as wide, no wider than the Auto Load selector. |
 | **Save/Reload** | Asks first, showing the file name, then saves the profile and loads it again. Keep the name to save over the profile; type a new one to save a new profile and load it (section 5). |
 | **Save as** | Opens a file dialog to save the profile under a new `.json` name. |
 | **Load** | Opens a file dialog to load a profile. |
@@ -239,8 +240,9 @@ Profiles are **JSON (`.json`) files** in the `configs` folder beside the launche
 | `configs\last_config.json` | The state at the last exit (used when `last_path.txt` has no valid profile). |
 | `configs\auto_profiles.json` | Auto-Profiles rules. |
 | `configs\window_state.json` | The editor's saved position on each monitor. |
-| `configs\ui_preferences.json` | Interface size, Close to System Tray, LED. |
+| `configs\ui_preferences.json` | Interface size, Close to System Tray, LED; the screenshot viewer's place, Keep at most 2560 pixels wide, and switches to Borderless still waiting for their game to close (v108.190). |
 | `configs\backups\` | A copy of the previous file on every save (never pruned). |
+| `configs\backups\game_settings\` | A game's settings file as it was before the Mapper switched it to Borderless (v108.190). |
 | `%LOCALAPPDATA%\SpaceNavigatorMapper\startup.log` | The start-up and error log (and a copy of this README for the PDF viewer). |
 
 - **Save/Reload** asks first. Its prompt shows the file name: keep it to save over the profile and reload it, or type a new name (with or without `.json`) to save the settings as a new profile in the same folder and load that one; the file loaded before stays as it is. The prompt says what will happen as you type, and refuses names Windows cannot use and the names of the Mapper's own settings files (`last_config`, `auto_profiles`, `ui_preferences`, `window_state`). A name that already exists is replaced, with its previous contents in the backups folder. **Save as** saves under a new name with a file dialog. Every save first copies the previous file into `configs\backups`; a save whose backup fails is not written.
@@ -261,13 +263,35 @@ A profile can carry a note: what the game or the Mapper needs set for the profil
 - A note that is not important changes nothing on screen but the tip.
 - An Axis History export carries the note at its top.
 
+### The note's screenshots
+
+A note can also hold pictures: screenshots of the game's own settings (its key binds, Hold or Toggle), so the profile keeps the actual settings for reference and comparison. They are kept in the profile file, inside its note, so they travel with a shared profile.
+
+- **The camera button** (after **Load**) asks first. Its prompt shows a **preview** of the monitor it is about to capture, with the monitors listed by the names Windows gives them (*Monitor 2 – ASUS VG32VQR – 2560 × 1440*). The monitor is chosen, in order: the one chosen by hand for this profile, the one the game's window is on, the one the game's settings file names (its `Monitor` line), the one the Mapper is not on. A monitor chosen by hand is remembered for the profile; choosing the one the Mapper found again forgets it.
+- **Capture** hides the prompt, brings the game's window to the front and takes the screenshot. **Capture in 5 s** leaves time to click back into the game first (a countdown in the status bar). The picture goes into the loaded profile's note and is written into its file at once; with no profile file loaded it is kept with the settings. A **Caption** can be typed; **Keep it at most 2560 pixels wide** stores a 4K screenshot at about half its size, its text still readable. A screenshot that comes out entirely black (a game in exclusive fullscreen) is not added; a message says why.
+- **The game's settings file** (Browse… in the prompt) lets the prompt read the game's Display Mode and warn, in amber, when the game runs in exclusive fullscreen: a screenshot then comes out black, and a click on the Mapper minimizes the game. The file is kept in the profile with `%LOCALAPPDATA%`, `%APPDATA%`, `%USERPROFILE%` or `%DOCUMENTS%` in place of the user's own folder, so a shared profile finds it under any user name (and with Documents moved to OneDrive). The prompt shows when the file was saved last, which tells which copy the game writes. For BO6's two copies (`s.1.0.cod24.txt0` and `.txt1`) the one saved last is read.
+- **Switch to Borderless at next launch** (shown when the game is in exclusive fullscreen and its file lists its own choices): once the game has fully closed (it rewrites the file when it exits; the Mapper waits until the program has not been running for two checks, 3 s apart), the Mapper copies the file into `configs\backups\game_settings` and sets the Display Mode lines to Fullscreen borderless window. Only each line's value changes; the rest of the file stays byte for byte as it was, line ends included. Both of BO6's copies are changed together, or neither when one cannot be. A switch still waiting when the Mapper exits is done after its next start. It needs the profile's target program, to know when the game has closed.
+
+  | Game | File | Lines | Switch |
+  |------|------|-------|--------|
+  | MW4, BO6, Call of Duty HQ | `s.1.0.cod26.txt`, `s.1.0.cod24.txt0` / `.txt1` | `DisplayMode@…`, `PreferredDisplayMode@…`, `Monitor@…` | `Fullscreen borderless window` |
+  | Modern Warfare III | `options.4.cod23.cst` | `DisplayMode:0.0`, `PreferredDisplayMode:0.0` | `"Fullscreen borderless window"` |
+  | Black Ops Cold War | `config.ini` | `fullscreen_mode` | `"2"` (Fullscreen Window) |
+  | Vanguard, Modern Warfare (2019), Battlefield 4 / 2042 / 6 | `adv_options.ini`, `config.cfg`, `PROFSAVE_profile` | `DisplayMode`, `setcl -1492172900`, `GstRender.FullscreenEnabled` | read only: their files do not list their choices |
+
+- **In the note's window** the pictures are a row of thumbnails under the text, each with the time it was taken, its caption (typed in place) and **Select**. **Ctrl+V** pastes a picture: a Win+Shift+S screenshot, a copied picture, or pictures copied from another profile's note, with their captions (in the text box too: a picture goes to the screenshots, text into the note). **Add Image…** takes PNG and JPEG files. **View**, **Compare**, **Copy** (Ctrl+C away from the text), **Copy to Profiles…** and **Remove** act on the selected pictures (else all, or the first). A right-click on a thumbnail has **Open**, **Compare with…**, **Open in Windows**, **Copy**, **Copy to Profiles…**, **Save as File…** and **Remove**. **Save Note** writes the pictures with the note; **Close** keeps the note as it was. A note holds up to 24 pictures. The window is modal to the editor only, so the viewer can be used beside it.
+- **The viewer** (a double-click on a thumbnail) shows a picture in the Mapper's own window: the mouse wheel zooms about the pointer, dragging pans, a double-click switches between the whole picture and 100%, ◀ ▶ (or the arrow keys) step through the note's pictures; **F** fits, **1** is 100%, **+** / **−** zoom, **Esc** closes. **Open in Windows** opens it in Windows' own viewer (Photos). **Compare** shows two pictures side by side with their zoom and position linked (**Link zoom**), and **Swap**. Each window remembers its place and size, so it can stay on the second monitor while the game runs.
+- **Copy to Profiles…** lists the other profiles, those for the same game first, and writes the chosen pictures into their notes at once (after a confirm prompt; each profile's previous contents go to the backups folder). Their note text stays as it is; pictures already there are skipped, so copying twice does not double up. **Replace pictures that have the same caption** puts a new screenshot of the Movement tab in place of the old one in each profile, after a game update.
+- **Size.** A screenshot of a 1440p settings menu is about 1–2 MB, a 4K one 2–5 MB, a third more in the file. `last_config.json` does not repeat the pictures while a profile file is loaded; the profile file has them. Every save of the profile copies the previous file into `configs\backups`, pictures included.
+
 ### Profile fields
 
 | Field | Content |
 |----------------------|--------------------------------------|
 | `axes` | The six axes (`X`, `Y`, `Z`, `Rx`, `Ry`, `Rz`), each with `dead`, `selected` and six `binds`. |
 | `binds` | Per bind: `direction`, `combo`, `mode`, `min`, `max`, `dead`, `comment`, `noback_plus`, `noback_minus`; `repeat_ms` for Press/Repeat and Macro; `tap_ms` (Tap Dwell) for Press/Release, Press/Repeat, Tick and Macro; `macro` and `macro_repeat` for macros; `min_hold_ms` (Min Hold, v108.187) when it is above 0; `settle_ms` (the Rebound time, 0 for Off) for a Tick bind or a bind with NoBack; `"enabled": false` for a bind that is switched off (left out otherwise). A profile without them loads with no Min Hold, Rebound off and every bind on. A `tap_ms` that is not the profile's is kept for a bind in another mode too, so trying Hold does not lose it. |
-| `note` | The profile's note (v108.187): `{"text": "…", "important": true}`; left out when there is no note. |
+| `note` | The profile's note (v108.187): `{"text": "…", "important": true}`; left out when there is no note. v108.190: `"images"`, the note's screenshots, when it has some: each `{"format": "png", "data": "<base64>", "caption": "…", "taken": "2026-11-23 18:30", "width": …, "height": …}`. |
+| `capture` | The camera prompt's settings (v108.190), when set: `settings_file` (the game's settings file, with `%LOCALAPPDATA%` and the like) and `screen` (the monitor chosen by hand, such as `\\.\DISPLAY2`). |
 | `target`, `target_exe`, `target_app_name`, `target_product_name`, `target_file_description` | The target window and program. |
 | `quick_key1`, `quick_key2` | The key combinations of Button 1 and Button 2. |
 | `comment1`, `comment2` | The hardware-button comments. |
@@ -308,9 +332,9 @@ The editor's title bar has no maximize button; a maximize from the keyboard (Win
 
 <!-- BEGIN FUNCTION REFERENCE: written by tools/build_readme_pdf.py -->
 
-The inventory lists every **top-level function and class method** of the `spnav_mapper` package of v108.189, with its source line and purpose (the first line of its docstring). It is written by `tools/build_readme_pdf.py` from the source, so it stays complete when the code changes. An underscore prefix means an internal helper or event handler; it does not imply a user-visible control. Nested callbacks are not listed. Line numbers refer to v108.189 and change in later releases.
+The inventory lists every **top-level function and class method** of the `spnav_mapper` package of v108.190, with its source line and purpose (the first line of its docstring). It is written by `tools/build_readme_pdf.py` from the source, so it stays complete when the code changes. An underscore prefix means an internal helper or event handler; it does not imply a user-visible control. Nested callbacks are not listed. Line numbers refer to v108.190 and change in later releases.
 
-**805 functions and methods in 49 modules.**
+**995 functions and methods in 55 modules.**
 
 ### 8.1. Start-up, paths and preferences
 
@@ -437,7 +461,7 @@ The inventory lists every **top-level function and class method** of the `spnav_
 
 ### 8.2. Windows, keyboard and device
 
-#### `win32.py` — 28 functions
+#### `win32.py` — 38 functions
 
 <div class="functions">
 
@@ -471,6 +495,16 @@ The inventory lists every **top-level function and class method** of the `spnav_
 | `clean_text()` | 456 | Text with invisible format characters removed, trimmed. |
 | `version_info_strings()` | 463 | Version-resource strings (product, description) of an executable. |
 | `best_program_name()` | 530 | A readable program name from version info or the file name. |
+| `monitor_friendly_names()` | 643 | {device name: monitor name}, e.g. {"\\\\.\\DISPLAY2": "ASUS VG32VQR"}, from Windows' display paths. |
+| `_all_windows()` | 687 | [hwnd] for every top-level window, shown or not. |
+| `_same_program()` | 705 | True when process image `path` is the program `exe` (its full path, else its file name). |
+| `_process_ids()` | 716 | The ids of all running processes, or None when Windows does not list them. |
+| `_process_names()` | 754 | The file names of all running processes, or None when Windows does not list them. |
+| `program_running()` | 787 | True while a process of the program `exe` runs (it may have no window left while it exits). |
+| `program_windows()` | 808 | [hwnd] of the shown windows of the program `exe`, the largest first. |
+| `window_exists()` | 832 | True while `hwnd` is still a window. |
+| `exclusive_fullscreen_now()` | 848 | True when Windows reports a program running in exclusive (Direct3D) fullscreen. |
+| `documents_folder()` | 871 | The user's Documents folder as Windows has it (moved to OneDrive, or elsewhere), or "". |
 
 </div>
 
@@ -573,45 +607,45 @@ The inventory lists every **top-level function and class method** of the `spnav_
 
 | Function / method                 | Line | Purpose                                                    |
 |-----------------------------------|-----:|------------------------------------------------------------|
-| `_give_refresh_space_to_credit()` | 75 | Remove the Refresh button and enlarge `labels` into its space. |
-| `match_comment_font()` | 122 | Give `label` the point size of the comment field `comment` (family unchanged). |
-| `MainWindow.__init__()` | 135 | Build the window, load the last profile and start the timers. |
-| `MainWindow._build_full_editor()` | 150 | Lay out the header, button row, six axis panels and status bar. |
-| `MainWindow._dark_stylesheet()` | 487 | The application's dark style sheet. |
-| `MainWindow._title_clicked()` | 559 | A left click on the title sends the window to the taskbar. |
-| `MainWindow._title_right_clicked()` | 571 | Right-click on the title: a drop-down to open the README as a PDF or in a window. |
-| `MainWindow._enlarge_axis_comment_text()` | 585 | Use the existing field height and reclaim padding for larger type. |
-| `MainWindow._apply_custom_titlebar_color()` | 609 | Apply a custom Windows 10/11 title bar color using DWM APIs. |
-| `MainWindow._allow_output_now()` | 640 | True when keys may be sent now, with window `fg` in front (mode, target, foreground). |
-| `MainWindow._axis_moved_most()` | 657 | The axis farthest from its centre just now, beyond its dead zone (None when all are at rest). |
-| `MainWindow.refresh_gui()` | 672 | Each GUI tick: feed axis values and button changes to the binds. |
-| `MainWindow._on_hw_button_event()` | 694 | Press or release Button 1/2's combo when the device button changes. |
-| `MainWindow.release_all_keys()` | 723 | Release every held key, Button 1/2 and binds alike, and stop macros. |
-| `MainWindow.clear_all()` | 733 | Release every held key and say so in the status bar. |
-| `MainWindow._after_show_device_scan()` | 738 | Connect hardware after first paint; never block the initial window show. |
-| `MainWindow._after_show_window_scan()` | 758 | Build the target list once visible, preserving initial combo semantics. |
-| `MainWindow._fg_matches_target()` | 780 | True when the program in front (`fg`, looked up when not given) is the target program. |
-| `MainWindow._set_activation()` | 788 | Turn output on or off and update the Target button. |
-| `MainWindow._apply_activation()` | 800 | Apply Target ON/OFF, asking for a target when none is set. |
-| `MainWindow._get_auto_select_mode()` | 827 | The current mode: Auto Load, Manual On or Off. |
-| `MainWindow._set_auto_select_mode()` | 831 | Select Auto Load, Manual On or Off (without signalling unless `emit`). |
-| `MainWindow._apply_auto_mode_selection()` | 839 | Apply the selected mode to activation and Auto-Profiles. |
-| `MainWindow._on_target_button_toggled()` | 865 | Target button clicked: turn output on or off. |
-| `MainWindow._auto_recompute_activation()` | 872 | In Auto Load, activate output only while the target is in front (`fg`: the window in front). |
-| `MainWindow._history_window_in_front()` | 885 | True when Axis History holds the Target on and its window (`fg`) is in front. |
-| `MainWindow.set_history_target()` | 895 | Target on for the current profile while the Axis History window is open; as before after. |
-| `MainWindow._handle_quick_button_press()` | 940 | Button 1/2 pressed on screen: open its key picker. |
-| `MainWindow._handle_quick_button_release()` | 946 | Button 1/2 released on screen: restore its look. |
-| `MainWindow._repolish()` | 952 | Re-apply the style sheet after a dynamic property changed. |
-| `MainWindow._open_quick_picker()` | 958 | Open the key picker for Button 1 or Button 2. |
-| `MainWindow._toggle_led()` | 976 | Options > Device LED: switch the device LED. |
-| `MainWindow._flash_button_main()` | 983 | Flash a header button amber for a moment (Save/Reload). |
-| `MainWindow._flash_hw_button_label()` | 991 | Pulse Button 1 / Button 2 deep red when the device's button is pressed. |
-| `MainWindow._on_target_flash_tick()` | 998 | Flash the Target button while the Mapper, not its target, is in front. |
-| `MainWindow.focusInEvent()` | 1012 | Window focused: start the Target button flash check and refresh the targets. |
-| `MainWindow.focusOutEvent()` | 1020 | Window unfocused: stop flashing the Target button. |
-| `MainWindow._on_game_timer_tick()` | 1030 | Count a second of game time while output is on (not Axis History's temporary Target). |
-| `MainWindow._on_game_time_label_double_click()` | 1037 | Reset the game time when the label is double-clicked. |
+| `_give_refresh_space_to_credit()` | 76 | Remove the Refresh button and enlarge `labels` into its space. |
+| `match_comment_font()` | 123 | Give `label` the point size of the comment field `comment` (family unchanged). |
+| `MainWindow.__init__()` | 136 | Build the window, load the last profile and start the timers. |
+| `MainWindow._build_full_editor()` | 151 | Lay out the header, button row, six axis panels and status bar. |
+| `MainWindow._dark_stylesheet()` | 492 | The application's dark style sheet. |
+| `MainWindow._title_clicked()` | 564 | A left click on the title sends the window to the taskbar. |
+| `MainWindow._title_right_clicked()` | 576 | Right-click on the title: a drop-down to open the README as a PDF or in a window. |
+| `MainWindow._enlarge_axis_comment_text()` | 590 | Use the existing field height and reclaim padding for larger type. |
+| `MainWindow._apply_custom_titlebar_color()` | 614 | Apply a custom Windows 10/11 title bar color using DWM APIs. |
+| `MainWindow._allow_output_now()` | 645 | True when keys may be sent now, with window `fg` in front (mode, target, foreground). |
+| `MainWindow._axis_moved_most()` | 662 | The axis farthest from its centre just now, beyond its dead zone (None when all are at rest). |
+| `MainWindow.refresh_gui()` | 677 | Each GUI tick: feed axis values and button changes to the binds. |
+| `MainWindow._on_hw_button_event()` | 699 | Press or release Button 1/2's combo when the device button changes. |
+| `MainWindow.release_all_keys()` | 728 | Release every held key, Button 1/2 and binds alike, and stop macros. |
+| `MainWindow.clear_all()` | 738 | Release every held key and say so in the status bar. |
+| `MainWindow._after_show_device_scan()` | 743 | Connect hardware after first paint; never block the initial window show. |
+| `MainWindow._after_show_window_scan()` | 763 | Build the target list once visible, preserving initial combo semantics. |
+| `MainWindow._fg_matches_target()` | 785 | True when the program in front (`fg`, looked up when not given) is the target program. |
+| `MainWindow._set_activation()` | 793 | Turn output on or off and update the Target button. |
+| `MainWindow._apply_activation()` | 805 | Apply Target ON/OFF, asking for a target when none is set. |
+| `MainWindow._get_auto_select_mode()` | 832 | The current mode: Auto Load, Manual On or Off. |
+| `MainWindow._set_auto_select_mode()` | 836 | Select Auto Load, Manual On or Off (without signalling unless `emit`). |
+| `MainWindow._apply_auto_mode_selection()` | 844 | Apply the selected mode to activation and Auto-Profiles. |
+| `MainWindow._on_target_button_toggled()` | 870 | Target button clicked: turn output on or off. |
+| `MainWindow._auto_recompute_activation()` | 877 | In Auto Load, activate output only while the target is in front (`fg`: the window in front). |
+| `MainWindow._history_window_in_front()` | 890 | True when Axis History holds the Target on and its window (`fg`) is in front. |
+| `MainWindow.set_history_target()` | 900 | Target on for the current profile while the Axis History window is open; as before after. |
+| `MainWindow._handle_quick_button_press()` | 945 | Button 1/2 pressed on screen: open its key picker. |
+| `MainWindow._handle_quick_button_release()` | 951 | Button 1/2 released on screen: restore its look. |
+| `MainWindow._repolish()` | 957 | Re-apply the style sheet after a dynamic property changed. |
+| `MainWindow._open_quick_picker()` | 963 | Open the key picker for Button 1 or Button 2. |
+| `MainWindow._toggle_led()` | 981 | Options > Device LED: switch the device LED. |
+| `MainWindow._flash_button_main()` | 988 | Flash a header button amber for a moment (Save/Reload). |
+| `MainWindow._flash_hw_button_label()` | 996 | Pulse Button 1 / Button 2 deep red when the device's button is pressed. |
+| `MainWindow._on_target_flash_tick()` | 1003 | Flash the Target button while the Mapper, not its target, is in front. |
+| `MainWindow.focusInEvent()` | 1017 | Window focused: start the Target button flash check and refresh the targets. |
+| `MainWindow.focusOutEvent()` | 1025 | Window unfocused: stop flashing the Target button. |
+| `MainWindow._on_game_timer_tick()` | 1035 | Count a second of game time while output is on (not Axis History's temporary Target). |
+| `MainWindow._on_game_time_label_double_click()` | 1042 | Reset the game time when the label is double-clicked. |
 
 </div>
 
@@ -621,78 +655,308 @@ The inventory lists every **top-level function and class method** of the `spnav_
 
 | Function / method                 | Line | Purpose                                                    |
 |-----------------------------------|-----:|------------------------------------------------------------|
-| `ProfilesMixin.load_config()` | 28 | Load button: choose a profile file and load it. |
-| `ProfilesMixin.load_last_config()` | 35 | Load the profile used last (start-up). |
-| `ProfilesMixin._load_config_from_path()` | 43 | Load a profile file and refresh the title. |
-| `ProfilesMixin.save_config()` | 50 | Save as button: choose a file and save the profile. |
-| `ProfilesMixin.save_config_quick()` | 56 | Save the profile to `path`, else its current file; returns the path. |
-| `ProfilesMixin.save_reload_config()` | 62 | Save/Reload: ask first, with the file name editable, then reload exactly the file written. |
-| `ProfilesMixin.remove_linked_program()` | 89 | Remove the program linked to the loaded profile, then save and reload it (v108.145). |
-| `ProfilesMixin.linked_program()` | 100 | (display name, exe path) of the program linked to the loaded profile, or None. |
-| `ProfilesMixin._remove_linked_program_impl()` | 110 | Confirm, then unlink the program, save and reload the profile. |
-| `ProfilesMixin.load_backup_config()` | 153 | Load a recovery copy without making the backup itself editable. |
-| `ProfilesMixin._save_config_impl()` | 167 | Save as: ask for a .json path and write the profile there. |
-| `ProfilesMixin._quick_save_destination()` | 195 | (path, fallback) where Save/Reload writes: the active profile, else the last-used path, else (fallback True) a suggested one under CONFIG_DIR. |
-| `ProfilesMixin._save_config_quick_impl()` | 209 | Save without a file dialog to `path`, else the active profile, else the last-used path, else a suggested path under CONFIG_DIR; also refresh last_config.json. |
-| `ProfilesMixin._link_to_its_program()` | 230 | v108.170: list a profile with a target program in that program's Auto-Profiles group. |
-| `ProfilesMixin._read_profile()` | 254 | (profile, migrated) read from a JSON file. |
-| `ProfilesMixin._apply_profile()` | 259 | Put a profile's settings into every panel and control. |
-| `ProfilesMixin._button_key_label()` | 294 | Button 1 / Button 2's label: its key combination, if any. |
-| `ProfilesMixin._load_config_from_path_impl()` | 299 | Read a profile file and apply it to every panel and control. |
-| `ProfilesMixin._load_config_impl()` | 319 | Show the open-file dialog and load the chosen profile. |
-| `ProfilesMixin._load_last_config_impl()` | 326 | Load last_config.json, the state at the last exit (no profile file is active). |
-| `ProfilesMixin._profile_data()` | 343 | Everything a profile file stores, taken from the current window. |
-| `ProfilesMixin._target_fields()` | 365 | The target program's profile fields, so Auto-Profiles and re-finding the target work later: its EXE and the names in its version information. |
-| `ProfilesMixin._sanitize_config()` | 388 | (profile, migrated): the profile with old mode names upgraded ("Press-only"). |
-| `ProfilesMixin._suggest_save_path()` | 398 | Default Save as path: the loaded profile, else configs/config.json. |
+| `ProfilesMixin.load_config()` | 29 | Load button: choose a profile file and load it. |
+| `ProfilesMixin.load_last_config()` | 36 | Load the profile used last (start-up). |
+| `ProfilesMixin._load_config_from_path()` | 44 | Load a profile file and refresh the title. |
+| `ProfilesMixin.save_config()` | 51 | Save as button: choose a file and save the profile. |
+| `ProfilesMixin.save_config_quick()` | 57 | Save the profile to `path`, else its current file; returns the path. |
+| `ProfilesMixin.save_reload_config()` | 63 | Save/Reload: ask first, with the file name editable, then reload exactly the file written. |
+| `ProfilesMixin.remove_linked_program()` | 90 | Remove the program linked to the loaded profile, then save and reload it (v108.145). |
+| `ProfilesMixin.linked_program()` | 101 | (display name, exe path) of the program linked to the loaded profile, or None. |
+| `ProfilesMixin._remove_linked_program_impl()` | 111 | Confirm, then unlink the program, save and reload the profile. |
+| `ProfilesMixin.load_backup_config()` | 154 | Load a recovery copy without making the backup itself editable. |
+| `ProfilesMixin._save_config_impl()` | 168 | Save as: ask for a .json path and write the profile there. |
+| `ProfilesMixin._quick_save_destination()` | 196 | (path, fallback) where Save/Reload writes: the active profile, else the last-used path, else (fallback True) a suggested one under CONFIG_DIR. |
+| `ProfilesMixin._save_config_quick_impl()` | 210 | Save without a file dialog to `path`, else the active profile, else the last-used path, else a suggested path under CONFIG_DIR; also refresh last_config.json. |
+| `ProfilesMixin._link_to_its_program()` | 231 | v108.170: list a profile with a target program in that program's Auto-Profiles group. |
+| `ProfilesMixin._read_profile()` | 255 | (profile, migrated) read from a JSON file. |
+| `ProfilesMixin._apply_profile()` | 260 | Put a profile's settings into every panel and control. |
+| `ProfilesMixin._button_key_label()` | 296 | Button 1 / Button 2's label: its key combination, if any. |
+| `ProfilesMixin._load_config_from_path_impl()` | 301 | Read a profile file and apply it to every panel and control. |
+| `ProfilesMixin._load_config_impl()` | 321 | Show the open-file dialog and load the chosen profile. |
+| `ProfilesMixin._load_last_config_impl()` | 328 | Load last_config.json, the state at the last exit (no profile file is active). |
+| `ProfilesMixin._profile_data()` | 345 | Everything a profile file stores, taken from the current window. |
+| `ProfilesMixin._target_fields()` | 373 | The target program's profile fields, so Auto-Profiles and re-finding the target work later: its EXE and the names in its version information. |
+| `ProfilesMixin._sanitize_config()` | 396 | (profile, migrated): the profile with old mode names upgraded ("Press-only"). |
+| `ProfilesMixin._suggest_save_path()` | 406 | Default Save as path: the loaded profile, else configs/config.json. |
 
 </div>
 
-#### `profile_note.py` — 13 functions
+#### `profile_note.py` — 18 functions
 
 <div class="functions">
 
 | Function / method                 | Line | Purpose                                                    |
 |-----------------------------------|-----:|------------------------------------------------------------|
-| `clean_note()` | 36 | A note's text as it is kept: a string, its line ends alike, no blank ends, at most NOTE_MAX_CHARS. |
-| `note_from_config()` | 44 | (text, important) of the note in profile data `cfg`; ("", False) when it has none. |
-| `note_to_config()` | 58 | The "note" entry of a profile file for this note, or None when there is no text. |
-| `put_note()` | 64 | Set (or, without text, remove) the note in profile data `cfg`; returns `cfg`. |
-| `write_note_to_profile()` | 74 | Write only the note into the profile file `path`; the rest of the file stays as it is. |
-| `note_mark()` | 88 | A short mark of what a note says: another text gives another mark (v108.189). |
-| `clean_read()` | 93 | The remembered marks as read from the preferences: a list of strings, each once, oldest first. |
-| `note_read()` | 102 | True when a note saying this has been opened on this PC (v108.189). |
-| `with_note_read()` | 114 | `stored` with a note saying this remembered as opened (a new list, the newest last). |
-| `name_state()` | 129 | What the profile name shows: UNREAD (it flashes), READ (steady red) or PLAIN (as always). |
-| `flash_colour()` | 136 | The profile name's colour for `state`: red and white in turn while unread, red once read, else None. |
-| `name_tip()` | 143 | The profile name's hover tip: what a click does, and the note (its first TIP_CHARS characters). |
-| `tray_line()` | 162 | A line for the tray icon's tip while an important note has not been opened, else "". |
+| `clean_note()` | 42 | A note's text as it is kept: a string, its line ends alike, no blank ends, at most NOTE_MAX_CHARS. |
+| `note_from_config()` | 50 | (text, important) of the note in profile data `cfg`; ("", False) when it has none. |
+| `note_images_from_config()` | 64 | The screenshots of the note in profile data `cfg` (v108.190): [] when it has none. |
+| `note_to_config()` | 70 | The "note" entry of a profile file for this note, or None when it has no text and no screenshots. |
+| `put_note()` | 86 | Set (or, without text or screenshots, remove) the note in profile data `cfg`; returns `cfg`. |
+| `read_profile_file()` | 99 | The profile data in file `path`. Raises OSError or ValueError when it is not a profile. |
+| `update_profile_file()` | 108 | Apply `change(cfg)` to the profile in file `path` and write it; the rest stays as it is. |
+| `write_note_to_profile()` | 120 | Write only the note into the profile file `path`; the rest of the file stays as it is. |
+| `copy_images_to_profile()` | 142 | Add screenshots to the note of the profile in file `path` (v108.190); returns merge_images()' report. |
+| `without_note_images()` | 158 | A copy of profile data `cfg` without the note's screenshots (for last_config.json, v108.190). |
+| `note_mark()` | 174 | A short mark of what a note says: another text gives another mark (v108.189). |
+| `clean_read()` | 179 | The remembered marks as read from the preferences: a list of strings, each once, oldest first. |
+| `note_read()` | 188 | True when a note saying this has been opened on this PC (v108.189). |
+| `with_note_read()` | 200 | `stored` with a note saying this remembered as opened (a new list, the newest last). |
+| `name_state()` | 215 | What the profile name shows: UNREAD (it flashes), READ (steady red) or PLAIN (as always). |
+| `flash_colour()` | 222 | The profile name's colour for `state`: red and white in turn while unread, red once read, else None. |
+| `name_tip()` | 229 | The profile name's hover tip: what a click does, and the note (its first TIP_CHARS characters). |
+| `tray_line()` | 252 | A line for the tray icon's tip while an important note has not been opened, else "". |
 
 </div>
 
-#### `ui/profile_note_dialog.py` — 17 functions
+#### `ui/profile_note_dialog.py` — 21 functions
 
 <div class="functions">
 
 | Function / method                 | Line | Purpose                                                    |
 |-----------------------------------|-----:|------------------------------------------------------------|
-| `profile_name()` | 59 | The loaded profile's file name, or "" when none is loaded. |
-| `note_font()` | 68 | The Profile Note window's font (v108.188): the font of the menu bar's drop-downs (Auto-Profiles, Options, Display), which is the app's text 2 points larger. |
-| `font_css_size()` | 83 | A font's size for a style sheet: "12.0pt", or "16px" for a font sized in pixels. |
-| `ProfileNoteDialog.__init__()` | 91 | Build the dialog for the Mapper window `win`, showing the note it has now. |
-| `ProfileNoteDialog.save()` | 152 | Save Note: keep the text and Important, write them to the profile file, and close. |
-| `save_note()` | 158 | Give the loaded profile this note, and write it into the profile's file. True when written. |
-| `note_read_here()` | 188 | True when the loaded profile's note has been opened on this PC before (v108.189). |
-| `remember_note_read()` | 196 | Remember on this PC that the loaded profile's note has been opened (v108.189). |
-| `open_profile_note()` | 219 | Open the note's dialog; opening it counts as having read the note (the flash ends), here and at the next starts on this PC. |
-| `take_note_from_profile()` | 230 | A profile is being put into the window: take its note (not yet shown; see note_loaded()). |
-| `note_loaded()` | 235 | After a load: the note counts as read when it has been opened on this PC before (v108.189). |
-| `refresh_note()` | 245 | Show the note's state on the profile name: its flash or colour, its tip, and the tray's tip. |
-| `_flash_tick()` | 262 | Twice a second while an important note is unread: the profile name's other colour. |
-| `_name_pressed()` | 269 | A click on the profile name: the note while it flashes, else the target list (a right-click: neither). |
-| `_name_right_clicked()` | 282 | A right-click on the profile name opens the note. |
-| `install_profile_note()` | 292 | Give the Mapper window its note: no note yet, the flash timer, and the profile name's clicks. |
-| `add_profile_note_option()` | 306 | Add Options > Profile Note… |
+| `profile_name()` | 66 | The loaded profile's file name, or "" when none is loaded. |
+| `note_font()` | 75 | The Profile Note window's font (v108.188): the font of the menu bar's drop-downs (Auto-Profiles, Options, Display), which is the app's text 2 points larger. |
+| `font_css_size()` | 90 | A font's size for a style sheet: "12.0pt", or "16px" for a font sized in pixels. |
+| `NoteTextEdit.__init__()` | 98 | The note's text box in the note's window `dialog`. |
+| `NoteTextEdit.canInsertFromMimeData()` | 103 | Pictures can be pasted too. |
+| `NoteTextEdit.insertFromMimeData()` | 112 | Ctrl+V: a picture is added to the screenshots, text goes into the note. |
+| `ProfileNoteDialog.__init__()` | 129 | Build the dialog for the Mapper window `win`, showing the note it has now. |
+| `ProfileNoteDialog.save()` | 207 | Save Note: keep the text, Important and the screenshots, write them to the profile file, and close. |
+| `write_loaded_note()` | 213 | Write the loaded profile's note (text and screenshots) into its file; returns the status line. |
+| `save_note()` | 245 | Give the loaded profile this note, and write it into the profile's file. True when written. |
+| `note_read_here()` | 263 | True when the loaded profile's note has been opened on this PC before (v108.189). |
+| `remember_note_read()` | 271 | Remember on this PC that the loaded profile's note has been opened (v108.189). |
+| `open_profile_note()` | 294 | Open the note's dialog; opening it counts as having read the note (the flash ends), here and at the next starts on this PC. |
+| `take_note_from_profile()` | 305 | A profile is being put into the window: take its note (not yet shown; see note_loaded()). |
+| `note_loaded()` | 311 | After a load: the note counts as read when it has been opened on this PC before (v108.189). |
+| `refresh_note()` | 321 | Show the note's state on the profile name: its flash or colour, its tip, and the tray's tip. |
+| `_flash_tick()` | 340 | Twice a second while an important note is unread: the profile name's other colour. |
+| `_name_pressed()` | 347 | A click on the profile name: the note while it flashes, else the target list (a right-click: neither). |
+| `_name_right_clicked()` | 360 | A right-click on the profile name opens the note. |
+| `install_profile_note()` | 370 | Give the Mapper window its note: no note yet, the flash timer, and the profile name's clicks. |
+| `add_profile_note_option()` | 386 | Add Options > Profile Note… |
+
+</div>
+
+#### `note_images.py` — 20 functions
+
+<div class="functions">
+
+| Function / method                 | Line | Purpose                                                    |
+|-----------------------------------|-----:|------------------------------------------------------------|
+| `image_format()` | 35 | "png" or "jpg" for the bytes of a PNG or JPEG picture, else "". |
+| `clean_caption()` | 44 | A caption as kept: one line, no blank ends, at most CAPTION_MAX characters. |
+| `taken_now()` | 51 | The time a picture is taken, as written: "2026-11-23 18:30". |
+| `new_image()` | 56 | A note picture from the bytes of a PNG or JPEG, or None when they are neither (or too large). |
+| `_head_format()` | 72 | The picture format the start of a base64 string decodes to, or "". |
+| `clean_image()` | 80 | A picture as read from a file: its fields checked, or None when it is not one. |
+| `clean_images()` | 108 | The pictures of a note as kept: each checked, each once, at most MAX_IMAGES. |
+| `image_bytes()` | 125 | The picture's PNG or JPEG bytes (b"" when they cannot be decoded). |
+| `image_mark()` | 133 | A short mark of a picture's contents: the same picture always has the same mark. |
+| `image_label()` | 138 | '2026-11-23 18:30 — Movement tab': when it was taken, and its caption. |
+| `image_size()` | 144 | The picture's share of the profile file, in bytes (its base64 text). |
+| `size_text()` | 149 | A file size as shown: "820 KB", "4.2 MB". |
+| `images_summary()` | 157 | '3 screenshots · 4.2 MB', or "" without any. |
+| `shrunk_size()` | 166 | (width, height) at most `limit` wide, in proportion; as it is when already narrower. |
+| `same_caption()` | 174 | True when two captions are the same apart from letter case (both not empty). |
+| `merge_images()` | 180 | (pictures, report): `incoming` added to `existing`. |
+| `report_text()` | 217 | '2 added, 1 replaced, 1 already there': what merge_images() did. |
+| `clip_payload()` | 231 | The clipboard's copy of pictures (with their captions and dates): UTF-8 JSON bytes. |
+| `images_from_clip()` | 236 | The pictures in a clipboard copy made by clip_payload() ([] when it is not one). |
+| `profiles_for_copy()` | 248 | [(path, name, same game)] of the profile files in `config_dir` but `current`, for Copy to Profiles. |
+
+</div>
+
+#### `ui/note_pictures.py` — 36 functions
+
+<div class="functions">
+
+| Function / method                 | Line | Purpose                                                    |
+|-----------------------------------|-----:|------------------------------------------------------------|
+| `_keep()` | 63 | Keep `value` in `cache`, dropping the oldest beyond `most`. |
+| `pixmap_of()` | 72 | The picture as a QPixmap (the last few are kept decoded); a null QPixmap when it cannot be decoded. |
+| `thumbnail_of()` | 82 | The picture scaled to fit `width` x `height` (kept), or a null QPixmap. |
+| `shrink_wanted()` | 94 | True when new pictures are kept at most SHRINK_WIDTH pixels wide (a preference). |
+| `set_shrink_wanted()` | 101 | Remember "Keep at most 2560 pixels wide". |
+| `png_bytes()` | 111 | The PNG bytes of a QImage (b"" when it cannot be written). |
+| `image_from_qimage()` | 121 | A note picture from a QImage (a screenshot or a pasted picture), or None when it is empty. |
+| `image_from_file()` | 132 | A note picture from a PNG or JPEG file (kept as it is unless it is to be shrunk), or None. |
+| `images_from_mime()` | 150 | The pictures a clipboard or drop holds: a note's copy (with captions), a picture, or image files. |
+| `clipboard_images()` | 178 | The pictures on the clipboard ([] when it holds none). |
+| `copy_to_clipboard()` | 184 | Put pictures on the clipboard: for another note (with captions), and the first as a picture. |
+| `open_in_windows()` | 197 | Open the picture in Windows' own viewer (Photos, or the program set for PNG/JPEG files). |
+| `add_note_images()` | 214 | Add pictures to the loaded profile's note and write it into the profile file at once. |
+| `NoteThumb.__init__()` | 235 | Build the tile for `image`, the `index`th picture of `strip`'s dialog. |
+| `NoteThumb._caption_edited()` | 272 | A caption typed: kept with the picture (Save Note writes it). |
+| `NoteThumb._menu()` | 277 | Right-click: what can be done with this picture. |
+| `NoteThumbStrip.__init__()` | 304 | Build the strip for the note dialog `dialog`, showing (and changing) the list `images`. |
+| `NoteThumbStrip.refresh()` | 396 | Show the pictures again (after one was added or removed). |
+| `NoteThumbStrip._summary()` | 420 | '3 of 24 · 4.2 MB in the profile file'. |
+| `NoteThumbStrip.changed()` | 428 | A caption was typed: Save Note writes it. |
+| `NoteThumbStrip.say()` | 432 | A line under the buttons: what the last action did. |
+| `NoteThumbStrip.selection_changed()` | 436 | Enable the buttons that need pictures or a selection. |
+| `NoteThumbStrip.selected()` | 445 | The indexes of the selected pictures. |
+| `NoteThumbStrip._first_selected()` | 449 | The first selected picture's index, else 0. |
+| `NoteThumbStrip.chosen()` | 454 | The selected pictures, else all of them. |
+| `NoteThumbStrip.add()` | 460 | Add pictures to the note (Save Note writes them); says what was added. |
+| `NoteThumbStrip.add_files()` | 468 | Add Image…: PNG or JPEG files. |
+| `NoteThumbStrip.paste()` | 481 | Paste the clipboard's picture(s). |
+| `NoteThumbStrip.view()` | 491 | Open the `index`th picture in the viewer. |
+| `NoteThumbStrip.compare()` | 501 | Show two pictures side by side: the two selected, else `first` and the next. |
+| `NoteThumbStrip.remove()` | 516 | Remove pictures from the note, after asking (Save Note writes the note without them). |
+| `NoteThumbStrip.save_file()` | 538 | Save as File…: the picture as a PNG or JPEG file. |
+| `NoteThumbStrip.copy_to_profiles()` | 556 | Copy to Profiles…: the selected pictures (else all) into other profiles' notes. |
+| `CopyToProfilesDialog.__init__()` | 573 | List the profile files in configs/ but the loaded one. |
+| `CopyToProfilesDialog.chosen()` | 630 | The paths of the ticked profiles. |
+| `copy_to_profiles()` | 635 | Choose profiles, confirm, and copy `images` into their notes. Returns the status line ("" if not). |
+
+</div>
+
+#### `ui/image_viewer.py` — 42 functions
+
+<div class="functions">
+
+| Function / method                 | Line | Purpose                                                    |
+|-----------------------------------|-----:|------------------------------------------------------------|
+| `_point()` | 43 | The event's position in the widget as (x, y). |
+| `ImageCanvas.__init__()` | 57 | An empty canvas; set_pixmap() gives it a picture. |
+| `ImageCanvas.picture_size()` | 70 | (width, height) of the picture, (0, 0) without one. |
+| `ImageCanvas.view_size()` | 76 | (width, height) of the canvas. |
+| `ImageCanvas.set_pixmap()` | 80 | Show `pixmap`, the whole of it (or at the view it had, when `keep_view`). |
+| `ImageCanvas.fit_now()` | 89 | Show the whole picture (at most 100%). |
+| `ImageCanvas._clamp()` | 100 | Keep the picture covering the view (or centred where it is smaller). |
+| `ImageCanvas.set_view()` | 106 | Take another canvas' view (Compare, its zoom linked); does not notify. |
+| `ImageCanvas.zoom_to()` | 115 | Zoom to `zoom`, keeping the picture's pixel under `point` (else the centre) in its place. |
+| `ImageCanvas.zoom_steps()` | 126 | Zoom `steps` notches in (negative: out). |
+| `ImageCanvas.actual_size()` | 130 | 100%: one picture pixel to one screen pixel. |
+| `ImageCanvas._notify()` | 134 | Tell the window (and a linked canvas) that the view changed. |
+| `ImageCanvas.paintEvent()` | 140 | The picture at its zoom and place, on a dark background. |
+| `ImageCanvas.resizeEvent()` | 156 | Keep the whole picture shown (fit), or keep the view inside the picture. |
+| `ImageCanvas.wheelEvent()` | 167 | The wheel zooms about the pointer. |
+| `ImageCanvas.mousePressEvent()` | 177 | The left button starts panning. |
+| `ImageCanvas.mouseMoveEvent()` | 183 | Panning: the picture follows the mouse. |
+| `ImageCanvas.mouseReleaseEvent()` | 197 | Panning ends. |
+| `ImageCanvas.mouseDoubleClickEvent()` | 202 | The whole picture, or 100% about the pointer. |
+| `_restore_geometry()` | 210 | Put the window where it was last (when that is on a connected monitor), else centred on the Mapper's. |
+| `_save_geometry()` | 243 | Remember the window's place and size. |
+| `_window_setup()` | 254 | A parentless window with the Mapper's icon and dark colours. |
+| `_button()` | 275 | A toolbar button with its tip and action. |
+| `ImageViewer.__init__()` | 286 | A window for `images` (the note's pictures), showing the `index`th. |
+| `ImageViewer.show_image()` | 331 | Show the `index`th picture, the whole of it. |
+| `ImageViewer.step()` | 348 | The next (or previous) picture. |
+| `ImageViewer._show_zoom()` | 352 | Show the zoom: Fit and the percentage. |
+| `ImageViewer.open_in_windows()` | 356 | Open the picture shown in Windows' own viewer. |
+| `ImageViewer.keyPressEvent()` | 362 | ← → pictures, F fit, 1 100%, + − zoom, Esc closes. |
+| `ImageViewer.closeEvent()` | 384 | Remember the place and size. |
+| `CompareWindow.__init__()` | 397 | A window comparing the two pictures `images`. |
+| `CompareWindow.show_images()` | 434 | Put the two pictures in their canvases. |
+| `CompareWindow._linked()` | 442 | One canvas was zoomed or panned: the other follows while Link zoom is ticked. |
+| `CompareWindow.fit_both()` | 451 | Both pictures whole. |
+| `CompareWindow.actual_both()` | 456 | Both pictures at 100%. |
+| `CompareWindow.swap()` | 461 | The left picture to the right and the right to the left. |
+| `CompareWindow.keyPressEvent()` | 466 | Esc closes; F fits both; 1 shows both at 100%. |
+| `CompareWindow.closeEvent()` | 476 | Remember the place and size. |
+| `_forget()` | 486 | The window closed: the Mapper no longer keeps it. |
+| `_keep()` | 494 | Keep the window while it is open (it has no parent), and show it in front. |
+| `open_viewer()` | 508 | Open the viewer on the `index`th of `images`. |
+| `open_compare()` | 513 | Open two pictures side by side. |
+
+</div>
+
+#### `image_zoom.py` — 7 functions
+
+<div class="functions">
+
+| Function / method                 | Line | Purpose                                                    |
+|-----------------------------------|-----:|------------------------------------------------------------|
+| `clamp_scale()` | 12 | The scale kept between MIN_SCALE and MAX_SCALE. |
+| `fit_scale()` | 17 | The scale that shows the whole picture in the view, never larger than 100%. |
+| `stepped()` | 24 | The scale `steps` notches larger (negative: smaller). |
+| `zoom_about()` | 29 | The offset that keeps the picture pixel under `point` there when the scale changes. |
+| `clamp_offset()` | 39 | The offset kept so the picture covers the view, or is centred where it is smaller. |
+| `centred()` | 51 | The offset that centres the picture in the view. |
+| `percent_text()` | 56 | '100%', '37%': the zoom as shown. |
+
+</div>
+
+#### `ui/capture_dialog.py` — 35 functions
+
+<div class="functions">
+
+| Function / method                 | Line | Purpose                                                    |
+|-----------------------------------|-----:|------------------------------------------------------------|
+| `camera_icon()` | 71 | A camera drawn in code (no icon file): body, viewfinder bump and lens. |
+| `make_camera_button()` | 95 | The camera button: the same height and style as Load, a camera instead of a word. |
+| `user_folders()` | 114 | The placeholders' folders on this PC (Documents as Windows has it). |
+| `settings_file()` | 119 | The real path, on this PC, of the profile's game settings file ("" when none is chosen). |
+| `target_exe()` | 125 | The profile's target program, or "". |
+| `game_window()` | 133 | The game's window: the target window when it is still there, else the program's largest window. |
+| `screen_choices()` | 143 | [{"screen", "name", "number", "friendly", "label"}] for the connected monitors. |
+| `mapper_screen_name()` | 171 | The device name of the monitor the Mapper's window is on, or "". |
+| `screen_named()` | 182 | The connected QScreen with this device name, or None. |
+| `mode_lines()` | 187 | (text, warning) about the game's display mode for the prompt; warning True when it shows in amber. |
+| `CaptureDialog.__init__()` | 231 | Build the prompt for the Mapper window `win` and its loaded profile. |
+| `CaptureDialog._fill_screens()` | 337 | List the monitors and choose one (see choose_screen()), then show its preview. |
+| `CaptureDialog.chosen_screen()` | 361 | The device name of the monitor chosen in the drop-down. |
+| `CaptureDialog._screen_changed()` | 366 | Another monitor chosen in the drop-down: say so and show its preview. |
+| `CaptureDialog._show_preview()` | 371 | A small picture of the chosen monitor as it is now. |
+| `CaptureDialog.browse()` | 391 | Choose the game's settings file. |
+| `CaptureDialog.clear_file()` | 411 | No settings file for this profile. |
+| `CaptureDialog.real_file()` | 416 | The chosen settings file's path on this PC ("" when none). |
+| `CaptureDialog.read_file()` | 421 | Read the settings file's display mode and show what it means. |
+| `CaptureDialog.finish()` | 451 | Capture (now, or in `delay` seconds): close the prompt with the choices made. |
+| `CaptureDialog.choice()` | 461 | What was chosen: {"screen", "delay", "caption", "shrink", "borderless", "files", "settings"}. |
+| `open_capture()` | 480 | The camera button: ask, then take the screenshot (now or after the countdown). True when it goes ahead. |
+| `keep_capture_settings()` | 509 | The prompt's settings file and monitor for this profile: kept, and written into its file when changed. |
+| `start_countdown()` | 534 | Capture in 5 s: count down in the status bar, then capture. |
+| `_show_countdown()` | 547 | The countdown in the status bar: which monitor, and the seconds left. |
+| `_countdown_tick()` | 555 | Once a second while counting down: the next second, or the screenshot. |
+| `looks_black()` | 565 | True when every sampled pixel is black: what exclusive fullscreen gives a screenshot. |
+| `take_capture()` | 585 | Take the screenshot of the chosen monitor and add it to the note. True when added. |
+| `_pending()` | 624 | The switches to Borderless waiting for their game to close. |
+| `_store_pending()` | 631 | Keep the waiting switches in ui_preferences.json. |
+| `queue_borderless()` | 642 | Wait for the game to close, then switch its settings file to Borderless (kept across restarts). |
+| `cancel_borderless()` | 649 | Unticked again: the switch no longer waits. |
+| `start_pending_watch()` | 654 | Look every few seconds whether a waiting switch's game has closed. |
+| `check_pending()` | 666 | Apply each waiting switch whose game has not been running for QUIET_CHECKS checks in a row. |
+| `install_capture()` | 699 | At start-up: no prompt settings yet, and a switch to Borderless still waiting is watched again. |
+
+</div>
+
+#### `game_settings.py` — 27 functions
+
+<div class="functions">
+
+| Function / method                 | Line | Purpose                                                    |
+|-----------------------------------|-----:|------------------------------------------------------------|
+| `Format.__init__()` | 70 | A format: its id and name, its line patterns, how to read a value, its Borderless value. |
+| `Format.editable()` | 79 | True when the Mapper can switch this game to Borderless. |
+| `_cod_mode()` | 84 | The mode a Call of Duty display-mode value names. |
+| `_cold_war_mode()` | 89 | The mode Cold War's fullscreen_mode number names. |
+| `_battlefield_mode()` | 94 | Battlefield's FullscreenEnabled: 0 windowed, 1 fullscreen (exclusive or not, unsaid). |
+| `decode()` | 153 | A settings file's text; encode() gives exactly the same bytes back. |
+| `encode()` | 158 | The bytes of a settings file's text from decode(). |
+| `find_format()` | 163 | The Format whose display-mode line is in `text`, or None. |
+| `read_text()` | 168 | What a settings file's text says: {"format", "label", "mode", "value", "monitor", "editable"}. |
+| `paired_files()` | 194 | [path, and its other copy when there is one]: s.1.0.cod24.txt0 and s.1.0.cod24.txt1 (BO6). |
+| `modified_time()` | 205 | The file's last-modified time, or 0.0 when it cannot be read. |
+| `read_settings()` | 213 | read_text() of the settings file `path` and its other copy (the copy saved last is read). |
+| `borderless_text()` | 239 | (new text, lines changed) with the format's display-mode lines set to Borderless. |
+| `writable()` | 261 | True when the file can be written (not read-only). |
+| `_backup()` | 266 | Keep `data` (the file's bytes before the change) in the backups folder; returns its path. |
+| `_replace()` | 282 | Write `data` to `path` through a temporary file beside it, so the file is never half written. |
+| `switch_to_borderless()` | 301 | Set the game's display mode to Borderless in each of `files` (a settings file and its copy). |
+| `user_folders()` | 352 | [(placeholder, folder)] for this PC: the Documents folder and the user's AppData folders. |
+| `_norm()` | 366 | A path for comparison (case and separators). |
+| `to_portable()` | 371 | `path` with the user's own folder replaced by its placeholder, so another PC finds it. |
+| `from_portable()` | 392 | The real path on this PC of a path from to_portable(). |
+| `clean_pending()` | 406 | The waiting switches as read from the preferences: [{"files": [...], "exe": "...", "game": "..."}]. |
+| `with_pending()` | 419 | `stored` with a switch to Borderless for `files` added (the same files once). |
+| `without_pending()` | 427 | `stored` without the switch for `files`. |
+| `is_pending()` | 433 | True when a switch to Borderless is waiting for any of `files`. |
+| `choose_screen()` | 442 | (screen name, why) to capture, from the connected screens' device names `names`. |
+| `clean_capture()` | 469 | The screenshot prompt's settings kept in a profile: {"settings_file", "screen"}, each when set. |
 
 </div>
 
@@ -714,7 +978,7 @@ The inventory lists every **top-level function and class method** of the `spnav_
 | `TargetsMixin._show_target_picker()` | 148 | Click on the Profile name: the target list, with Delete Linked Program first. |
 | `TargetsMixin._apply_target_from_menu()` | 193 | Make the chosen window the target, offer to save it in the loaded profile, then (v108.174) offer to restart as administrator when the target runs as administrator. |
 | `TargetsMixin._apply_target_and_save()` | 203 | Make the chosen window the target and offer to save it in the loaded profile. |
-| `TargetsMixin.restore_target()` | 244 | Re-select a saved target window, or clear the target. |
+| `TargetsMixin.restore_target()` | 246 | Re-select a saved target window, or clear the target. |
 
 </div>
 
@@ -1471,17 +1735,21 @@ The inventory lists every **top-level function and class method** of the `spnav_
 
 </div>
 
-#### `ui/profile_buttons.py` — 5 functions
+#### `ui/profile_buttons.py` — 9 functions
 
 <div class="functions">
 
 | Function / method                 | Line | Purpose                                                    |
 |-----------------------------------|-----:|------------------------------------------------------------|
-| `profile_button_widths()` | 20 | (Target, each of the three) widths for a row `row_width` wide. |
-| `ProfileButtonRow.__init__()` | 37 | Lay out `target` and `buttons` in `row`, leaving `beside`'s width empty at its end. |
-| `ProfileButtonRow.eventFilter()` | 56 | The row or the Auto Load selector changed size: share the room again. |
-| `ProfileButtonRow.stretches()` | 62 | [Target, Save/Reload, Save as, Load, the empty space and its gap]: the row's stretch factors. |
-| `ProfileButtonRow.apply()` | 72 | Set the five stretch factors for the row's width now. |
+| `camera_width()` | 26 | The camera button's width (v108.190): Load's, but no wider than the Auto Load selector. |
+| `profile_button_widths()` | 31 | (Target, each of the three) widths for a row `row_width` wide. |
+| `ProfileButtonRow.__init__()` | 48 | Lay out `target` and `buttons` in `row`, leaving `beside`'s width empty at its end. |
+| `ProfileButtonRow.eventFilter()` | 76 | The row or the Auto Load selector changed size: share the room again; Load moved: the camera follows. |
+| `ProfileButtonRow.stretches()` | 85 | [Target, Save/Reload, Save as, Load, the empty space and its gap]: the row's stretch factors. |
+| `ProfileButtonRow.beside_width()` | 95 | The Auto Load selector's width (its size hint's before it is shown). |
+| `ProfileButtonRow.extra_geometry()` | 99 | (x, y, width, height) of the camera button: one gap after Load, as tall, as wide (at most the selector's). |
+| `ProfileButtonRow.place_extra()` | 105 | Put the camera button beside Load. |
+| `ProfileButtonRow.apply()` | 113 | Set the stretch factors for the row's width now. |
 
 </div>
 

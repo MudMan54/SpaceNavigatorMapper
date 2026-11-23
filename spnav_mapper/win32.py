@@ -562,3 +562,337 @@ def best_program_name(exe_path):
         return clean_text(base)
     except Exception:
         return clean_text(os.path.basename(exe_path or ""))
+
+
+# --------------------------------------------------------------------------
+# For screenshots of the game (v108.190)
+# --------------------------------------------------------------------------
+
+
+class _LUID(ctypes.Structure):
+    _fields_ = [("LowPart", wintypes.DWORD), ("HighPart", wintypes.LONG)]
+
+
+class _PATH_SOURCE_INFO(ctypes.Structure):
+    _fields_ = [
+        ("adapterId", _LUID),
+        ("id", ctypes.c_uint32),
+        ("modeInfoIdx", ctypes.c_uint32),
+        ("statusFlags", ctypes.c_uint32),
+    ]
+
+
+class _RATIONAL(ctypes.Structure):
+    _fields_ = [("Numerator", ctypes.c_uint32), ("Denominator", ctypes.c_uint32)]
+
+
+class _PATH_TARGET_INFO(ctypes.Structure):
+    _fields_ = [
+        ("adapterId", _LUID),
+        ("id", ctypes.c_uint32),
+        ("modeInfoIdx", ctypes.c_uint32),
+        ("outputTechnology", ctypes.c_uint32),
+        ("rotation", ctypes.c_uint32),
+        ("scaling", ctypes.c_uint32),
+        ("refreshRate", _RATIONAL),
+        ("scanLineOrdering", ctypes.c_uint32),
+        ("targetAvailable", wintypes.BOOL),
+        ("statusFlags", ctypes.c_uint32),
+    ]
+
+
+class _PATH_INFO(ctypes.Structure):
+    _fields_ = [
+        ("sourceInfo", _PATH_SOURCE_INFO),
+        ("targetInfo", _PATH_TARGET_INFO),
+        ("flags", ctypes.c_uint32),
+    ]
+
+
+class _DEVICE_INFO_HEADER(ctypes.Structure):
+    _fields_ = [
+        ("type", ctypes.c_uint32),
+        ("size", ctypes.c_uint32),
+        ("adapterId", _LUID),
+        ("id", ctypes.c_uint32),
+    ]
+
+
+class _SOURCE_DEVICE_NAME(ctypes.Structure):
+    _fields_ = [("header", _DEVICE_INFO_HEADER), ("viewGdiDeviceName", wintypes.WCHAR * 32)]
+
+
+class _TARGET_DEVICE_NAME(ctypes.Structure):
+    _fields_ = [
+        ("header", _DEVICE_INFO_HEADER),
+        ("flags", ctypes.c_uint32),
+        ("outputTechnology", ctypes.c_uint32),
+        ("edidManufactureId", ctypes.c_uint16),
+        ("edidProductCodeId", ctypes.c_uint16),
+        ("connectorInstance", ctypes.c_uint32),
+        ("monitorFriendlyDeviceName", wintypes.WCHAR * 64),
+        ("monitorDevicePath", wintypes.WCHAR * 128),
+    ]
+
+
+QDC_ONLY_ACTIVE_PATHS = 0x2
+DISPLAYCONFIG_MODE_INFO_SIZE = 64
+GET_SOURCE_NAME, GET_TARGET_NAME = 1, 2
+
+
+def monitor_friendly_names():
+    """{device name: monitor name}, e.g. {"\\\\.\\DISPLAY2": "ASUS VG32VQR"}, from Windows' display paths.
+
+    The monitor name is the one the monitor reports (EDID), as Windows
+    Settings > Display shows it, and as Call of Duty writes in its
+    "Monitor" line. {} when Windows does not answer.
+    """
+    if user32 is None:
+        return {}
+    try:
+        user = _private_user32()
+        paths_n, modes_n = ctypes.c_uint32(0), ctypes.c_uint32(0)
+        if user.GetDisplayConfigBufferSizes(
+            QDC_ONLY_ACTIVE_PATHS, ctypes.byref(paths_n), ctypes.byref(modes_n)
+        ):
+            return {}
+        if not paths_n.value or paths_n.value > 64 or modes_n.value > 256:
+            return {}
+        paths = (_PATH_INFO * paths_n.value)()
+        modes = (ctypes.c_byte * (DISPLAYCONFIG_MODE_INFO_SIZE * max(1, modes_n.value)))()
+        if user.QueryDisplayConfig(
+            QDC_ONLY_ACTIVE_PATHS, ctypes.byref(paths_n), paths, ctypes.byref(modes_n), modes, None
+        ):
+            return {}
+        names = {}
+        for path in paths[: paths_n.value]:
+            source = _SOURCE_DEVICE_NAME()
+            source.header.type, source.header.size = GET_SOURCE_NAME, ctypes.sizeof(source)
+            source.header.adapterId, source.header.id = path.sourceInfo.adapterId, path.sourceInfo.id
+            target = _TARGET_DEVICE_NAME()
+            target.header.type, target.header.size = GET_TARGET_NAME, ctypes.sizeof(target)
+            target.header.adapterId, target.header.id = path.targetInfo.adapterId, path.targetInfo.id
+            if user.DisplayConfigGetDeviceInfo(ctypes.byref(source)) or user.DisplayConfigGetDeviceInfo(
+                ctypes.byref(target)
+            ):
+                continue
+            device, friendly = str(source.viewGdiDeviceName), clean_text(target.monitorFriendlyDeviceName)
+            if device and friendly:
+                names.setdefault(device, friendly)
+        return names
+    except (AttributeError, OSError, ValueError, TypeError, ctypes.ArgumentError):
+        return {}
+
+
+def _all_windows():
+    """[hwnd] for every top-level window, shown or not."""
+    if user32 is None:
+        return []
+    found = []
+
+    @EnumWindowsProc
+    def visit(hwnd, _lparam):
+        found.append(hwnd)
+        return True
+
+    try:
+        user32.EnumWindows(visit, 0)
+    except (OSError, ctypes.ArgumentError):
+        return []
+    return found
+
+
+def _same_program(path, exe):
+    """True when process image `path` is the program `exe` (its full path, else its file name)."""
+    if not path or not exe:
+        return False
+    if os.path.normcase(os.path.normpath(path)) == os.path.normcase(os.path.normpath(exe)):
+        return True
+    import ntpath
+
+    return ntpath.basename(path).lower() == ntpath.basename(exe).lower()
+
+
+def _process_ids():
+    """The ids of all running processes, or None when Windows does not list them."""
+    if kernel32 is None:
+        return None
+    try:
+        size = 4096
+        while size <= 1 << 20:
+            pids = (wintypes.DWORD * size)()
+            needed = wintypes.DWORD(0)
+            if not kernel32.K32EnumProcesses(pids, ctypes.sizeof(pids), ctypes.byref(needed)):
+                return None
+            count = needed.value // ctypes.sizeof(wintypes.DWORD)
+            if count < size:
+                return [int(p) for p in pids[:count] if p]
+            size *= 2
+    except (AttributeError, OSError, ValueError, TypeError, ctypes.ArgumentError):
+        return None
+    return None
+
+
+class _PROCESSENTRY32W(ctypes.Structure):
+    _fields_ = [
+        ("dwSize", wintypes.DWORD),
+        ("cntUsage", wintypes.DWORD),
+        ("th32ProcessID", wintypes.DWORD),
+        ("th32DefaultHeapID", ctypes.c_size_t),
+        ("th32ModuleID", wintypes.DWORD),
+        ("cntThreads", wintypes.DWORD),
+        ("th32ParentProcessID", wintypes.DWORD),
+        ("pcPriClassBase", wintypes.LONG),
+        ("dwFlags", wintypes.DWORD),
+        ("szExeFile", wintypes.WCHAR * 260),
+    ]
+
+
+TH32CS_SNAPPROCESS = 0x2
+
+
+def _process_names():
+    """The file names of all running processes, or None when Windows does not list them.
+
+    A Toolhelp snapshot: no process is opened, so a game whose anti-cheat
+    refuses to be opened is listed too.
+    """
+    try:
+        kernel = ctypes.WinDLL("kernel32")
+        kernel.CreateToolhelp32Snapshot.argtypes = [wintypes.DWORD, wintypes.DWORD]
+        kernel.CreateToolhelp32Snapshot.restype = wintypes.HANDLE
+        kernel.Process32FirstW.argtypes = [wintypes.HANDLE, ctypes.POINTER(_PROCESSENTRY32W)]
+        kernel.Process32FirstW.restype = wintypes.BOOL
+        kernel.Process32NextW.argtypes = [wintypes.HANDLE, ctypes.POINTER(_PROCESSENTRY32W)]
+        kernel.Process32NextW.restype = wintypes.BOOL
+        kernel.CloseHandle.argtypes = [wintypes.HANDLE]
+        snapshot = kernel.CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0)
+        if not snapshot or snapshot == ctypes.c_void_p(-1).value:
+            return None
+        try:
+            entry = _PROCESSENTRY32W()
+            entry.dwSize = ctypes.sizeof(_PROCESSENTRY32W)
+            names = []
+            found = kernel.Process32FirstW(snapshot, ctypes.byref(entry))
+            while found:
+                names.append(str(entry.szExeFile))
+                found = kernel.Process32NextW(snapshot, ctypes.byref(entry))
+            return names or None
+        finally:
+            kernel.CloseHandle(snapshot)
+    except (AttributeError, OSError, ValueError, TypeError, ctypes.ArgumentError):
+        return None
+
+
+def program_running(exe):
+    """True while a process of the program `exe` runs (it may have no window left while it exits).
+
+    Goes by the program's file name (cod.exe): a Toolhelp snapshot of the
+    processes, else the processes Windows lists (opened one by one), else
+    the windows (any, shown or not) whose process is that program.
+    """
+    if not exe:
+        return False
+    import ntpath
+
+    names = _process_names()
+    if names:
+        wanted = ntpath.basename(exe).lower()
+        return any(name.lower() == wanted for name in names)
+    pids = _process_ids()
+    if pids:
+        return any(_same_program(process_image_path(pid), exe) for pid in pids)
+    return any(_same_program(window_exe_path(h), exe) for h in _all_windows())
+
+
+def program_windows(exe):
+    """[hwnd] of the shown windows of the program `exe`, the largest first."""
+    if not exe:
+        return []
+    found = [h for h in visible_windows() if _same_program(window_exe_path(h), exe)]
+    try:
+        user = _private_user32()
+        user.GetWindowRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
+        user.GetWindowRect.restype = wintypes.BOOL
+    except (AttributeError, OSError):
+        return found
+
+    def area(hwnd):
+        rect = wintypes.RECT()
+        try:
+            if user.GetWindowRect(hwnd, ctypes.byref(rect)):
+                return max(0, rect.right - rect.left) * max(0, rect.bottom - rect.top)
+        except (OSError, ctypes.ArgumentError, AttributeError, TypeError):
+            pass
+        return 0
+
+    return sorted(found, key=area, reverse=True)
+
+
+def window_exists(hwnd):
+    """True while `hwnd` is still a window."""
+    if not hwnd or user32 is None:
+        return False
+    try:
+        user = _private_user32()
+        user.IsWindow.argtypes = [wintypes.HWND]
+        user.IsWindow.restype = wintypes.BOOL
+        return bool(user.IsWindow(int(hwnd)))
+    except (AttributeError, OSError, ValueError, TypeError, ctypes.ArgumentError):
+        return False
+
+
+QUNS_RUNNING_D3D_FULL_SCREEN = 3
+
+
+def exclusive_fullscreen_now():
+    """True when Windows reports a program running in exclusive (Direct3D) fullscreen."""
+    try:
+        state = ctypes.c_int(0)
+        if ctypes.windll.shell32.SHQueryUserNotificationState(ctypes.byref(state)) != 0:
+            return False
+        return state.value == QUNS_RUNNING_D3D_FULL_SCREEN
+    except (AttributeError, OSError, ValueError, TypeError, ctypes.ArgumentError):
+        return False
+
+
+class _GUID(ctypes.Structure):
+    _fields_ = [
+        ("Data1", wintypes.DWORD),
+        ("Data2", wintypes.WORD),
+        ("Data3", wintypes.WORD),
+        ("Data4", ctypes.c_ubyte * 8),
+    ]
+
+
+FOLDERID_Documents = (0xFDD39AD0, 0x238F, 0x46AF, (0xAD, 0xB4, 0x6C, 0x85, 0x48, 0x03, 0x69, 0xC7))
+
+
+def documents_folder():
+    """The user's Documents folder as Windows has it (moved to OneDrive, or elsewhere), or ""."""
+    try:
+        guid = _GUID(
+            FOLDERID_Documents[0],
+            FOLDERID_Documents[1],
+            FOLDERID_Documents[2],
+            (ctypes.c_ubyte * 8)(*FOLDERID_Documents[3]),
+        )
+        shell = ctypes.WinDLL("shell32")
+        shell.SHGetKnownFolderPath.argtypes = [
+            ctypes.POINTER(_GUID),
+            wintypes.DWORD,
+            wintypes.HANDLE,
+            ctypes.POINTER(ctypes.c_wchar_p),
+        ]
+        found = ctypes.c_wchar_p()
+        if shell.SHGetKnownFolderPath(ctypes.byref(guid), 0, None, ctypes.byref(found)) != 0:
+            return ""
+        try:
+            return str(found.value or "")
+        finally:
+            try:
+                ctypes.windll.ole32.CoTaskMemFree(found)
+            except (AttributeError, OSError, ctypes.ArgumentError):
+                pass
+    except (AttributeError, OSError, ValueError, TypeError, ctypes.ArgumentError):
+        return ""

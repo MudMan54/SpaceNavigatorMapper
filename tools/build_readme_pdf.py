@@ -67,6 +67,7 @@ GROUPS = (
             "image_zoom.py",
             "ui/capture_dialog.py",
             "game_settings.py",
+            "game_files.py",
             "ui/targets.py",
             "ui/auto_profiles_menu.py",
             "ui/window_chrome.py",

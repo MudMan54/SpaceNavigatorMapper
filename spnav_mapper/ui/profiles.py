@@ -12,6 +12,7 @@ from PyQt5.QtWidgets import QFileDialog, QMessageBox
 
 from ..auto_profiles import link_profile_to_program, unlink_profile_from_program
 from ..backups import restore_backup, save_with_backup
+from ..game_files import clean_backup
 from ..game_settings import clean_capture
 from ..keyboard_io import combo_to_text
 from ..paths import CONFIG_DIR, LAST_CONFIG_FILE, LAST_PATH_FILE
@@ -263,6 +264,7 @@ class ProfilesMixin:
         self.tap_down_ms = int(cfg.get("tap_down_ms", self.tap_down_ms))
         take_note_from_profile(self, cfg)  # v108.187: its note, if it has one
         self.capture_settings = clean_capture(cfg.get("capture"))  # v108.190: the screenshot prompt's
+        self.game_files = clean_backup(cfg.get("game_files"))  # v108.194: the game's settings, zipped
         for name in AXES:
             if name in cfg.get("axes", {}):
                 self.axes[name].set_config(cfg["axes"][name])
@@ -365,6 +367,9 @@ class ProfilesMixin:
         capture = clean_capture(getattr(self, "capture_settings", None))
         if capture:
             cfg["capture"] = capture
+        # v108.194: the ZIP of the game's settings folder, when the profile has one.
+        if getattr(self, "game_files", None):
+            cfg["game_files"] = dict(self.game_files)
         # v108.187: the profile's note, written only when there is one (v108.190: with its pictures).
         return put_note(
             cfg, self.profile_note, self.profile_note_important, getattr(self, "profile_note_images", [])

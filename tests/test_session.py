@@ -1232,3 +1232,55 @@ def test_the_header_buttons_have_the_dropdowns_font(v190):
         "sizes": [fonts["dropdown"]],
         "sheet": f"font-size:{fonts['dropdown']:.1f}pt",
     }
+
+
+# v108.194 -------------------------------------------------------------------
+def test_the_screenshot_window_stays_open_on_another_monitor(v190):
+    window = _v190(v190, "camera: captured into the note")["captured"]["window"]
+    # The window on the first monitor, the game captured on the second: it stays open, says why,
+    # shows what the capture did, and Cancel became Close.
+    assert window["captures"] == 1 and not window["closed"] and window["cancel"] == "Close"
+    assert window["stay"] == "This window stays open: it is on another monitor than the one captured."
+    assert window["status"] == "✔ Screenshot added to the note in game.json"
+
+
+def test_the_game_settings_backup(v190):
+    step = v190["game settings: backup, compare, restore, export, share"]
+    probe = step["attrs"]["v190"]["game backup"]
+    assert probe["placeholder"] == "none: Browse... example: *.txt and *.txt0; see browse button hint"
+    assert probe["label before"] == "none in this profile"
+    assert probe["enabled before"] == {
+        "backup": True,
+        "compare": False,
+        "restore": False,
+        "export": False,
+        "remove": False,
+        "share": True,
+    }
+    assert probe["menu font"][0] == probe["menu font"][1]  # the drop-downs' font
+    backup = probe["backup"]
+    # The settings file's folder, its account-ID subfolder included; the log and crash dump left out.
+    assert backup["name"].startswith("game_20") and backup["name"].endswith(".zip")  # profile name and day
+    assert backup["folder"] == "%LOCALAPPDATA%/Activision/Call of Duty/players"
+    assert backup["names"] == ["s.1.0.cod26.txt", "1234567890/g.cod26.1.0.l.txt"] and backup["files"] == 2
+    assert not backup["last_config has it"]  # the profile file has it
+    assert backup["status"].endswith("in game.json; 2 left out (logs, crash dumps or large files)")
+    assert all(backup["enabled"].values())
+    compare = probe["compare"]
+    assert (
+        "    - Monitor@0;2059;35888 = ASUS VG32VQR" in compare
+        and "    + Monitor@0;2059;35888 = DELL U2723QE" in compare
+    )
+    assert "    1234567890/new.txt" in compare
+    # Not while the game runs: the warning Don asked for.
+    assert probe["restore while open"] == [False, "✖ Not allowed to restore when open."]
+    boxes = [e[2:5] for e in step["effects"] if e[1] == "message-box"]
+    assert boxes[0] == ["warning", "Restore Game Settings", "Not allowed to restore when open."]
+    # Once it has closed: after Yes, the file is put back, the files before are kept, a file only
+    # there now stays.
+    assert probe["restored"][0] and probe["file back"] and probe["new file kept"]
+    assert probe["before has the changed file"] and probe["before"][0].startswith("game_before-restore_")
+    assert probe["export"] == ["exported.zip", 2]
+    assert probe["share"] == [False, True]  # the copy for sharing: no game files, its screenshots kept
+    assert probe["other pc"] == [False, "✖ Not restored: the backup was made on another PC."]
+    assert probe["removed"] == [True, False, "none in this profile"]

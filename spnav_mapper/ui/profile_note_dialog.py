@@ -92,6 +92,35 @@ def font_css_size(font):
     return f"{font.pointSizeF():.1f}pt" if font.pointSizeF() > 0 else f"{font.pixelSize()}px"
 
 
+def message_box(parent, win, kind, title, text, info="", buttons=None, default=None):
+    """A message in the drop-downs' font (v108.194): QMessageBox's own are in the app's smaller text.
+
+    `kind`: "warning", "question", "information" or "critical". Returns the
+    button clicked (QMessageBox.Yes, QMessageBox.Ok, ...).
+    """
+    from PyQt5.QtWidgets import QMessageBox
+
+    icons = {
+        "warning": QMessageBox.Warning,
+        "question": QMessageBox.Question,
+        "information": QMessageBox.Information,
+        "critical": QMessageBox.Critical,
+    }
+    box = QMessageBox(parent)
+    box.setIcon(icons.get(kind, QMessageBox.Information))
+    box.setWindowTitle(title)
+    box.setText(text)
+    if info:
+        box.setInformativeText(info)
+    if buttons is None:
+        buttons = QMessageBox.Yes | QMessageBox.No if kind == "question" else QMessageBox.Ok
+    box.setStandardButtons(buttons)
+    if default is not None:
+        box.setDefaultButton(default)
+    use_dropdown_font(box, win)
+    return box.exec_()
+
+
 def use_dropdown_font(window, win, sheet=""):
     """Give a window the font of the menu bar's drop-downs, as the Profile Note window has (v108.192).
 

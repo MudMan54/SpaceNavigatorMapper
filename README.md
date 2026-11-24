@@ -64,6 +64,10 @@ choose. Logic by Don Muddiman; code by Don Muddiman, ChatGPT and Claude.
   the note: thumbnails with captions, Ctrl+V to paste a screenshot, a viewer
   with zoom and a side-by-side compare, and *Copy to Profiles…* for profiles
   of the same game. The pictures are kept in the profile file.
+- **Game settings backup.** In the screenshot window, the game's players
+  folder can be zipped into the profile (named after the profile and the
+  day), compared with the files now, restored on the same PC with the game
+  closed, exported, or left out of a copy for sharing.
 - **Axis History beside the editor.** *Options > Axis History* moves the
   editor to the top left of its monitor and opens a window over the rest of
   it (closing it puts the editor back): the last 5 of 10 seconds of any axes as
@@ -240,6 +244,7 @@ spnav_mapper/
   profile_note.py           a profile's note: its place in the file, the name's flash states (no Qt)
   note_images.py            the note's screenshots: kept as base64, merged, copied (no Qt)
   game_settings.py          a game's settings file: display mode, monitor, Borderless; portable paths (no Qt)
+  game_files.py             the game's settings folder as a ZIP: back up, compare, restore (no Qt)
   image_zoom.py             the viewer's zoom and pan (no Qt)
   win32.py                  windows, processes, program names, target filter
   auto_profiles.py          Auto-Profiles rules (no Qt)

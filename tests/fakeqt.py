@@ -498,6 +498,9 @@ def pyqtSlot(*a, **k):
 # --------------------------------------------------------------------------
 
 _SIGNAL_NAMES = {
+    "finished",
+    "accepted",
+    "rejected",
     "clicked",
     "pressed",
     "released",
@@ -2441,6 +2444,9 @@ class QPlainTextEdit(QWidget):
     def setTabChangesFocus(self, on):
         self._tab_changes_focus = bool(on)
 
+    def setLineWrapMode(self, mode):
+        self._wrap = mode
+
     def setReadOnly(self, on):
         self._read_only = bool(on)
 
@@ -3115,14 +3121,17 @@ class QDialog(QWidget):
     def accept(self):
         self._result = 1
         self.hide()
+        self.finished.emit(1)
 
     def reject(self):
         self._result = 0
         self.hide()
+        self.finished.emit(0)
 
     def done(self, r):
         self._result = r
         self.hide()
+        self.finished.emit(r)
 
     def setModal(self, *a):
         pass
@@ -3502,17 +3511,33 @@ class QMessageBox(QDialog):
     def about(*a, **k):
         return QMessageBox._box("about", *a[:3])
 
-    def setText(self, *a):
-        pass
+    def setText(self, text, *a):
+        self._box_text = str(text)
 
-    def setInformativeText(self, *a):
-        pass
+    def setInformativeText(self, text, *a):
+        self._box_info = str(text)
 
-    def setIcon(self, *a):
-        pass
+    def setIcon(self, icon, *a):
+        self._box_icon = icon
 
     def setStandardButtons(self, *a):
         pass
+
+    def informativeText(self):
+        return getattr(self, "_box_info", "")
+
+    def exec_(self):
+        """A message box made with QMessageBox(parent) (v108.194): as the static ones."""
+        kinds = {
+            "QMessageBox.Warning": "warning",
+            "QMessageBox.Question": "question",
+            "QMessageBox.Critical": "critical",
+        }
+        kind = kinds.get(repr(getattr(self, "_box_icon", "")), "information")
+        effect("message-box-info", getattr(self, "_box_info", ""))
+        return QMessageBox._box(kind, None, self._title, getattr(self, "_box_text", ""))
+
+    exec = exec_
 
     def setDefaultButton(self, *a):
         pass

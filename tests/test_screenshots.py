@@ -361,3 +361,92 @@ def test_the_profile_popup_names_programs():
         "Game — Main window",
         "game — Lobby",
     ]
+
+
+# --- v108.194: the game's settings folder as a ZIP in the profile ------------------------
+def _players(tmp_path):
+    folder = tmp_path / "players"
+    (folder / "1234567890").mkdir(parents=True)
+    (folder / "s.1.0.cod26.txt").write_bytes(MW4.encode())
+    (folder / "1234567890" / "g.cod26.1.0.l.txt").write_text("FOV = 100\n")
+    (folder / "crash.dmp").write_bytes(b"x" * 10)
+    (folder / "game.log").write_text("log")
+    (folder / ".spnav-123.tmp").write_text("mine")
+    return folder
+
+
+def test_a_backup_keeps_the_settings_and_names_the_zip(tmp_path):
+    from datetime import datetime
+
+    from spnav_mapper import game_files as gf
+
+    folder = _players(tmp_path)
+    when = datetime(2026, 11, 24, 12, 50)
+    entry, skipped = gf.new_backup(
+        str(folder), "%LOCALAPPDATA%\\players", "MW4: BO6/Main", pc="abc", when=when
+    )
+    assert (
+        entry["name"] == "MW4_ BO6_Main_2026-11-24.zip"
+    )  # the profile's name and the day, a valid file name
+    assert (entry["saved"], entry["pc"], entry["files"]) == ("2026-11-24 12:50", "abc", 2)
+    assert sorted(name for name, _why in skipped) == [".spnav-123.tmp", "crash.dmp", "game.log"]
+    assert sorted(gf.zip_members(gf.backup_bytes(entry))) == [
+        "1234567890/g.cod26.1.0.l.txt",
+        "s.1.0.cod26.txt",
+    ]
+    assert gf.clean_backup(entry) == entry and gf.clean_backup({"data": "bm90IGEgemlw"}) is None
+    assert gf.summary(entry).startswith(
+        "MW4_ BO6_Main_2026-11-24.zip · 2 files · 1 KB · saved 2026-11-24 12:50"
+    )
+    assert gf.zip_name("", when) == "profile_2026-11-24.zip"
+    with pytest.raises(ValueError):
+        gf.new_backup(str(tmp_path / "missing"), "", "x")
+
+
+def test_compare_and_restore(tmp_path):
+    from spnav_mapper import game_files as gf
+
+    folder = _players(tmp_path)
+    entry, _ = gf.new_backup(str(folder), "", "MW4", pc="abc")
+    data = gf.backup_bytes(entry)
+    assert gf.compare(data, str(folder)) == {"changed": [], "only_backup": [], "only_now": [], "same": 2}
+    settings = folder / "s.1.0.cod26.txt"
+    settings.write_bytes(MW4.replace("Fullscreen //", "Windowed //", 1).encode())
+    (folder / "1234567890" / "g.cod26.1.0.l.txt").unlink()
+    (folder / "extra.txt").write_text("new")
+    result = gf.compare(data, str(folder))
+    assert result["changed"][0][0] == "s.1.0.cod26.txt" and result["changed"][0][1][0].startswith(
+        "- DisplayMode@"
+    )
+    assert result["only_backup"] == ["1234567890/g.cod26.1.0.l.txt"] and result["only_now"] == ["extra.txt"]
+    done = gf.restore(data, str(folder), str(tmp_path / "kept"), "MW4_before.zip")
+    assert done["ok"] and done["written"] == 2 and done["message"] == "2 files put back"
+    assert settings.read_bytes() == MW4.encode() and (folder / "extra.txt").read_text() == "new"
+    before = gf.zip_members((tmp_path / "kept" / "MW4_before.zip").read_bytes())
+    assert b"Windowed //" in before["s.1.0.cod26.txt"]  # the files as they were before
+    again = gf.restore(data, str(folder), str(tmp_path / "kept"), "MW4_before2.zip")
+    assert again["written"] == 0 and again["message"] == "the game's files were already as in the backup"
+
+
+def test_a_zip_that_would_write_outside_the_folder_is_refused(tmp_path):
+    import io
+    import zipfile
+
+    from spnav_mapper import game_files as gf
+
+    for bad in ("../evil.txt", "/abs.txt", "C:/x.txt", "a/../../b.txt", "a\\b.txt"):
+        assert not gf.safe_member(bad), bad
+    assert gf.safe_member("1234567890/g.txt")
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as archive:
+        archive.writestr("../evil.txt", "x")
+    result = gf.restore(buffer.getvalue(), str(tmp_path / "players"), str(tmp_path / "kept"), "b.zip")
+    assert not result["ok"] and "outside the game's folder" in result["message"]
+    assert not (tmp_path / "evil.txt").exists()
+
+
+def test_the_pc_mark():
+    from spnav_mapper import game_files as gf
+
+    assert gf.pc_mark("guid-1") == gf.pc_mark("guid-1") != gf.pc_mark("guid-2")
+    assert len(gf.this_pc()) == 12

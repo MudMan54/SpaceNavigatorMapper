@@ -839,6 +839,14 @@ def v190(W):
             "last_config has them": "images" in (read(SBX + "/configs/last_config.json").get("note") or {}),
             "pending": read(SBX + "/configs/ui_preferences.json").get("pending_borderless"),
             "in memory": len(W().profile_note_images),
+            # v108.194: the window is on the first monitor, the game on the second: it stayed open.
+            "window": {
+                "captures": W()._capture_dialog.captures,
+                "cancel": W()._capture_dialog.cancel_btn.text(),
+                "stay": W()._capture_dialog.stay_label.text(),
+                "status": W()._capture_dialog.status.text(),
+                "closed": W()._capture_dialog._closed,
+            },
             "tip": W().profile_display.toolTip(),
         }
 
@@ -1091,6 +1099,79 @@ def v190(W):
         W()._v190["save reload fonts"] = fonts_of(prompt)
 
     step("header: the drop-downs' font", header_fonts)
+
+    # --- v108.194: the game's settings folder, zipped into the profile ---
+    def game_backup():
+        import base64
+        import io
+        import zipfile
+
+        account = players + "/1234567890"  # the account-ID subfolder
+        os.makedirs(account, exist_ok=True)
+        with open(account + "/g.cod26.1.0.l.txt", "w", encoding="utf-8") as stream:
+            stream.write("SensitivityX@0;1;2 = 5.0\n")
+        for junk in ("/crash.dmp", "/game.log"):
+            with open(players + junk, "wb") as stream:
+                stream.write(b"not a setting")
+        env.win32.processes = ["System", "explorer.exe", "GAME.EXE"]  # the game runs
+        W().target_exe_path = (
+            "C:/Games/MyGame/game.exe"  # the profile's target (reloading game.json cleared it)
+        )
+        dialog = capture.CaptureDialog(W())
+        acts = dialog.backup_actions
+        probe = {
+            "placeholder": dialog.file_edit.placeholderText(),
+            "label before": dialog.backup_label.text(),
+            "enabled before": {k: a.isEnabled() for k, a in acts.items()},
+            "menu font": [round(dialog.backup_menu.font().pointSizeF(), 2), dropdown_size()],
+        }
+        dialog.backup()
+        entry = read(game)["game_files"]
+        names = zipfile.ZipFile(io.BytesIO(base64.b64decode(entry["data"]))).namelist()
+        probe["backup"] = {
+            "name": entry["name"],
+            "folder": entry["folder"],
+            "files": entry["files"],
+            "names": names,
+            "last_config has it": "game_files" in read(SBX + "/configs/last_config.json"),
+            "label": dialog.backup_label.text(),
+            "status": dialog.status.text(),
+            "enabled": {k: a.isEnabled() for k, a in acts.items()},
+        }
+        with open(mw4, "rb") as stream:
+            original = stream.read()
+        with open(mw4, "wb") as stream:
+            stream.write(original.replace(b"ASUS VG32VQR", b"DELL U2723QE"))
+        with open(account + "/new.txt", "w", encoding="utf-8") as stream:
+            stream.write("x\n")
+        probe["compare"] = dialog.compare().replace(SBX, "<SBX>").splitlines()
+        fakeqt.QMessageBox.ANSWER = None
+        probe["restore while open"] = [dialog.restore(), dialog.status.text()]
+        env.win32.processes = ["System", "explorer.exe"]  # the game has closed
+        fakeqt.QMessageBox.ANSWER = fakeqt.QMessageBox.Yes
+        probe["restored"] = [dialog.restore(), dialog.status.text().replace(SBX, "<SBX>")]
+        with open(mw4, "rb") as stream:
+            probe["file back"] = stream.read() == original
+        probe["new file kept"] = os.path.isfile(account + "/new.txt")
+        kept = SBX + "/configs/backups/game_settings"
+        befores = sorted(n for n in os.listdir(kept) if "before-restore" in n)
+        probe["before"] = befores
+        with zipfile.ZipFile(kept + "/" + befores[-1]) as archive, archive.open("s.1.0.cod26.txt") as member:
+            probe["before has the changed file"] = b"DELL U2723QE" in member.read()
+        fakeqt.QFileDialog.ANSWERS = [SBX + "/logs/exported"]
+        exported = dialog.export_zip()
+        probe["export"] = [os.path.basename(exported), len(zipfile.ZipFile(exported).namelist())]
+        fakeqt.QFileDialog.ANSWERS = [SBX + "/logs/game for sharing.json"]
+        shared = read(dialog.share_copy())
+        probe["share"] = ["game_files" in shared, "images" in (shared.get("note") or {})]
+        W().game_files = dict(W().game_files, pc="000000000000")
+        probe["other pc"] = [dialog.restore(), dialog.status.text()]
+        probe["removed"] = [dialog.remove_backup(), "game_files" in read(game), dialog.backup_label.text()]
+        fakeqt.QMessageBox.ANSWER = None
+        env.win32.processes = None
+        W()._v190["game backup"] = probe
+
+    step("game settings: backup, compare, restore, export, share", game_backup)
 
     # --- v108.191: the settings, captured page after page as one set ---
     def press(mask):

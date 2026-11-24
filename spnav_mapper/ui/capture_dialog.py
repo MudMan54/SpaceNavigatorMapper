@@ -43,11 +43,14 @@ from PyQt5.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QLineEdit,
+    QMenu,
     QMessageBox,
+    QPlainTextEdit,
     QPushButton,
     QVBoxLayout,
 )
 
+from .. import game_files as gf
 from .. import game_settings as gs
 from ..note_images import MAX_PAGES, SHRINK_WIDTH, image_mark, new_set_id
 from ..paths import CONFIG_DIR
@@ -274,8 +277,8 @@ class CaptureDialog(QDialog):
         layout = QVBoxLayout(self)
         layout.setSpacing(S(8))
         intro = QLabel(
-            "Captures the chosen monitor into this profile's note. This prompt hides itself first, "
-            "and the game's window is brought to the front."
+            "Captures the chosen monitor into this profile's note; the game's window is brought to the "
+            "front. On the monitor being captured this window closes first; on another monitor it stays open."
             + (
                 ""
                 if name
@@ -296,11 +299,13 @@ class CaptureDialog(QDialog):
         layout.addLayout(row)
         self.why = QLabel("")
         layout.addWidget(self.why)
+        self.stay_label = QLabel("")  # v108.194: whether this window stays open for the capture
+        layout.addWidget(self.stay_label)
         file_row = QHBoxLayout()
         file_row.addWidget(QLabel("Game settings file:"))
         self.file_edit = QLineEdit()
         self.file_edit.setReadOnly(True)
-        self.file_edit.setPlaceholderText("none: Browse… to choose the game's own settings file")
+        self.file_edit.setPlaceholderText("none: Browse... example: *.txt and *.txt0; see browse button hint")
         file_row.addWidget(self.file_edit, 1)
         browse = QPushButton("Browse…")
         browse.setToolTip(
@@ -325,6 +330,38 @@ class CaptureDialog(QDialog):
             "Borderless the next time. Only that value changes; a second copy (.txt0 / .txt1) is changed too."
         )
         layout.addWidget(self.borderless_chk)
+        # v108.194: the game's settings folder, zipped into the profile.
+        backup_row = QHBoxLayout()
+        backup_row.addWidget(QLabel("Game settings backup:"))
+        self.backup_label = QLabel("")
+        self.backup_label.setWordWrap(True)
+        backup_row.addWidget(self.backup_label, 1)
+        self.backup_btn = QPushButton("Backup ▾")
+        self.backup_btn.setToolTip(
+            "The folder of the game's settings file (its players folder, subfolders included), as a ZIP "
+            "kept in the profile and named after the profile and the day: back it up, compare it with the "
+            "game's files now, put it back (on this PC, with the game closed), export it, or save a copy "
+            "of the profile for sharing without it."
+        )
+        self.backup_menu = QMenu(self.backup_btn)
+        self.backup_actions = {}
+        for key, label, action in (
+            ("backup", "Back up the game's settings into the profile", self.backup),
+            ("compare", "Compare with the game's files now…", self.compare),
+            ("restore", "Restore to the game…", self.restore),
+            ("export", "Export ZIP…", self.export_zip),
+            ("remove", "Remove the backup from the profile…", self.remove_backup),
+            ("share", "Save a copy of the profile for sharing, without the game's files…", self.share_copy),
+        ):
+            if key == "share":
+                self.backup_menu.addSeparator()
+            act = self.backup_menu.addAction(label)
+            act.triggered.connect(lambda _checked=False, run=action: run())
+            self.backup_actions[key] = act
+        self.backup_menu.aboutToShow.connect(self.refresh_backup)
+        self.backup_btn.setMenu(self.backup_menu)
+        backup_row.addWidget(self.backup_btn)
+        layout.addLayout(backup_row)
         self.shrink_chk = QCheckBox(f"Keep it at most {SHRINK_WIDTH} pixels wide (about half the size)")
         from .note_pictures import shrink_wanted
 
@@ -363,18 +400,26 @@ class CaptureDialog(QDialog):
             "(for a game in exclusive fullscreen)."
         )
         self.later_btn.clicked.connect(lambda: self.finish(DELAY_S))
-        cancel = QPushButton("Cancel")
-        cancel.clicked.connect(self.reject)
-        for button in (self.capture_btn, self.later_btn, cancel):
+        self.cancel_btn = QPushButton("Cancel")
+        self.cancel_btn.clicked.connect(self.reject)
+        for button in (self.capture_btn, self.later_btn, self.cancel_btn):
             buttons.addWidget(button)
         layout.addLayout(buttons)
+        self.status = QLabel("")  # v108.194: what the last capture or backup did
+        self.status.setWordWrap(True)
+        layout.addWidget(self.status)
+        self.captures = 0
+        self._closed = False
+        self.finished.connect(lambda _result: setattr(self, "_closed", True))
         self._fill_screens()
         self.screen_combo.currentIndexChanged.connect(lambda _i: self._screen_changed())
         self.read_file()
         # v108.192: the font of the menu bar's drop-downs, as the Profile Note window.
-        from .profile_note_dialog import use_dropdown_font
+        from .profile_note_dialog import note_font, use_dropdown_font
 
         use_dropdown_font(self, win)
+        self.backup_menu.setFont(note_font(win))
+        self.refresh_backup()
 
     # --- monitors ---
     def _fill_screens(self):
@@ -411,8 +456,42 @@ class CaptureDialog(QDialog):
         self.why.setText("Chosen by hand: remembered for this profile.")
         self._show_preview()
 
+    def dialog_screen_name(self):
+        """The device name of the monitor this window is on ("" before it is shown)."""
+        try:
+            from .placement import window_screen
+
+            screen = window_screen(self)
+            return screen.name() if screen is not None else ""
+        except Exception:  # not shown yet / not on Windows
+            return ""
+
+    def stays_open(self):
+        """True when this window is on another monitor than the one captured: it stays open (v108.194)."""
+        here = self.dialog_screen_name()
+        return bool(here) and here != self.chosen_screen()
+
+    def show_stay(self):
+        """Say whether this window stays open for the capture of the chosen monitor."""
+        if not self.dialog_screen_name():
+            self.stay_label.setText("")
+        elif self.stays_open():
+            self.stay_label.setText("This window stays open: it is on another monitor than the one captured.")
+        else:
+            self.stay_label.setText("This window closes for the capture: it is on the monitor captured.")
+
+    def showEvent(self, event):
+        """Shown: now its monitor is known."""
+        self.show_stay()
+        super().showEvent(event)
+
+    def say(self, text):
+        """The line under the buttons: what the last capture or backup did."""
+        self.status.setText(text)
+
     def _show_preview(self):
         """A small picture of the chosen monitor as it is now."""
+        self.show_stay()
         screen = screen_named(self.chosen_screen())
         if screen is None:
             self.preview.setText("No monitor")
@@ -492,14 +571,24 @@ class CaptureDialog(QDialog):
             button.setAutoDefault(button is default)
 
     def finish(self, delay):
-        """Capture (now, or in `delay` seconds): close the prompt with the choices made."""
+        """Capture (now, or in `delay` seconds) with the choices made.
+
+        On the monitor captured, this window closes first. On another monitor
+        it stays open (v108.194): the capture starts from here, and Cancel
+        becomes Close.
+        """
         self.delay = int(delay)
         screen = self.chosen_screen()
         if screen and screen != self.suggested:
             self.settings["screen"] = screen
         else:
             self.settings.pop("screen", None)  # back to what the Mapper finds by itself
-        self.accept()
+        if not self.stays_open():
+            self.accept()
+            return
+        if begin_capture(self.win, self.choice(), self.game_hwnd):
+            self.captures += 1
+            self.cancel_btn.setText("Close")
 
     def choice(self):
         """What was chosen: {"screen", "delay", "caption", "shrink", "borderless", "files", "settings"}."""
@@ -517,6 +606,310 @@ class CaptureDialog(QDialog):
             "game": (self.info or {}).get("label", ""),
         }
 
+    # --- the game's settings, zipped into the profile (v108.194) ---
+    def ask(self, kind, title, text, info="", buttons=None, default=None):
+        """A message in the drop-downs' font."""
+        from .profile_note_dialog import message_box
+
+        return message_box(self, self.win, kind, title, text, info, buttons, default)
+
+    def profile_stem(self):
+        """The loaded profile's name ("profile" without a profile file)."""
+        name = os.path.basename(str(getattr(self.win, "profile_path", "") or ""))
+        return os.path.splitext(name)[0] or "profile"
+
+    def backup_entry(self):
+        """The profile's backup of the game's settings, or None."""
+        return getattr(self.win, "game_files", None)
+
+    def settings_folder(self):
+        """(real folder, portable folder) of the chosen settings file, or ("", "")."""
+        path = self.real_file()
+        portable = self.settings.get("settings_file", "")
+        if not path:
+            return "", ""
+        return os.path.dirname(path), os.path.dirname(portable) if portable else os.path.dirname(path)
+
+    def backup_folder(self):
+        """The folder the profile's backup goes back to on this PC (the settings file's, when it has none)."""
+        entry = self.backup_entry()
+        if entry and entry.get("folder"):
+            return gs.from_portable(entry["folder"], user_folders())
+        return self.settings_folder()[0]
+
+    def refresh_backup(self):
+        """Show the profile's backup, and enable what can be done with it."""
+        entry = self.backup_entry()
+        self.backup_label.setText(gf.summary(entry) if entry else "none in this profile")
+        has_file = bool(self.settings_folder()[0])
+        acts = self.backup_actions
+        acts["backup"].setEnabled(has_file)
+        for key in ("compare", "restore", "export", "remove"):
+            acts[key].setEnabled(bool(entry))
+        acts["share"].setEnabled(bool(getattr(self.win, "profile_path", None)))
+
+    def store_backup(self, entry):
+        """Keep the backup (or None: none) with the profile, and write it into its file."""
+        win = self.win
+        win.game_files = entry
+        path = getattr(win, "profile_path", None)
+        if path and os.path.isfile(str(path)):
+            from ..profile_note import update_profile_file
+
+            def change(cfg):
+                if entry:
+                    cfg["game_files"] = dict(entry)
+                else:
+                    cfg.pop("game_files", None)
+
+            update_profile_file(str(path), change, os.path.join(CONFIG_DIR, "backups"))
+            return os.path.basename(str(path))
+        win.note_profile_edit()
+        return ""
+
+    def backup(self):
+        """Back up the folder of the game's settings file into the profile, as a ZIP."""
+        folder, portable = self.settings_folder()
+        if not folder:
+            self.say("Choose the game's settings file first (Browse…): its folder is the one backed up.")
+            return None
+        old = self.backup_entry()
+        if old:
+            answer = self.ask(
+                "question",
+                "Back Up Game Settings",
+                f"Replace the backup {old['name']} (saved {old.get('saved', '')}) with the game's files now?",
+                default=QMessageBox.No,
+            )
+            if answer != QMessageBox.Yes:
+                self.say("Backup cancelled.")
+                return None
+        try:
+            entry, skipped = gf.new_backup(folder, portable, self.profile_stem())
+            where = self.store_backup(entry)
+        except (OSError, ValueError) as exc:
+            self.say(f"✖ Not backed up: {exc}")
+            return None
+        line = f"✔ Backed up {entry['files']} file{'s' if entry['files'] != 1 else ''} as {entry['name']}"
+        line += f" in {where}" if where else " (kept with the settings: Save as writes it to a profile)"
+        if skipped:
+            line += f"; {len(skipped)} left out (logs, crash dumps or large files)"
+        self.refresh_backup()
+        self.say(line)
+        self.win._last_game_backup = {
+            "entry": {k: v for k, v in entry.items() if k != "data"},
+            "skipped": skipped,
+        }
+        return entry
+
+    def compare(self):
+        """Compare the backup with the game's files now, in a report window."""
+        entry = self.backup_entry()
+        if not entry:
+            return ""
+        folder = self.backup_folder()
+        try:
+            result = gf.compare(gf.backup_bytes(entry), folder)
+        except ValueError as exc:
+            self.say(f"✖ {exc}")
+            return ""
+        text = gf.compare_text(result, entry["name"], folder)
+        self.win._last_game_compare = result
+        show_report(self, self.win, f"Compare — {entry['name']}", text)
+        changed = len(result["changed"]) + len(result["only_backup"]) + len(result["only_now"])
+        self.say(
+            "✔ No difference from the backup."
+            if not changed
+            else f"{changed} file(s) differ from the backup."
+        )
+        return text
+
+    def restore(self):
+        """Put the backup's files back: on this PC only, never while the game is open, after a confirm prompt."""
+        entry = self.backup_entry()
+        title = "Restore Game Settings"
+        if not entry:
+            return False
+        if entry.get("pc") and entry["pc"] != gf.this_pc():
+            self.ask(
+                "warning",
+                title,
+                "This backup was made on another PC, so it is not put back here.",
+                "Its files name that PC's monitor, graphics card and audio devices. Compare and Export ZIP "
+                "still work.",
+            )
+            self.say("✖ Not restored: the backup was made on another PC.")
+            return False
+        exe = self.exe or target_exe(self.win)
+        if not exe:
+            self.ask(
+                "warning",
+                title,
+                "Pick the profile's target program first (click the profile name).",
+                "The Mapper must be able to tell that the game is closed before it puts its files back.",
+            )
+            self.say("✖ Not restored: the profile has no target program.")
+            return False
+        if program_running(exe):
+            return self.refuse_open(title, exe)
+        folder = self.backup_folder()
+        before = gf.before_restore_name(self.profile_stem())
+        kept_in = "\\".join(("configs", *BACKUP_FOLDER, before))
+        answer = self.ask(
+            "question",
+            title,
+            f"Restore the game's settings from {entry['name']} (saved {entry.get('saved', '')})?",
+            f"{entry.get('files', 0)} files are put back into {folder}. Files there that are not in the "
+            f"backup stay as they are. The files there now are kept first in {kept_in}.",
+            default=QMessageBox.No,
+        )
+        if answer != QMessageBox.Yes:
+            self.say("Restore cancelled.")
+            return False
+        if program_running(exe):  # started while the prompt was open
+            return self.refuse_open(title, exe)
+        try:
+            result = gf.restore(
+                gf.backup_bytes(entry), folder, os.path.join(CONFIG_DIR, *BACKUP_FOLDER), before
+            )
+        except OSError as exc:
+            result = {"ok": False, "message": str(exc)}
+        self.win._last_game_restore = result
+        if result["ok"]:
+            line = f"✔ Restored from {entry['name']}: {result['message']}."
+            if result.get("before"):
+                line += f" The files before are in {os.path.basename(result['before'])}."
+        else:
+            line = f"✖ Not restored: {result['message']}"
+        self.say(line)
+        self.read_file()
+        return bool(result["ok"])
+
+    def refuse_open(self, title, exe):
+        """The game is open: restoring is not allowed."""
+        game = (self.info or {}).get("label") or os.path.basename(exe)
+        self.ask(
+            "warning",
+            title,
+            "Not allowed to restore when open.",
+            f"{game} is running. Close it and wait until it has fully exited (it rewrites its files when "
+            "it exits), then Restore again.",
+        )
+        self.say("✖ Not allowed to restore when open.")
+        return False
+
+    def export_zip(self):
+        """Export ZIP…: the backup as a .zip file, named after the profile and the day."""
+        entry = self.backup_entry()
+        if not entry:
+            return ""
+        start = os.path.join(documents_folder() or os.path.expanduser("~"), entry["name"])
+        path, _ = QFileDialog.getSaveFileName(self, "Export ZIP", start, "ZIP files (*.zip)")
+        if not path:
+            return ""
+        if not path.lower().endswith(".zip"):
+            path += ".zip"
+        try:
+            with open(path, "wb") as stream:
+                stream.write(gf.backup_bytes(entry))
+        except OSError as exc:
+            self.say(f"✖ Not exported: {exc}")
+            return ""
+        self.say(f"✔ Exported {os.path.basename(path)}")
+        return path
+
+    def remove_backup(self):
+        """Remove the backup from the profile, after asking."""
+        entry = self.backup_entry()
+        if not entry:
+            return False
+        answer = self.ask(
+            "question",
+            "Remove Game Settings Backup",
+            f"Remove the backup {entry['name']} from the profile?",
+            "The game's own files are not touched. The profile's previous contents go to the backups folder.",
+            default=QMessageBox.No,
+        )
+        if answer != QMessageBox.Yes:
+            return False
+        try:
+            self.store_backup(None)
+        except (OSError, ValueError) as exc:
+            self.say(f"✖ Not removed: {exc}")
+            return False
+        self.refresh_backup()
+        self.say(f"✔ Removed {entry['name']} from the profile.")
+        return True
+
+    def share_copy(self):
+        """Save a copy of the profile for sharing, without the game's files (its screenshots stay)."""
+        path = str(getattr(self.win, "profile_path", "") or "")
+        if not path or not os.path.isfile(path):
+            self.say("Load or save a profile first: the copy is made from its file.")
+            return ""
+        from ..profile_note import read_profile_file
+
+        start = os.path.join(
+            documents_folder() or os.path.expanduser("~"), f"{self.profile_stem()} (for sharing).json"
+        )
+        target, _ = QFileDialog.getSaveFileName(self, "Save a Copy for Sharing", start, "Profiles (*.json)")
+        if not target:
+            return ""
+        if not target.lower().endswith(".json"):
+            target += ".json"
+        if os.path.normcase(os.path.abspath(target)) == os.path.normcase(os.path.abspath(path)):
+            self.say("✖ Choose another name: the copy would replace the profile itself.")
+            return ""
+        try:
+            cfg = read_profile_file(path)
+            cfg.pop("game_files", None)
+            import json
+
+            with open(target, "w", encoding="utf-8") as stream:
+                json.dump(cfg, stream, indent=2, ensure_ascii=False)
+        except (OSError, ValueError) as exc:
+            self.say(f"✖ Not saved: {exc}")
+            return ""
+        self.say(f"✔ Saved {os.path.basename(target)}, without the game's files (its screenshots are in it).")
+        return target
+
+
+def show_report(parent, win, title, text):
+    """A report to read (a comparison), in a fixed-width font at the drop-downs' size."""
+    from PyQt5.QtGui import QFont
+
+    from .profile_note_dialog import note_font, use_dropdown_font
+
+    dialog = QDialog(parent)
+    dialog.setWindowTitle(title)
+    try:
+        dialog.setWindowFlags(dialog.windowFlags() & ~Qt.WindowContextHelpButtonHint)
+    except (AttributeError, TypeError):
+        pass
+    layout = QVBoxLayout(dialog)
+    view = QPlainTextEdit()
+    view.setReadOnly(True)
+    view.setPlainText(text)
+    view.setLineWrapMode(QPlainTextEdit.NoWrap)
+    view.setMinimumSize(S(900), S(480))
+    layout.addWidget(view, 1)
+    row = QHBoxLayout()
+    row.addStretch(1)
+    copy = QPushButton("Copy")
+    copy.clicked.connect(lambda: QApplication.clipboard().setText(text))
+    close = QPushButton("Close")
+    close.clicked.connect(dialog.accept)
+    row.addWidget(copy)
+    row.addWidget(close)
+    layout.addLayout(row)
+    use_dropdown_font(dialog, win)
+    fixed = QFont("Consolas")
+    fixed.setPointSizeF(note_font(win).pointSizeF())
+    view.setFont(fixed)
+    win._last_report = dialog
+    dialog.exec_()
+    return dialog
+
 
 # --- The camera button's work -----------------------------------------------------
 
@@ -529,10 +922,25 @@ def open_capture(win):
     if series_running(win):
         end_series(win, "the camera button")  # the pages so far are kept
     dialog = win._capture_dialog = CaptureDialog(win)
-    if not dialog.exec_():  # Accepted (1), not Rejected (0)
+    if dialog.exec_():  # Accepted (1): this window was on the monitor captured
+        return begin_capture(win, dialog.choice(), dialog.game_hwnd)
+    if not dialog.captures:  # closed without a capture from it
         win.statusBar().showMessage("Screenshot cancelled", 2000)
+    return bool(dialog.captures)
+
+
+def begin_capture(win, choice, hwnd=0):
+    """Take a screenshot with the prompt's choices: kept, the game in front, then now or after the countdown.
+
+    False when a countdown is already running.
+    """
+    timer = getattr(win, "_capture_timer", None)
+    if timer is not None and timer.isActive():
+        tell(win, "A screenshot is already counting down.", 3000)
         return False
-    choice = win._capture_choice = dialog.choice()
+    if series_running(win):
+        end_series(win, "a new capture")  # the pages so far are kept
+    win._capture_choice = choice
     from ..display_preferences import update_preference
     from .note_pictures import set_shrink_wanted
 
@@ -547,7 +955,6 @@ def open_capture(win):
         queue_borderless(win, choice["files"], target_exe(win), choice["game"])
     elif pending and not choice["borderless"] and choice["offered"]:
         cancel_borderless(win, choice["files"])
-    hwnd = dialog.game_hwnd
     if hwnd:
         bring_to_front(hwnd)
     if choice["delay"]:
@@ -555,6 +962,17 @@ def open_capture(win):
     else:
         QTimer.singleShot(SETTLE_MS, lambda: take_capture(win, choice))
     return True
+
+
+def tell(win, message, timeout=6000):
+    """A status line: in the status bar, and in the screenshot window while it is still open (v108.194)."""
+    win.statusBar().showMessage(message, timeout)
+    dialog = getattr(win, "_capture_dialog", None)
+    if dialog is not None and not getattr(dialog, "_closed", True):
+        try:
+            dialog.say(message)
+        except RuntimeError:  # the window is gone
+            pass
 
 
 def keep_capture_settings(win, settings):
@@ -677,10 +1095,12 @@ def take_capture(win, choice):
     image, why = grab_page(win, choice)
     if image is None:
         if why == "black":
-            win.statusBar().showMessage("✖ The screenshot came out black: not added.", 8000)
-            QMessageBox.warning(win, "Screenshot", BLACK_TEXT)
+            tell(win, "✖ The screenshot came out black: not added.", 8000)
+            from .profile_note_dialog import message_box
+
+            message_box(win, win, "warning", "Screenshot", BLACK_TEXT)
         else:
-            win.statusBar().showMessage(f"✖ Screenshot not taken: {why}.", 6000)
+            tell(win, f"✖ Screenshot not taken: {why}.", 6000)
         return False
     series = bool(choice.get("series"))
     set_id = new_set_id() if series else ""
@@ -696,7 +1116,7 @@ def take_capture(win, choice):
         return True
     _report, message = add_note_images(win, [record])
     beep()
-    win.statusBar().showMessage(message, 6000)
+    tell(win, message, 6000)
     return True
 
 
@@ -718,7 +1138,8 @@ def start_series(win, choice, first):
         timer.timeout.connect(lambda: end_series(win, "no press for two minutes"))
     win._capture_series = {"choice": choice, "set": first["set"], "pages": [first]}
     timer.start()
-    win.statusBar().showMessage(
+    tell(
+        win,
         "📷 Page 1 taken. Scroll down or go to the next tab, then Button 1 for the next page; Button 2 ends.",
         0,
     )
@@ -791,7 +1212,7 @@ def end_series(win, why=""):
     _report, message = add_note_images(win, pages, f"{count} of {caption} added to the note")
     line = message + (f" (ended: {why})" if why else "")
     beep(2)
-    win.statusBar().showMessage(line, 8000)
+    tell(win, line, 8000)
     win._last_series = {"pages": len(pages), "why": why, "line": line}
     return line
 
@@ -878,6 +1299,8 @@ def install_capture(win):
     """At start-up: no prompt settings yet, and a switch to Borderless still waiting is watched again."""
     if not hasattr(win, "capture_settings"):
         win.capture_settings = {}
+    if not hasattr(win, "game_files"):
+        win.game_files = None  # v108.194: the ZIP of the game's settings folder
     win._capture_timer = None
     win._capture_series = None
     if _pending():

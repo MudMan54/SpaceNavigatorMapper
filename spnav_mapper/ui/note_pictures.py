@@ -560,13 +560,16 @@ class NoteThumbStrip(QWidget):
         if not indexes:
             return False
         count = len(indexes)
-        answer = QMessageBox.question(
+        from .profile_note_dialog import message_box
+
+        answer = message_box(
             self.dialog,
+            self.dialog.win,
+            "question",
             "Remove Screenshots",
-            f"Remove {count} picture{'s' if count != 1 else ''} from the note?\n\n"
+            f"Remove {count} picture{'s' if count != 1 else ''} from the note?",
             "Save Note writes the note without them; Close keeps the note as it was.",
-            QMessageBox.Yes | QMessageBox.No,
-            QMessageBox.No,
+            default=QMessageBox.No,
         )
         if answer != QMessageBox.Yes:
             return False
@@ -686,13 +689,16 @@ def copy_to_profiles(win, images, parent=None, ask=True):
         return "No profile was ticked: nothing was copied."
     count, places = len(images), len(targets)
     if ask:
-        answer = QMessageBox.question(
+        from .profile_note_dialog import message_box
+
+        answer = message_box(
             parent or win,
+            win,
+            "question",
             "Copy to Profiles",
-            f"Copy {count} picture{'s' if count != 1 else ''} into {places} profile{'s' if places != 1 else ''}?\n\n"
+            f"Copy {count} picture{'s' if count != 1 else ''} into {places} profile{'s' if places != 1 else ''}?",
             "Each profile's previous contents go to the backups folder first.",
-            QMessageBox.Yes | QMessageBox.No,
-            QMessageBox.Yes,
+            default=QMessageBox.Yes,
         )
         if answer != QMessageBox.Yes:
             return "Copy to Profiles cancelled."

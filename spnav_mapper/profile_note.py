@@ -156,18 +156,22 @@ def copy_images_to_profile(path, images, backup_directory, replace_same_caption=
 
 
 def without_note_images(cfg):
-    """A copy of profile data `cfg` without the note's screenshots (for last_config.json, v108.190).
+    """A copy of profile data `cfg` without the note's screenshots and the game's files (for last_config.json).
 
     While a profile file is loaded, it has them: last_config.json, written at
-    every load, save and exit, does not repeat megabytes of pictures.
+    every load, save and exit, does not repeat megabytes of pictures (v108.190)
+    or the ZIP of the game's settings (v108.194).
     """
     note = cfg.get("note") if isinstance(cfg, dict) else None
-    if not isinstance(note, dict) or "images" not in note:
+    has_images = isinstance(note, dict) and "images" in note
+    if not isinstance(cfg, dict) or (not has_images and "game_files" not in cfg):
         return cfg
     out = dict(cfg)
-    out["note"] = {k: copy.deepcopy(v) for k, v in note.items() if k != "images"}
-    if not out["note"].get("text"):
-        out.pop("note")
+    out.pop("game_files", None)
+    if has_images:
+        out["note"] = {k: copy.deepcopy(v) for k, v in note.items() if k != "images"}
+        if not out["note"].get("text"):
+            out.pop("note")
     return out
 
 

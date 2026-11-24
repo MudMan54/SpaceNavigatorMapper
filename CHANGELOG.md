@@ -5,6 +5,37 @@ with every update since. The user's README is the PDF reference manual,
 `spnav_mapper/resources/SpaceNavigator_Mapper_README.pdf`: right-click the
 "SpaceNavigator Mapper" title in the app to open it.
 
+## v108.194 — Game settings backup in the screenshot window; the window stays open
+
+- **Backup ▾** in the screenshot window (Don's request after v108.193): the
+  folder of the profile's game settings file (its players folder, the
+  account-ID subfolder included) zipped into the profile file as
+  `game_files`, named after the profile and the day
+  (`MW4_2026-11-24.zip`). Its menu: **Back up the game's settings into the
+  profile**, **Compare with the game's files now…** (a report of the changed
+  lines and files, with Copy), **Restore to the game…**, **Export ZIP…**,
+  **Remove the backup from the profile…** and **Save a copy of the profile
+  for sharing, without the game's files…**. Logs, crash dumps, temporary
+  files and files over 4 MB are left out. `game_files.py` (no Qt).
+- **Restore is not allowed while the game is open**: the warning *Not
+  allowed to restore when open.*, checked again just before writing; it
+  needs the profile's target program. Only on the PC the backup was made on
+  (a short mark from Windows' MachineGuid, not the PC's name). The game's
+  files there now are zipped into `configs\backups\game_settings` first;
+  files not in the backup are left as they are. ZIP names are checked so
+  nothing is written outside the game's folder.
+- `last_config.json` does not repeat the ZIP while a profile file is loaded.
+- **The window stays open** when it is not on the monitor being captured:
+  the capture starts from it, a line under the monitor list says whether it
+  stays open, the result of each capture shows in it, and Cancel becomes
+  Close. On the monitor captured it closes first, as before.
+- **The settings-file box**, with no file chosen, reads *none: Browse...
+  example: \*.txt and \*.txt0; see browse button hint*.
+- Message boxes of the screenshot features (the black screenshot, Remove
+  Screenshots, Copy to Profiles, the backup's prompts) are in the
+  drop-downs' font (`message_box()`), as the windows they come from.
+- Untested on Windows, like v108.178 to v108.193.
+
 ## v108.193 — The header in the drop-downs' font, its rows justified with the Profile row
 
 - **One text size in the header**: Target, Save/Reload, Save as, Load,

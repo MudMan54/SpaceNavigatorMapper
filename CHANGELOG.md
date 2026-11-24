@@ -5,6 +5,19 @@ with every update since. The user's README is the PDF reference manual,
 `spnav_mapper/resources/SpaceNavigator_Mapper_README.pdf`: right-click the
 "SpaceNavigator Mapper" title in the app to open it.
 
+## v108.192 — The screenshot windows in the drop-downs' font
+
+- **The screenshot prompt** (the camera button's) now has the font of the
+  menu bar's drop-downs (Auto-Profiles, Options, Display), as the Profile
+  Note window has since v108.188; it had the smaller font of the app's text.
+  So do **Copy to Profiles**, the **viewer**, **Compare** and the
+  **thumbnail's right-click menu**.
+- `use_dropdown_font()` (profile_note_dialog.py) gives a window that font:
+  each control gets it, and the window's style sheet carries its size. From
+  now on every window, menu or menu text added to the Mapper uses it.
+- The scripted session checks every one of these windows: one font size, the
+  drop-downs'.
+
 ## v108.191 — The game's settings captured page after page, tab after tab
 
 - **Several pages** in the camera's prompt (reported on v108.190: a capture

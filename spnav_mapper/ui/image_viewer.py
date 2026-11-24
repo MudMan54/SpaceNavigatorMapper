@@ -252,7 +252,7 @@ def _save_geometry(window, key):
 
 
 def _window_setup(window, title):
-    """A parentless window with the Mapper's icon and dark colours.
+    """A parentless window with the Mapper's icon (its colours and font: _window_font()).
 
     Closing it never ends the Mapper, even when it is the last window shown
     (the editor hidden in the tray).
@@ -265,11 +265,20 @@ def _window_setup(window, title):
         window.setWindowIcon(application_icon())
     except Exception:  # the icon is only decoration
         pass
-    window.setStyleSheet(
-        "QWidget { background:#1f2937; color:#e5e7eb; } "
-        "QPushButton { background:#374151; border:1px solid #4b5563; border-radius:4px; padding:4px 10px; } "
-        "QPushButton:disabled { color:#6b7280; }"
-    )
+
+
+DARK_SHEET = (
+    "QWidget { background:#1f2937; color:#e5e7eb; } "
+    "QPushButton { background:#374151; border:1px solid #4b5563; border-radius:4px; padding:4px 10px; } "
+    "QPushButton:disabled { color:#6b7280; }"
+)
+
+
+def _window_font(window):
+    """The dark colours, in the font of the menu bar's drop-downs (v108.192); once its controls are built."""
+    from .profile_note_dialog import use_dropdown_font
+
+    use_dropdown_font(window, window.win, DARK_SHEET)
 
 
 def _button(text, tip, action):
@@ -325,6 +334,7 @@ class ImageViewer(QWidget):
         self.canvas = ImageCanvas(self)
         self.canvas.on_view_changed = lambda _canvas: self._show_zoom()
         layout.addWidget(self.canvas, 1)
+        _window_font(self)
         _restore_geometry(self, VIEWER_PREFERENCE, (S(1280), S(820)))
         self.show_image(index)
 
@@ -428,6 +438,7 @@ class CompareWindow(QWidget):
             self.labels.append(label)
             self.canvases.append(canvas)
         layout.addLayout(row, 1)
+        _window_font(self)
         _restore_geometry(self, COMPARE_PREFERENCE, (S(1700), S(820)))
         self.show_images()
 

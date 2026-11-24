@@ -766,8 +766,24 @@ def v190(W):
 
     step("camera: two monitors, the game on the second", two_monitors)
 
+    def fonts_of(window):
+        """v108.192: the point sizes in a window, and the size its style sheet gives."""
+        widgets = [window] + window.findChildren(fakeqt.QWidget)
+        sheet = window.styleSheet()
+        return {
+            "sizes": sorted({round(w.font().pointSizeF(), 2) for w in widgets}),
+            "sheet": sheet[sheet.index("font-size:") :].split(";")[0] if "font-size:" in sheet else "",
+        }
+
+    def dropdown_size():
+        from spnav_mapper.ui.window_chrome import dropdown_font
+
+        return round(dropdown_font(W()).pointSizeF(), 2)
+
     def prompt_probe(dialog):
         return {
+            "fonts": fonts_of(dialog),
+            "dropdown": dropdown_size(),
             "title": dialog.windowTitle(),
             "screens": [dialog.screen_combo.itemText(i) for i in range(dialog.screen_combo.count())],
             "chosen": dialog.chosen_screen(),
@@ -905,6 +921,11 @@ def v190(W):
     def note_window():
         dialog = W()._v190_dialog = notes.ProfileNoteDialog(W())
         W()._v190["dialog"] = dialog_probe(dialog)
+        dialog.pictures.tiles[0]._menu()  # the thumbnail's right-click menu
+        W()._v190["thumbnail menu"] = [
+            round(dialog.pictures._last_menu.font().pointSizeF(), 2),
+            dropdown_size(),
+        ]
 
     step("note: the window shows the screenshots", note_window)
 
@@ -933,6 +954,7 @@ def v190(W):
 
     def viewer_window():
         window = viewer.open_viewer(W(), W().profile_note_images, 0)
+        W()._v190["viewer fonts"] = fonts_of(window)
         canvas = window.canvas
         canvas.resize(1280, 720)
         canvas.fit_now()
@@ -955,6 +977,7 @@ def v190(W):
 
     def compare():
         window = viewer.open_compare(W(), W().profile_note_images[:2])
+        W()._v190["compare fonts"] = fonts_of(window)
         left, right = window.canvases
         for c in (left, right):
             c.resize(800, 600)
@@ -988,6 +1011,7 @@ def v190(W):
                     box.setChecked(True)
                 dialog.replace_chk.setChecked(replace)
                 W()._v190.setdefault("copy lists", []).append([b.text() for b in dialog.boxes])
+                W()._v190["copy fonts"] = fonts_of(dialog)
                 return 1
 
             dialogs.exec_ = tick

@@ -361,6 +361,10 @@ class CaptureDialog(QDialog):
         self._fill_screens()
         self.screen_combo.currentIndexChanged.connect(lambda _i: self._screen_changed())
         self.read_file()
+        # v108.192: the font of the menu bar's drop-downs, as the Profile Note window.
+        from .profile_note_dialog import use_dropdown_font
+
+        use_dropdown_font(self, win)
 
     # --- monitors ---
     def _fill_screens(self):

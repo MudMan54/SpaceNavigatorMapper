@@ -92,6 +92,24 @@ def font_css_size(font):
     return f"{font.pointSizeF():.1f}pt" if font.pointSizeF() > 0 else f"{font.pixelSize()}px"
 
 
+def use_dropdown_font(window, win, sheet=""):
+    """Give a window the font of the menu bar's drop-downs, as the Profile Note window has (v108.192).
+
+    Every window and menu the Mapper adds uses it, so its text is the size of
+    the Auto-Profiles, Options and Display drop-downs. Each control gets the
+    font, and the window's style sheet carries the size too (a style sheet
+    keeps a parent's font from reaching its children); `sheet` is the rest
+    of the window's style sheet. Call it once the window's controls are
+    built. Returns the font.
+    """
+    font = note_font(win)
+    window.setFont(font)
+    for child in window.findChildren(QWidget):
+        child.setFont(font)
+    window.setStyleSheet(f"QWidget{{font-size:{font_css_size(font)};}} " + sheet)
+    return font
+
+
 class NoteTextEdit(QPlainTextEdit):
     """The note's text box: a pasted (or dropped) picture goes to the note's screenshots (v108.190)."""
 

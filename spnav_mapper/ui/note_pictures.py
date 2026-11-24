@@ -291,6 +291,9 @@ class NoteThumb(QFrame):
         """Right-click: what can be done with this picture."""
         strip = self.strip
         menu = QMenu(self)
+        from .profile_note_dialog import note_font
+
+        menu.setFont(note_font(strip.dialog.win))  # v108.192: the drop-downs' font
         for label, action in (
             ("Open", lambda: strip.view(self.index)),
             ("Compare with…", lambda: strip.compare(first=self.index)),
@@ -664,6 +667,9 @@ class CopyToProfilesDialog(QDialog):
         row.addWidget(self.copy_btn)
         row.addWidget(cancel)
         layout.addLayout(row)
+        from .profile_note_dialog import use_dropdown_font
+
+        use_dropdown_font(self, win)  # v108.192: the drop-downs' font
 
     def chosen(self):
         """The paths of the ticked profiles."""

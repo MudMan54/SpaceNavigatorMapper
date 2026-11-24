@@ -1186,3 +1186,18 @@ def test_a_series_ends_by_itself_and_the_set_shows_in_the_note(v190):
     assert note["selected"] == ["Gameplay tab"] * 3  # one page ticked: the whole set
     assert note["captions"] == ["Gameplay"] * 3  # a caption typed on one page: the set's
     assert note["viewer"].startswith("Gameplay — page 2 of 3")
+
+
+# v108.192 -------------------------------------------------------------------
+def test_the_new_windows_use_the_dropdowns_font(v190):
+    """The screenshot prompt, Copy to Profiles, the viewer, Compare and the thumbnail's menu:
+    all their text in the font of the menu bar's drop-downs, as the Profile Note window."""
+    prompt = _v190(v190, "camera: the prompt")["prompt"]
+    size = prompt["dropdown"]
+    sheet = f"font-size:{size:.1f}pt"
+    assert prompt["fonts"] == {"sizes": [size], "sheet": sheet}
+    last = _v190(v190, "note: a picture removed")
+    for key in ("copy fonts", "viewer fonts", "compare fonts"):
+        assert last[key] == {"sizes": [size], "sheet": sheet}, key
+    assert last["thumbnail menu"] == [size, size]
+    assert last["dialog"]["fonts"] == [size]

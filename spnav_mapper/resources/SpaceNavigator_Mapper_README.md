@@ -1,7 +1,7 @@
 # SpaceNavigator Mapper — Full Editor README
 
 **Application:** SpaceNavigator Mapper (Windows / PyQt5)  
-**Version:** v108.191 (11/23/2026)  
+**Version:** v108.192 (11/24/2026)  
 **Purpose:** Map a 3Dconnexion SpaceNavigator's six motion axes and two hardware buttons to keyboard inputs.  
 **Interface covered:** the Full Editor, the application's only interface. Compact Mode was removed in v108.137.  
 **Logic by:** Don Muddiman  
@@ -283,6 +283,7 @@ A note can also hold pictures: screenshots of the game's own settings (its key b
 - **In the note's window** the pictures are a row of thumbnails under the text, each with the time it was taken, its caption (typed in place) and **Select**. **Ctrl+V** pastes a picture: a Win+Shift+S screenshot, a copied picture, or pictures copied from another profile's note, with their captions (in the text box too: a picture goes to the screenshots, text into the note). **Add Image…** takes PNG and JPEG files. **View**, **Compare**, **Copy** (Ctrl+C away from the text), **Copy to Profiles…** and **Remove** act on the selected pictures (else all, or the first). A right-click on a thumbnail has **Open**, **Compare with…**, **Open in Windows**, **Copy**, **Copy to Profiles…**, **Save as File…** and **Remove**. **Save Note** writes the pictures with the note; **Close** keeps the note as it was. A note holds up to 64 pictures. The pages of a scrolled page are a set: ticking **Select** on one page selects the whole set, a caption typed on one page is the set's, and the right-click menu has **Remove this page** and **Remove the set**. The window is modal to the editor only, so the viewer can be used beside it.
 - **The viewer** (a double-click on a thumbnail) shows a picture in the Mapper's own window: the mouse wheel zooms about the pointer, dragging pans, a double-click switches between the whole picture and 100%, ◀ ▶ (or the arrow keys) step through the note's pictures; **F** fits, **1** is 100%, **+** / **−** zoom, **Esc** closes. **Open in Windows** opens it in Windows' own viewer (Photos). **Compare** shows two pictures side by side with their zoom and position linked (**Link zoom**), and **Swap**. Each window remembers its place and size, so it can stay on the second monitor while the game runs.
 - **Copy to Profiles…** lists the other profiles, those for the same game first, and writes the chosen pictures into their notes at once (after a confirm prompt; each profile's previous contents go to the backups folder). Their note text stays as it is; pictures already there are skipped, so copying twice does not double up. **Replace pictures that have the same caption** puts a new screenshot of the Movement tab in place of the old one in each profile, after a game update (a new set of pages in place of the whole old set).
+- **Font.** The prompt, Copy to Profiles, the viewer, Compare and the thumbnails' right-click menu use the font of the menu bar's drop-downs, as the Profile Note window does (v108.192).
 - **Size.** A screenshot of a 1440p settings menu is about 1–2 MB, a 4K one 2–5 MB, a third more in the file. `last_config.json` does not repeat the pictures while a profile file is loaded; the profile file has them. Every save of the profile copies the previous file into `configs\backups`, pictures included.
 
 ### Profile fields
@@ -333,9 +334,9 @@ The editor's title bar has no maximize button; a maximize from the keyboard (Win
 
 <!-- BEGIN FUNCTION REFERENCE: written by tools/build_readme_pdf.py -->
 
-The inventory lists every **top-level function and class method** of the `spnav_mapper` package of v108.191, with its source line and purpose (the first line of its docstring). It is written by `tools/build_readme_pdf.py` from the source, so it stays complete when the code changes. An underscore prefix means an internal helper or event handler; it does not imply a user-visible control. Nested callbacks are not listed. Line numbers refer to v108.191 and change in later releases.
+The inventory lists every **top-level function and class method** of the `spnav_mapper` package of v108.192, with its source line and purpose (the first line of its docstring). It is written by `tools/build_readme_pdf.py` from the source, so it stays complete when the code changes. An underscore prefix means an internal helper or event handler; it does not imply a user-visible control. Nested callbacks are not listed. Line numbers refer to v108.192 and change in later releases.
 
-**1009 functions and methods in 55 modules.**
+**1011 functions and methods in 55 modules.**
 
 ### 8.1. Start-up, paths and preferences
 
@@ -710,7 +711,7 @@ The inventory lists every **top-level function and class method** of the `spnav_
 
 </div>
 
-#### `ui/profile_note_dialog.py` — 21 functions
+#### `ui/profile_note_dialog.py` — 22 functions
 
 <div class="functions">
 
@@ -719,24 +720,25 @@ The inventory lists every **top-level function and class method** of the `spnav_
 | `profile_name()` | 66 | The loaded profile's file name, or "" when none is loaded. |
 | `note_font()` | 75 | The Profile Note window's font (v108.188): the font of the menu bar's drop-downs (Auto-Profiles, Options, Display), which is the app's text 2 points larger. |
 | `font_css_size()` | 90 | A font's size for a style sheet: "12.0pt", or "16px" for a font sized in pixels. |
-| `NoteTextEdit.__init__()` | 98 | The note's text box in the note's window `dialog`. |
-| `NoteTextEdit.canInsertFromMimeData()` | 103 | Pictures can be pasted too. |
-| `NoteTextEdit.insertFromMimeData()` | 112 | Ctrl+V: a picture is added to the screenshots, text goes into the note. |
-| `ProfileNoteDialog.__init__()` | 129 | Build the dialog for the Mapper window `win`, showing the note it has now. |
-| `ProfileNoteDialog.save()` | 207 | Save Note: keep the text, Important and the screenshots, write them to the profile file, and close. |
-| `write_loaded_note()` | 213 | Write the loaded profile's note (text and screenshots) into its file; returns the status line. |
-| `save_note()` | 245 | Give the loaded profile this note, and write it into the profile's file. True when written. |
-| `note_read_here()` | 263 | True when the loaded profile's note has been opened on this PC before (v108.189). |
-| `remember_note_read()` | 271 | Remember on this PC that the loaded profile's note has been opened (v108.189). |
-| `open_profile_note()` | 294 | Open the note's dialog; opening it counts as having read the note (the flash ends), here and at the next starts on this PC. |
-| `take_note_from_profile()` | 305 | A profile is being put into the window: take its note (not yet shown; see note_loaded()). |
-| `note_loaded()` | 311 | After a load: the note counts as read when it has been opened on this PC before (v108.189). |
-| `refresh_note()` | 321 | Show the note's state on the profile name: its flash or colour, its tip, and the tray's tip. |
-| `_flash_tick()` | 340 | Twice a second while an important note is unread: the profile name's other colour. |
-| `_name_pressed()` | 347 | A click on the profile name: the note while it flashes, else the target list (a right-click: neither). |
-| `_name_right_clicked()` | 360 | A right-click on the profile name opens the note. |
-| `install_profile_note()` | 370 | Give the Mapper window its note: no note yet, the flash timer, and the profile name's clicks. |
-| `add_profile_note_option()` | 386 | Add Options > Profile Note… |
+| `use_dropdown_font()` | 95 | Give a window the font of the menu bar's drop-downs, as the Profile Note window has (v108.192). |
+| `NoteTextEdit.__init__()` | 116 | The note's text box in the note's window `dialog`. |
+| `NoteTextEdit.canInsertFromMimeData()` | 121 | Pictures can be pasted too. |
+| `NoteTextEdit.insertFromMimeData()` | 130 | Ctrl+V: a picture is added to the screenshots, text goes into the note. |
+| `ProfileNoteDialog.__init__()` | 147 | Build the dialog for the Mapper window `win`, showing the note it has now. |
+| `ProfileNoteDialog.save()` | 225 | Save Note: keep the text, Important and the screenshots, write them to the profile file, and close. |
+| `write_loaded_note()` | 231 | Write the loaded profile's note (text and screenshots) into its file; returns the status line. |
+| `save_note()` | 263 | Give the loaded profile this note, and write it into the profile's file. True when written. |
+| `note_read_here()` | 281 | True when the loaded profile's note has been opened on this PC before (v108.189). |
+| `remember_note_read()` | 289 | Remember on this PC that the loaded profile's note has been opened (v108.189). |
+| `open_profile_note()` | 312 | Open the note's dialog; opening it counts as having read the note (the flash ends), here and at the next starts on this PC. |
+| `take_note_from_profile()` | 323 | A profile is being put into the window: take its note (not yet shown; see note_loaded()). |
+| `note_loaded()` | 329 | After a load: the note counts as read when it has been opened on this PC before (v108.189). |
+| `refresh_note()` | 339 | Show the note's state on the profile name: its flash or colour, its tip, and the tray's tip. |
+| `_flash_tick()` | 358 | Twice a second while an important note is unread: the profile name's other colour. |
+| `_name_pressed()` | 365 | A click on the profile name: the note while it flashes, else the target list (a right-click: neither). |
+| `_name_right_clicked()` | 378 | A right-click on the profile name opens the note. |
+| `install_profile_note()` | 388 | Give the Mapper window its note: no note yet, the flash timer, and the profile name's clicks. |
+| `add_profile_note_option()` | 404 | Add Options > Profile Note… |
 
 </div>
 
@@ -795,33 +797,33 @@ The inventory lists every **top-level function and class method** of the `spnav_
 | `NoteThumb._caption_edited()` | 275 | A caption typed: kept with the picture, and the other pages of its set (Save Note writes it). |
 | `NoteThumb._remove_entries()` | 279 | Remove: this picture; for a page of a set, this page or the whole set. |
 | `NoteThumb._menu()` | 290 | Right-click: what can be done with this picture. |
-| `NoteThumbStrip.__init__()` | 316 | Build the strip for the note dialog `dialog`, showing (and changing) the list `images`. |
-| `NoteThumbStrip.refresh()` | 408 | Show the pictures again (after one was added or removed). |
-| `NoteThumbStrip._summary()` | 432 | '3 of 24 · 4.2 MB in the profile file'. |
-| `NoteThumbStrip.changed()` | 440 | A caption was typed: Save Note writes it. |
-| `NoteThumbStrip.say()` | 444 | A line under the buttons: what the last action did. |
-| `NoteThumbStrip.selection_changed()` | 448 | Enable the buttons that need pictures or a selection. |
-| `NoteThumbStrip.members()` | 457 | The indexes of the pictures in the set of the `index`th one (just it, outside a set). |
-| `NoteThumbStrip.select_set()` | 464 | Select (or unselect) a picture, and the other pages of its set with it (v108.191). |
-| `NoteThumbStrip.set_caption()` | 474 | The caption of a picture, and of the other pages of its set. |
-| `NoteThumbStrip.selected()` | 483 | The indexes of the selected pictures. |
-| `NoteThumbStrip._first_selected()` | 487 | The first selected picture's index, else 0. |
-| `NoteThumbStrip.chosen()` | 492 | The selected pictures, else all of them. |
-| `NoteThumbStrip.add()` | 498 | Add pictures to the note (Save Note writes them); says what was added. |
-| `NoteThumbStrip.add_files()` | 506 | Add Image…: PNG or JPEG files. |
-| `NoteThumbStrip.paste()` | 519 | Paste the clipboard's picture(s). |
-| `NoteThumbStrip.view()` | 529 | Open the `index`th picture in the viewer. |
-| `NoteThumbStrip.compare()` | 539 | Show two pictures side by side: the two selected, else `first` and the next. |
-| `NoteThumbStrip.remove()` | 554 | Remove pictures from the note, after asking (Save Note writes the note without them). |
-| `NoteThumbStrip.save_file()` | 576 | Save as File…: the picture as a PNG or JPEG file. |
-| `NoteThumbStrip.copy_to_profiles()` | 594 | Copy to Profiles…: the selected pictures (else all) into other profiles' notes. |
-| `CopyToProfilesDialog.__init__()` | 611 | List the profile files in configs/ but the loaded one. |
-| `CopyToProfilesDialog.chosen()` | 668 | The paths of the ticked profiles. |
-| `copy_to_profiles()` | 673 | Choose profiles, confirm, and copy `images` into their notes. Returns the status line ("" if not). |
+| `NoteThumbStrip.__init__()` | 319 | Build the strip for the note dialog `dialog`, showing (and changing) the list `images`. |
+| `NoteThumbStrip.refresh()` | 411 | Show the pictures again (after one was added or removed). |
+| `NoteThumbStrip._summary()` | 435 | '3 of 24 · 4.2 MB in the profile file'. |
+| `NoteThumbStrip.changed()` | 443 | A caption was typed: Save Note writes it. |
+| `NoteThumbStrip.say()` | 447 | A line under the buttons: what the last action did. |
+| `NoteThumbStrip.selection_changed()` | 451 | Enable the buttons that need pictures or a selection. |
+| `NoteThumbStrip.members()` | 460 | The indexes of the pictures in the set of the `index`th one (just it, outside a set). |
+| `NoteThumbStrip.select_set()` | 467 | Select (or unselect) a picture, and the other pages of its set with it (v108.191). |
+| `NoteThumbStrip.set_caption()` | 477 | The caption of a picture, and of the other pages of its set. |
+| `NoteThumbStrip.selected()` | 486 | The indexes of the selected pictures. |
+| `NoteThumbStrip._first_selected()` | 490 | The first selected picture's index, else 0. |
+| `NoteThumbStrip.chosen()` | 495 | The selected pictures, else all of them. |
+| `NoteThumbStrip.add()` | 501 | Add pictures to the note (Save Note writes them); says what was added. |
+| `NoteThumbStrip.add_files()` | 509 | Add Image…: PNG or JPEG files. |
+| `NoteThumbStrip.paste()` | 522 | Paste the clipboard's picture(s). |
+| `NoteThumbStrip.view()` | 532 | Open the `index`th picture in the viewer. |
+| `NoteThumbStrip.compare()` | 542 | Show two pictures side by side: the two selected, else `first` and the next. |
+| `NoteThumbStrip.remove()` | 557 | Remove pictures from the note, after asking (Save Note writes the note without them). |
+| `NoteThumbStrip.save_file()` | 579 | Save as File…: the picture as a PNG or JPEG file. |
+| `NoteThumbStrip.copy_to_profiles()` | 597 | Copy to Profiles…: the selected pictures (else all) into other profiles' notes. |
+| `CopyToProfilesDialog.__init__()` | 614 | List the profile files in configs/ but the loaded one. |
+| `CopyToProfilesDialog.chosen()` | 674 | The paths of the ticked profiles. |
+| `copy_to_profiles()` | 679 | Choose profiles, confirm, and copy `images` into their notes. Returns the status line ("" if not). |
 
 </div>
 
-#### `ui/image_viewer.py` — 42 functions
+#### `ui/image_viewer.py` — 43 functions
 
 <div class="functions">
 
@@ -848,27 +850,28 @@ The inventory lists every **top-level function and class method** of the `spnav_
 | `ImageCanvas.mouseDoubleClickEvent()` | 202 | The whole picture, or 100% about the pointer. |
 | `_restore_geometry()` | 210 | Put the window where it was last (when that is on a connected monitor), else centred on the Mapper's. |
 | `_save_geometry()` | 243 | Remember the window's place and size. |
-| `_window_setup()` | 254 | A parentless window with the Mapper's icon and dark colours. |
-| `_button()` | 275 | A toolbar button with its tip and action. |
-| `ImageViewer.__init__()` | 286 | A window for `images` (the note's pictures), showing the `index`th. |
-| `ImageViewer.show_image()` | 331 | Show the `index`th picture, the whole of it. |
-| `ImageViewer.step()` | 348 | The next (or previous) picture. |
-| `ImageViewer._show_zoom()` | 352 | Show the zoom: Fit and the percentage. |
-| `ImageViewer.open_in_windows()` | 356 | Open the picture shown in Windows' own viewer. |
-| `ImageViewer.keyPressEvent()` | 362 | ← → pictures, F fit, 1 100%, + − zoom, Esc closes. |
-| `ImageViewer.closeEvent()` | 384 | Remember the place and size. |
-| `CompareWindow.__init__()` | 397 | A window comparing the two pictures `images`. |
-| `CompareWindow.show_images()` | 434 | Put the two pictures in their canvases. |
-| `CompareWindow._linked()` | 442 | One canvas was zoomed or panned: the other follows while Link zoom is ticked. |
-| `CompareWindow.fit_both()` | 451 | Both pictures whole. |
-| `CompareWindow.actual_both()` | 456 | Both pictures at 100%. |
-| `CompareWindow.swap()` | 461 | The left picture to the right and the right to the left. |
-| `CompareWindow.keyPressEvent()` | 466 | Esc closes; F fits both; 1 shows both at 100%. |
-| `CompareWindow.closeEvent()` | 476 | Remember the place and size. |
-| `_forget()` | 486 | The window closed: the Mapper no longer keeps it. |
-| `_keep()` | 494 | Keep the window while it is open (it has no parent), and show it in front. |
-| `open_viewer()` | 508 | Open the viewer on the `index`th of `images`. |
-| `open_compare()` | 513 | Open two pictures side by side. |
+| `_window_setup()` | 254 | A parentless window with the Mapper's icon (its colours and font: _window_font()). |
+| `_window_font()` | 277 | The dark colours, in the font of the menu bar's drop-downs (v108.192); once its controls are built. |
+| `_button()` | 284 | A toolbar button with its tip and action. |
+| `ImageViewer.__init__()` | 295 | A window for `images` (the note's pictures), showing the `index`th. |
+| `ImageViewer.show_image()` | 341 | Show the `index`th picture, the whole of it. |
+| `ImageViewer.step()` | 358 | The next (or previous) picture. |
+| `ImageViewer._show_zoom()` | 362 | Show the zoom: Fit and the percentage. |
+| `ImageViewer.open_in_windows()` | 366 | Open the picture shown in Windows' own viewer. |
+| `ImageViewer.keyPressEvent()` | 372 | ← → pictures, F fit, 1 100%, + − zoom, Esc closes. |
+| `ImageViewer.closeEvent()` | 394 | Remember the place and size. |
+| `CompareWindow.__init__()` | 407 | A window comparing the two pictures `images`. |
+| `CompareWindow.show_images()` | 445 | Put the two pictures in their canvases. |
+| `CompareWindow._linked()` | 453 | One canvas was zoomed or panned: the other follows while Link zoom is ticked. |
+| `CompareWindow.fit_both()` | 462 | Both pictures whole. |
+| `CompareWindow.actual_both()` | 467 | Both pictures at 100%. |
+| `CompareWindow.swap()` | 472 | The left picture to the right and the right to the left. |
+| `CompareWindow.keyPressEvent()` | 477 | Esc closes; F fits both; 1 shows both at 100%. |
+| `CompareWindow.closeEvent()` | 487 | Remember the place and size. |
+| `_forget()` | 497 | The window closed: the Mapper no longer keeps it. |
+| `_keep()` | 505 | Keep the window while it is open (it has no parent), and show it in front. |
+| `open_viewer()` | 519 | Open the viewer on the `index`th of `images`. |
+| `open_compare()` | 524 | Open two pictures side by side. |
 
 </div>
 
@@ -905,37 +908,37 @@ The inventory lists every **top-level function and class method** of the `spnav_
 | `screen_named()` | 195 | The connected QScreen with this device name, or None. |
 | `mode_lines()` | 200 | (text, warning) about the game's display mode for the prompt; warning True when it shows in amber. |
 | `CaptureDialog.__init__()` | 244 | Build the prompt for the Mapper window `win` and its loaded profile. |
-| `CaptureDialog._fill_screens()` | 366 | List the monitors and choose one (see choose_screen()), then show its preview. |
-| `CaptureDialog.chosen_screen()` | 390 | The device name of the monitor chosen in the drop-down. |
-| `CaptureDialog._screen_changed()` | 395 | Another monitor chosen in the drop-down: say so and show its preview. |
-| `CaptureDialog._show_preview()` | 400 | A small picture of the chosen monitor as it is now. |
-| `CaptureDialog.browse()` | 420 | Choose the game's settings file. |
-| `CaptureDialog.clear_file()` | 440 | No settings file for this profile. |
-| `CaptureDialog.real_file()` | 445 | The chosen settings file's path on this PC ("" when none). |
-| `CaptureDialog.read_file()` | 450 | Read the settings file's display mode and show what it means. |
-| `CaptureDialog.finish()` | 480 | Capture (now, or in `delay` seconds): close the prompt with the choices made. |
-| `CaptureDialog.choice()` | 490 | What was chosen: {"screen", "delay", "caption", "shrink", "borderless", "files", "settings"}. |
-| `open_capture()` | 510 | The camera button: ask, then take the screenshot (now or after the countdown). True when it goes ahead. |
-| `keep_capture_settings()` | 546 | The prompt's settings file and monitor for this profile: kept, and written into its file when changed. |
-| `start_countdown()` | 571 | Capture in 5 s: count down in the status bar, then capture. |
-| `_show_countdown()` | 584 | The countdown in the status bar: which monitor, and the seconds left. |
-| `_countdown_tick()` | 592 | Once a second while counting down: the next second, or the screenshot. |
-| `looks_black()` | 602 | True when every sampled pixel is black: what exclusive fullscreen gives a screenshot. |
-| `grab_page()` | 622 | (QImage, "") of the chosen monitor now, or (None, why not). |
-| `beep()` | 636 | The system's beep, `times` times (the game is in front: the status bar cannot be seen). |
-| `take_capture()` | 655 | Take the screenshot of the chosen monitor and add it to the note. True when taken. |
-| `series_running()` | 692 | True while a series of pages is being taken. |
-| `start_series()` | 697 | Page 1 is taken: Button 1 now takes the next pages, Button 2 ends. |
-| `series_button_pressed()` | 713 | True when the puck's button `idx` belongs to a series of pages just now. |
-| `next_page()` | 729 | Button 1 during a series: capture the next page (not when it is the same as the last). |
-| `end_series()` | 763 | End the series: its pages go into the note together (and into the profile file). Returns the line. |
-| `_pending()` | 788 | The switches to Borderless waiting for their game to close. |
-| `_store_pending()` | 795 | Keep the waiting switches in ui_preferences.json. |
-| `queue_borderless()` | 806 | Wait for the game to close, then switch its settings file to Borderless (kept across restarts). |
-| `cancel_borderless()` | 813 | Unticked again: the switch no longer waits. |
-| `start_pending_watch()` | 818 | Look every few seconds whether a waiting switch's game has closed. |
-| `check_pending()` | 830 | Apply each waiting switch whose game has not been running for QUIET_CHECKS checks in a row. |
-| `install_capture()` | 863 | At start-up: no prompt settings yet, and a switch to Borderless still waiting is watched again. |
+| `CaptureDialog._fill_screens()` | 370 | List the monitors and choose one (see choose_screen()), then show its preview. |
+| `CaptureDialog.chosen_screen()` | 394 | The device name of the monitor chosen in the drop-down. |
+| `CaptureDialog._screen_changed()` | 399 | Another monitor chosen in the drop-down: say so and show its preview. |
+| `CaptureDialog._show_preview()` | 404 | A small picture of the chosen monitor as it is now. |
+| `CaptureDialog.browse()` | 424 | Choose the game's settings file. |
+| `CaptureDialog.clear_file()` | 444 | No settings file for this profile. |
+| `CaptureDialog.real_file()` | 449 | The chosen settings file's path on this PC ("" when none). |
+| `CaptureDialog.read_file()` | 454 | Read the settings file's display mode and show what it means. |
+| `CaptureDialog.finish()` | 484 | Capture (now, or in `delay` seconds): close the prompt with the choices made. |
+| `CaptureDialog.choice()` | 494 | What was chosen: {"screen", "delay", "caption", "shrink", "borderless", "files", "settings"}. |
+| `open_capture()` | 514 | The camera button: ask, then take the screenshot (now or after the countdown). True when it goes ahead. |
+| `keep_capture_settings()` | 550 | The prompt's settings file and monitor for this profile: kept, and written into its file when changed. |
+| `start_countdown()` | 575 | Capture in 5 s: count down in the status bar, then capture. |
+| `_show_countdown()` | 588 | The countdown in the status bar: which monitor, and the seconds left. |
+| `_countdown_tick()` | 596 | Once a second while counting down: the next second, or the screenshot. |
+| `looks_black()` | 606 | True when every sampled pixel is black: what exclusive fullscreen gives a screenshot. |
+| `grab_page()` | 626 | (QImage, "") of the chosen monitor now, or (None, why not). |
+| `beep()` | 640 | The system's beep, `times` times (the game is in front: the status bar cannot be seen). |
+| `take_capture()` | 659 | Take the screenshot of the chosen monitor and add it to the note. True when taken. |
+| `series_running()` | 696 | True while a series of pages is being taken. |
+| `start_series()` | 701 | Page 1 is taken: Button 1 now takes the next pages, Button 2 ends. |
+| `series_button_pressed()` | 717 | True when the puck's button `idx` belongs to a series of pages just now. |
+| `next_page()` | 733 | Button 1 during a series: capture the next page (not when it is the same as the last). |
+| `end_series()` | 767 | End the series: its pages go into the note together (and into the profile file). Returns the line. |
+| `_pending()` | 792 | The switches to Borderless waiting for their game to close. |
+| `_store_pending()` | 799 | Keep the waiting switches in ui_preferences.json. |
+| `queue_borderless()` | 810 | Wait for the game to close, then switch its settings file to Borderless (kept across restarts). |
+| `cancel_borderless()` | 817 | Unticked again: the switch no longer waits. |
+| `start_pending_watch()` | 822 | Look every few seconds whether a waiting switch's game has closed. |
+| `check_pending()` | 834 | Apply each waiting switch whose game has not been running for QUIET_CHECKS checks in a row. |
+| `install_capture()` | 867 | At start-up: no prompt settings yet, and a switch to Borderless still waiting is watched again. |
 
 </div>
 

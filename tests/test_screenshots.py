@@ -335,3 +335,29 @@ def test_a_new_set_replaces_the_whole_old_set():
     # The very same set again: nothing replaced, nothing doubled.
     again, report = ni.merge_images(merged, new, replace_same_caption=True)
     assert again == merged and report["skipped"] == 2
+
+
+# --- v108.193: the Profile pop-up's names ----------------------------------------------
+def test_the_profile_popup_names_programs():
+    from spnav_mapper.win32 import target_menu_labels
+
+    entries = [
+        ("Call of Duty", "Call of Duty® HQ"),
+        ("Notepad++", "notes.txt - Notepad++"),
+        ("Notepad++", "todo.txt - Notepad++"),
+        ("", "Some Window"),
+        ("", ""),
+        ("Brave", "brave"),
+    ]
+    assert target_menu_labels(entries) == [
+        "Call of Duty",
+        "Notepad++ — notes.txt - Notepad++",
+        "Notepad++ — todo.txt - Notepad++",
+        "Some Window",
+        "App",
+        "Brave",
+    ]
+    assert target_menu_labels([("Game\u200b", " Main \n window "), ("game", "Lobby")]) == [
+        "Game — Main window",
+        "game — Lobby",
+    ]

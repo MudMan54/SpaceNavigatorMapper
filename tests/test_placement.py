@@ -357,22 +357,42 @@ def test_refit_uses_the_monitor_windows_reports(results):
 
 
 def test_profile_buttons_end_where_the_profile_box_ends(results):
-    # v108.165: a 1000 px row with 8 px gaps and a 200 px Auto Load selector.
     lined = results["profile buttons"]
     target, each = lined["widths"]
     assert target == round(2 * (1000 - 3 * 8) / 5) == 390  # Target as wide as before
     assert each == 126 and target + 3 * (8 + each) == 1000 - 200 - 8  # Load ends with the name box
     assert lined["compact"] == [120, (700 - 150 - 4 * 6 - 120) // 3]  # Target keeps its text width
-    # Target, Save/Reload, Save as, Load, then the empty space under Auto Load and its
-    # gap: a stretch, with no size or layout gap of its own, so the header is no wider.
-    assert lined["stretch"] == [390, 126, 126, 126, 200 + 8] and lined["last item"] == "stretch"
-    # v108.190: the camera button is in no layout (a child of the column), so the row's items and
-    # stretches, and so the header's size, are as before; it stands one gap after Load, as tall,
-    # as wide as Load and no wider than the Auto Load selector, and follows Load when it moves.
-    assert lined["camera stretch"] == [390, 126, 126, 126, 200 + 8]
-    assert lined["camera items"] == ["w", "w", "w", "w", "stretch"] and lined["camera parent is the column"]
-    assert lined["camera geometry"] == [658 + 126 + 8, 4, 126, 40]
-    assert lined["narrow selector"] == [658 + 126 + 8, 90]
+    # v108.193: the row starts where Profile: starts (24) and ends where the selector ends (1060):
+    # Target two fifths of the row, the three to where the name box ends (852), the camera
+    # exactly under the selector; vertically centred in the row.
+    row = lined["target row"]
+    target = round(2 * (1036 - 3 * 8) / 5)
+    assert row[0] == [0, 0, target] and lined["target row parents"]
+    each = (828 - target - 3 * 8) // 3
+    assert [r[0] for r in row[1:4]] == [target + 8, target + 16 + each, target + 24 + 2 * each]
+    assert row[3][0] + row[3][2] == 852 - 24  # Load ends with the name box
+    assert row[4] == [860 - 24, 2, 200]  # the camera: under the selector, as wide
+    assert row[1][1] == 2  # 48 px buttons centred in the 52 px row
+    assert lined["camera icon"] == int(48 * 0.72)
+    wider = lined["wider selector"]
+    assert wider[3][0] + wider[3][1] == 812 - 24 and wider[4] == [820 - 24, 240]
+    width, hint, _load_x = lined["compact row"]
+    assert width == hint and lined["compact load right"] == 812 - 24
+    minimum, controls = lined["minimum"]
+    assert minimum == controls  # the camera adds nothing: it stands under the selector
+
+
+def test_button_row_is_justified_with_the_profile_row(results):
+    lined = results["profile buttons"]
+    first, second = lined["button widths"]
+    row = lined["button row"]
+    # From Profile:'s left edge (24, the row being at 12) to the selector's right edge (1060).
+    assert row[0] == [24 - 12, first] and row[2][1] == second  # the buttons keep their own width
+    assert row[3][0] + row[3][1] == 1060 - 12
+    assert abs(row[1][1] - row[3][1]) <= 1  # the comments share the rest
+    assert row[1][0] == row[0][0] + first + 12 and row[2][0] == row[1][0] + row[1][1] + 12
+    # Not laid out yet: the row's own ends.
+    assert lined["not laid out"] == [0, 1200]
 
 
 def test_taskbar_restore_and_exit_launches(results):

@@ -1024,9 +1024,11 @@ def _v190(v190, label):
 
 def test_the_camera_button_follows_load(v190):
     button = _v190(v190, "camera: beside Load")["button"]
-    # Not one of the row's items (the header keeps its size): placed one gap after Load, as tall.
-    assert button["row"] == ["Target: MANUAL ON", "Save/Reload", "Save as", "Load"]
-    assert button["beside load"] == [0, 70, 40] and button["width"][0] == button["width"][1]
+    # v108.193: in Target's row after Load, under the Auto Load selector and as wide as it
+    # (860 to 1060, the row starting at 24), so the row ends where the Profile row ends.
+    assert button["row"] == ["Target: MANUAL ON", "Save/Reload", "Save as", "Load", ""]
+    assert button["load right"] == 852 - 24 and button["camera"][:2] == [860 - 24, 200]
+    assert button["camera"][2] == button["camera"][3]  # as tall as Load
     assert button["camera is extra"] and button["name"] == "CameraButton"
     assert button["tip"].startswith("Screenshot for the profile's note")
     # As tall as Load (the snapshot's button sizes).
@@ -1201,3 +1203,32 @@ def test_the_new_windows_use_the_dropdowns_font(v190):
         assert last[key] == {"sizes": [size], "sheet": sheet}, key
     assert last["thumbnail menu"] == [size, size]
     assert last["dialog"]["fonts"] == [size]
+
+
+# v108.193 -------------------------------------------------------------------
+def test_the_profile_popup_lists_programs_by_name(v190):
+    popup = _v190(v190, "profile pop-up: program names")["popup"]
+    # Program names (the file name where the program has no name in its version information);
+    # game.exe has two windows, so each one's title follows its name; nothing is cut off.
+    assert popup["labels"][:4] == [
+        "Delete Linked Program",
+        "[None]",
+        "game.exe — My Game",
+        "game.exe — My Game — Settings",
+    ]
+    assert "notepad++.exe" in popup["labels"] and not any(label.endswith("...") for label in popup["labels"])
+    assert popup["tips"][1] == "My Game — game.exe — C:/Games/MyGame/game.exe"  # the rest, on hover
+    assert popup["font"][0] == popup["font"][1]  # the drop-downs' font
+
+
+def test_the_header_buttons_have_the_dropdowns_font(v190):
+    probe = _v190(v190, "header: the drop-downs' font")
+    fonts = probe["header fonts"]
+    # Target, Save/Reload, Save as, Load, the camera, Button 1, Button 2 and Auto Load: one size,
+    # the drop-downs' (2 points above the app's text, which they had before).
+    assert fonts["sizes"] == [fonts["dropdown"]] and fonts["list"] == fonts["dropdown"]
+    assert fonts["dropdown"] == fonts["app"] + 2
+    assert probe["save reload fonts"] == {
+        "sizes": [fonts["dropdown"]],
+        "sheet": f"font-size:{fonts['dropdown']:.1f}pt",
+    }

@@ -86,6 +86,11 @@ class SaveReloadDialog(QDialog):
         self.name_edit.textChanged.connect(self._update)
         self._update()
         self.setMinimumWidth(S(560))
+        # v108.193: the font of the menu bar's drop-downs, as every window the Mapper shows.
+        if parent is not None:
+            from .profile_note_dialog import use_dropdown_font
+
+            use_dropdown_font(self, parent)
 
     def chosen_path(self):
         """The file to save and reload, or None while the name cannot be used."""

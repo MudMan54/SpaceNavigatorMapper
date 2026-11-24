@@ -450,6 +450,31 @@ def format_target_item(hwnd, title):
     return (label[: max_chars - 3] + "...") if len(label) > max_chars else label
 
 
+def target_menu_labels(entries):
+    """The Profile pop-up's names (v108.193): [label] for [(program name, window title)].
+
+    Each window is listed by its program's name ("Call of Duty",
+    "Notepad++"); when the list has more than one window of a program, its
+    window title follows, so they can be told apart. A window whose program
+    has no name: its title.
+    """
+    names = [" ".join(clean_text(program).split()) for program, _title in entries]
+    counts = {}
+    for name in names:
+        if name:
+            counts[name.casefold()] = counts.get(name.casefold(), 0) + 1
+    labels = []
+    for name, (_program, title) in zip(names, entries):
+        title = " ".join(clean_text(title).split())
+        if not name:
+            labels.append(title or "App")
+        elif counts[name.casefold()] > 1 and title and title.casefold() != name.casefold():
+            labels.append(f"{name} — {title}")
+        else:
+            labels.append(name)
+    return labels
+
+
 # --------------------------------------------------------------------------
 # Friendly program names from the EXE version resource
 # --------------------------------------------------------------------------

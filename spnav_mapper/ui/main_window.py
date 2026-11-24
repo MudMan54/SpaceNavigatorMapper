@@ -49,7 +49,7 @@ from .axis_panel import AxisPanel
 from .capture_dialog import install_capture, make_camera_button, series_button_pressed
 from .editor_fit import fit_controls_to_text
 from .keyboard_popup import KeyboardPopup
-from .profile_buttons import ProfileButtonRow
+from .profile_buttons import ButtonRow, TargetRow
 from .profile_marquee import ProfileDisplay, ScrollingLineEdit
 from .profile_note_dialog import install_profile_note
 from .profiles import ProfilesMixin
@@ -67,7 +67,6 @@ from .title_effect import install_title_effect
 from .widgets import (
     AutoModeCombo,
     AxisAlignedHeader,
-    MatchWidth,
     ScaledHeaderButton,
 )
 from .window_chrome import WindowChromeMixin
@@ -120,6 +119,29 @@ BUTTON_TIPS = {
 }
 
 
+def apply_header_fonts(win):
+    """The header's buttons and the Auto Load selector in the drop-downs' font (v108.193).
+
+    Target, Save/Reload, Save as, Load, Button 1, Button 2 and the Auto Load
+    selector (its list too) get the font of the menu bar's drop-downs
+    (Auto-Profiles, Options, Display), as every window and menu the Mapper
+    shows; they had the app's text size, 2 points smaller.
+    """
+    from .profile_note_dialog import note_font
+
+    font = note_font(win)
+    row = win._profile_buttons
+    # The camera too, though it shows no text: its height follows the font, so it stays as tall as Load.
+    for widget in (win.target_btn, *row.buttons, row.camera, win.key1_btn, win.key2_btn, win.auto_chk):
+        if widget is not None:
+            widget.setFont(font)
+    try:
+        win.auto_chk.view().setFont(font)
+    except (AttributeError, RuntimeError):
+        pass
+    return font
+
+
 def match_comment_font(label, comment):
     """Give `label` the point size of the comment field `comment` (family unchanged)."""
     font = QFont(label.font())
@@ -142,6 +164,7 @@ class MainWindow(ProfilesMixin, TargetsMixin, AutoProfilesMixin, WindowChromeMix
         self._init_close_to_tray()
         install_title_effect(self)
         self._init_display_menu()
+        apply_header_fonts(self)  # v108.193: once the menus have their font
         # Once QSS and fonts are polished, make every control fit its text.
         QTimer.singleShot(0, lambda: fit_controls_to_text(self))
 
@@ -261,8 +284,6 @@ class MainWindow(ProfilesMixin, TargetsMixin, AutoProfilesMixin, WindowChromeMix
         install_capture(self)  # v108.190: the screenshot prompt; a switch to Borderless still waiting
         left_v.addLayout(row_combo)
 
-        row_actions = QHBoxLayout()
-        row_actions.setSpacing(S(8))
         self.target_btn = ScaledHeaderButton("Target: OFF")
         self.target_btn.setObjectName("TargetButton")
         self.target_btn.setCheckable(True)
@@ -301,16 +322,19 @@ class MainWindow(ProfilesMixin, TargetsMixin, AutoProfilesMixin, WindowChromeMix
                 button.setSizePolicy(QtWidgets.QSizePolicy.Maximum, QtWidgets.QSizePolicy.Fixed)
         # v108.165: Save/Reload, Save as and Load share, equally, the room from
         # Target to where the profile name box ends; Target keeps its width.
-        left_v.addLayout(row_actions)
-        self._profile_buttons = ProfileButtonRow(
-            left_col,
-            row_actions,
+        # v108.193: the row starts where Profile: starts and ends where the Auto
+        # Load selector ends, the camera under the selector, in every Display size.
+        self._profile_buttons = TargetRow(
+            lbl_profile,
+            self.profile_display,
+            self.auto_chk,
             self.target_btn,
             (save_btn, saveb, loadb),
-            self.auto_chk,
+            camera,
+            S(8),
             compact=_ui_scaling.UI_SIZE_FACTOR < 1.0,
-            extra=camera,
         )
+        left_v.addWidget(self._profile_buttons)
         # -----------------------------------------------
 
         right_col = QWidget()
@@ -366,8 +390,6 @@ class MainWindow(ProfilesMixin, TargetsMixin, AutoProfilesMixin, WindowChromeMix
         header_row.addStretch(0)
         root.addLayout(header_row)
 
-        btnrow = QHBoxLayout()
-        btnrow.setSpacing(S(12))
         self.led_chk = QtWidgets.QAction("Device LED", self)
         self.led_chk.setCheckable(True)
         self.led_chk.toggled.connect(self._toggle_led)
@@ -375,42 +397,43 @@ class MainWindow(ProfilesMixin, TargetsMixin, AutoProfilesMixin, WindowChromeMix
         self.key1_btn.pressed.connect(lambda: self._handle_quick_button_press(self.key1_btn, 1))
         self.key1_btn.released.connect(lambda: self._handle_quick_button_release(self.key1_btn, 1))
         set_readable_height(self.key1_btn, S(54))
-        btnrow.addWidget(self.key1_btn)
         self.comment1 = ScrollingLineEdit()  # long comments scroll, like the profile name
         self.comment1.textEdited.connect(lambda *_: self.note_profile_edit())  # v108.171
         self.comment1.setMaxLength(28)
         set_readable_height(self.comment1, S(54))
-        if _ui_scaling.UI_SIZE_FACTOR < 1.0:
-            fit_scaled_comment_field(self.comment1, S(54), max_chars=28, min_chars=8)
-            self.comment1.setSizePolicy(QtWidgets.QSizePolicy.Preferred, QtWidgets.QSizePolicy.Fixed)
-            btnrow.addWidget(self.comment1)
-        else:
-            self.comment1.setMinimumWidth(S(186))
-            btnrow.addWidget(self.comment1, 1)
         self.key1_btn.setToolTip(BUTTON_TIPS[1])
         self.key2_btn = ScaledHeaderButton("Button 2:")
         self.key2_btn.setToolTip(BUTTON_TIPS[2])
         self.key2_btn.pressed.connect(lambda: self._handle_quick_button_press(self.key2_btn, 2))
         self.key2_btn.released.connect(lambda: self._handle_quick_button_release(self.key2_btn, 2))
         set_readable_height(self.key2_btn, S(54))
-        btnrow.addWidget(self.key2_btn)
         self.comment2 = ScrollingLineEdit()  # long comments scroll, like the profile name
         self.comment2.textEdited.connect(lambda *_: self.note_profile_edit())
         self.comment2.setMaxLength(28)
         set_readable_height(self.comment2, S(54))
-        if _ui_scaling.UI_SIZE_FACTOR < 1.0:
-            fit_scaled_comment_field(self.comment2, S(54), max_chars=28, min_chars=8)
-            self.comment2.setSizePolicy(QtWidgets.QSizePolicy.Preferred, QtWidgets.QSizePolicy.Fixed)
-            btnrow.addWidget(self.comment2)
-        else:
-            self.comment2.setMinimumWidth(S(186))
-            btnrow.addWidget(self.comment2, 1)
+        for comment in (self.comment1, self.comment2):
+            if _ui_scaling.UI_SIZE_FACTOR < 1.0:
+                fit_scaled_comment_field(comment, S(54), max_chars=28, min_chars=8)
+            # v108.193: the comments take the room the buttons leave (no width limit),
+            # down to eight letters.
+            comment.setMinimumWidth(8 * max(1, comment.fontMetrics().horizontalAdvance("M")))
+            comment.setMaximumWidth(16777215)
         if _ui_scaling.UI_SIZE_FACTOR < 1.0:
             for button in (self.key1_btn, self.key2_btn):
                 button.setMinimumWidth(0)
-                button.setSizePolicy(QtWidgets.QSizePolicy.Maximum, QtWidgets.QSizePolicy.Fixed)
-        btnrow.addStretch(1)
-        root.addLayout(btnrow)
+        # v108.193: from where Profile: starts to where the Auto Load selector ends,
+        # in every Display size; Button 1 and 2 keep their size, the comments share the rest.
+        self._button_row = ButtonRow(
+            lbl_profile,
+            self.auto_chk,
+            self.key1_btn,
+            self.comment1,
+            self.key2_btn,
+            self.comment2,
+            S(12),
+            watch=(left_col, top_area),
+        )
+        root.addWidget(self._button_row)
         root.addSpacing(S(24))
 
         axes_container = QWidget()
@@ -436,10 +459,8 @@ class MainWindow(ProfilesMixin, TargetsMixin, AutoProfilesMixin, WindowChromeMix
             for comment in panel.slot_comments:
                 self._enlarge_axis_comment_text(comment)
         match_comment_font(self.lbl3, self.axes[AXES[0]].slot_comments[0])
-        # v108.173: Button 1 and 2's comments as wide as an axis bind's comment.
-        self._button_comment_width = MatchWidth(
-            self.axes[AXES[0]].slot_comments[0], (self.comment1, self.comment2), self
-        )
+        # v108.193: Button 1 and 2's comments share the room of their row (they followed
+        # an axis bind's comment's width from v108.173).
         # The credit alone grows into the Refresh button's space.
         _give_refresh_space_to_credit(top_area, row_combo, _refresh_probe, (lbl2,))
 

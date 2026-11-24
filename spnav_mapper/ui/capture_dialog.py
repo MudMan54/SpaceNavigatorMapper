@@ -105,6 +105,16 @@ def camera_icon(size, colour="#e5e7eb"):
     return QIcon(pixmap)
 
 
+def fit_camera_icon(button, part=0.72):
+    """Size the camera icon to its button (v108.193): `part` of the button's height, drawn at that size."""
+    side = max(12, int(button.height() * part))
+    if getattr(button, "_spnav_icon_side", 0) != side:
+        button.setIcon(camera_icon(side))
+        button.setIconSize(QSize(side, side))
+        button._spnav_icon_side = side
+    return side
+
+
 def make_camera_button(win):
     """The camera button: the same height and style as Load, a camera instead of a word."""
     from .scaling import set_readable_height

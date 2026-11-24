@@ -47,11 +47,12 @@ def test_controls_grow_with_every_step(sizes):
 
 
 def test_85_percent_is_unchanged(sizes):
+    # v108.193: Button 1 has the drop-downs' font (2 points larger), so it is taller to fit it (22 before).
     assert sizes[0.85]["heights"] == {
         "Bind button": 22,
         "comment": 22,
         "Bind Dir box": 26,
         "Mode box": 26,
         "- / + button": 22,
-        "Button 1": 22,
+        "Button 1": 26,
     }

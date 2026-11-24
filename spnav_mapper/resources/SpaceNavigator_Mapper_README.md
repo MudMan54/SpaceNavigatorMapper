@@ -1,7 +1,7 @@
 # SpaceNavigator Mapper — Full Editor README
 
 **Application:** SpaceNavigator Mapper (Windows / PyQt5)  
-**Version:** v108.192 (11/24/2026)  
+**Version:** v108.193 (11/24/2026)  
 **Purpose:** Map a 3Dconnexion SpaceNavigator's six motion axes and two hardware buttons to keyboard inputs.  
 **Interface covered:** the Full Editor, the application's only interface. Compact Mode was removed in v108.137.  
 **Logic by:** Don Muddiman  
@@ -30,13 +30,14 @@ SpaceNavigator Mapper reads a SpaceNavigator HID device and turns its motion and
 | **Delete Linked Program** (top of the target list) | Removes the program linked to the loaded profile, then saves and reloads the profile, after a confirm prompt (section 5). |
 | **Auto Load / Manual On / Off** | How output is switched on: by the target program being in front (Auto Load), always (Manual On), or never (Off). See section 4. |
 | **Target: OFF / ON** | Turns output on or off. In Auto Load it follows the target program automatically; it flashes while the Mapper itself, not its target, is in front. **Target: ON (History)** while the Axis History window is open (section 4). |
-| **Save/Reload**, **Save as**, **Load** | The same width, from Target to where the **Profile** box ends; Target keeps its width. |
-| **Camera button** (after Load, under Auto Load) | A screenshot of the game for the profile's note, after a confirm prompt that shows which monitor (see *The note's screenshots* in section 5). As tall as Load and as wide, no wider than the Auto Load selector. |
+| **Target's row** (Target, Save/Reload, Save as, Load, camera) | Starts where the **Profile:** button starts and ends where the Auto Load selector ends, in every Display size (v108.193). Target keeps its width (two fifths of the row; its text's width below 100%); Save/Reload, Save as and Load share the room equally up to where the **Profile** box ends. |
+| **Camera button** (after Load, under Auto Load) | A screenshot of the game for the profile's note, after a confirm prompt that shows which monitor (see *The note's screenshots* in section 5). As tall as Load and exactly under the Auto Load selector, as wide as it; its icon is about three quarters of the button's height. |
 | **Save/Reload** | Asks first, showing the file name, then saves the profile and loads it again. Keep the name to save over the profile; type a new one to save a new profile and load it (section 5). |
 | **Save as** | Opens a file dialog to save the profile under a new `.json` name. |
 | **Load** | Opens a file dialog to load a profile. |
 | **Button 1: / Button 2:** | Click to pick the key combination for the device's left or right button; the label shows it. The button lights while the hardware button is pressed. |
-| **Button comments** | A short note (up to 28 characters) beside each hardware button, as wide as an axis bind's comment; a longer note scrolls. |
+| **Button comments** | A short note (up to 28 characters) beside each hardware button; a longer note scrolls. **Button 1's row** starts where the **Profile:** button starts and ends where the Auto Load selector ends, in every Display size (v108.193): Button 1 and Button 2 keep their size, and the two comment boxes share the rest equally (before, each was as wide as an axis bind's comment). |
+| **Text size** | Target, Save/Reload, Save as, Load, Button 1, Button 2, the Auto Load selector (and its list), the target list, the Save/Reload prompt and every other window and menu the Mapper adds have the font of the menu bar's drop-downs (v108.193). |
 | **Axis panel border** | Shows the axis and its live value, such as `X: 0.42` or `Rz: −0.38`. The border blinks while the axis moves and no keys are being sent: with the Target off, and with it on while the Mapper itself is in front (it never types into itself), so in Manual On too. The axis moved the most blinks **green**, the other moving axes **blue**, which shows at a glance which axis a push really is (the puck rarely moves one axis alone). A Bind button whose band is reached blinks grey in step with the border, by the same rule. Right-click the border (or an empty spot in the panel) for **Axis History…**, which shows that axis among the others (see *Axis history*). |
 | **Bind #1 … #6** | Click to select a bind for Quick Bind; the label shows its keys. Its tip starts with the axis and the bind's direction (*Z axis, Bind #2: POS (+)*). Double-click to pick its key combination, or to edit its macro in Macro mode. Right-click for the bind's menu: **Bind Enabled** (switch the bind off and on), **NoBack** (for the way back: **NoBack −** on a POS bind, **NoBack +** on a NEG bind, both on a FULL bind; none on a Tick bind), **Rebound** (see *How Rebound works*), **Copy**, **Paste** and **Undo Paste** (see *The bind's menu*), **Edit macro…** and **Reset *axis* axis** (clears all six binds of the axis, each back to Full, Min 0%, Max 100% and DZone 5%). The menu opens beside the button, its left edge at the button's right edge, so the mouse pointer does not cover its check boxes; its text is the size of the menu bar's drop-downs. |
 | **Green line** (top of a Bind button) | The bind's Bind Dir: from the middle to the left for NEG, to the right for POS, both ways for Full; no line for [None]. |
@@ -217,7 +218,7 @@ A click on a setting (an item with a check mark: Enable Auto-Profiles, Close to 
 
 ## 4. Target selection, activation, and safety
 
-The Mapper lists eligible top-level windows with their titles, class names, executable paths and process ids; known system and console windows are left out by pattern (`OMIT_EXE_PATTERNS`, `OMIT_TITLE_PATTERNS`, `OMIT_CLASS_PATTERNS` and `OMIT_PATH_PREFIXES` in `win32.py`). The list refreshes when the target list opens, when the Mapper becomes active and in the background. Click the **Profile** name to see it: **Delete Linked Program** is at the top, then **[None]** and the windows; the profile's saved target is checked.
+The Mapper lists eligible top-level windows with their titles, class names, executable paths and process ids; known system and console windows are left out by pattern (`OMIT_EXE_PATTERNS`, `OMIT_TITLE_PATTERNS`, `OMIT_CLASS_PATTERNS` and `OMIT_PATH_PREFIXES` in `win32.py`). The list refreshes when the target list opens, when the Mapper becomes active and in the background. Click the **Profile** name to see it: **Delete Linked Program** is at the top, then **[None]** and the windows; the profile's saved target is checked. Each window is listed by its program's name (from the program's version information, else its file name, such as *cod.exe*); when two or more windows of one program are open, each one's window title follows the name, so they can be told apart (v108.193). Names are shown in full: the list is as wide as its longest name, up to the Mapper's own width. A window's title, program file and path are in its hover tip.
 
 Keys are sent only when output is on **and**:
 
@@ -334,9 +335,9 @@ The editor's title bar has no maximize button; a maximize from the keyboard (Win
 
 <!-- BEGIN FUNCTION REFERENCE: written by tools/build_readme_pdf.py -->
 
-The inventory lists every **top-level function and class method** of the `spnav_mapper` package of v108.192, with its source line and purpose (the first line of its docstring). It is written by `tools/build_readme_pdf.py` from the source, so it stays complete when the code changes. An underscore prefix means an internal helper or event handler; it does not imply a user-visible control. Nested callbacks are not listed. Line numbers refer to v108.192 and change in later releases.
+The inventory lists every **top-level function and class method** of the `spnav_mapper` package of v108.193, with its source line and purpose (the first line of its docstring). It is written by `tools/build_readme_pdf.py` from the source, so it stays complete when the code changes. An underscore prefix means an internal helper or event handler; it does not imply a user-visible control. Nested callbacks are not listed. Line numbers refer to v108.193 and change in later releases.
 
-**1011 functions and methods in 55 modules.**
+**1035 functions and methods in 55 modules.**
 
 ### 8.1. Start-up, paths and preferences
 
@@ -463,7 +464,7 @@ The inventory lists every **top-level function and class method** of the `spnav_
 
 ### 8.2. Windows, keyboard and device
 
-#### `win32.py` — 38 functions
+#### `win32.py` — 39 functions
 
 <div class="functions">
 
@@ -494,19 +495,20 @@ The inventory lists every **top-level function and class method** of the `spnav_
 | `is_own_window()` | 426 | True when `hwnd` belongs to this process: the Mapper's own window, a dialog or a menu. |
 | `same_process()` | 434 | True when two windows belong to the same process. |
 | `format_target_item()` | 442 | '<title> — <exe> — <fullpath>', at most 65 characters. |
-| `clean_text()` | 456 | Text with invisible format characters removed, trimmed. |
-| `version_info_strings()` | 463 | Version-resource strings (product, description) of an executable. |
-| `best_program_name()` | 530 | A readable program name from version info or the file name. |
-| `monitor_friendly_names()` | 643 | {device name: monitor name}, e.g. {"\\\\.\\DISPLAY2": "ASUS VG32VQR"}, from Windows' display paths. |
-| `_all_windows()` | 687 | [hwnd] for every top-level window, shown or not. |
-| `_same_program()` | 705 | True when process image `path` is the program `exe` (its full path, else its file name). |
-| `_process_ids()` | 716 | The ids of all running processes, or None when Windows does not list them. |
-| `_process_names()` | 754 | The file names of all running processes, or None when Windows does not list them. |
-| `program_running()` | 787 | True while a process of the program `exe` runs (it may have no window left while it exits). |
-| `program_windows()` | 808 | [hwnd] of the shown windows of the program `exe`, the largest first. |
-| `window_exists()` | 832 | True while `hwnd` is still a window. |
-| `exclusive_fullscreen_now()` | 848 | True when Windows reports a program running in exclusive (Direct3D) fullscreen. |
-| `documents_folder()` | 871 | The user's Documents folder as Windows has it (moved to OneDrive, or elsewhere), or "". |
+| `target_menu_labels()` | 453 | The Profile pop-up's names (v108.193): [label] for [(program name, window title)]. |
+| `clean_text()` | 481 | Text with invisible format characters removed, trimmed. |
+| `version_info_strings()` | 488 | Version-resource strings (product, description) of an executable. |
+| `best_program_name()` | 555 | A readable program name from version info or the file name. |
+| `monitor_friendly_names()` | 668 | {device name: monitor name}, e.g. {"\\\\.\\DISPLAY2": "ASUS VG32VQR"}, from Windows' display paths. |
+| `_all_windows()` | 712 | [hwnd] for every top-level window, shown or not. |
+| `_same_program()` | 730 | True when process image `path` is the program `exe` (its full path, else its file name). |
+| `_process_ids()` | 741 | The ids of all running processes, or None when Windows does not list them. |
+| `_process_names()` | 779 | The file names of all running processes, or None when Windows does not list them. |
+| `program_running()` | 812 | True while a process of the program `exe` runs (it may have no window left while it exits). |
+| `program_windows()` | 833 | [hwnd] of the shown windows of the program `exe`, the largest first. |
+| `window_exists()` | 857 | True while `hwnd` is still a window. |
+| `exclusive_fullscreen_now()` | 873 | True when Windows reports a program running in exclusive (Direct3D) fullscreen. |
+| `documents_folder()` | 896 | The user's Documents folder as Windows has it (moved to OneDrive, or elsewhere), or "". |
 
 </div>
 
@@ -603,51 +605,52 @@ The inventory lists every **top-level function and class method** of the `spnav_
 
 ### 8.4. Main window, profiles and targets
 
-#### `ui/main_window.py` — 39 functions
+#### `ui/main_window.py` — 40 functions
 
 <div class="functions">
 
 | Function / method                 | Line | Purpose                                                    |
 |-----------------------------------|-----:|------------------------------------------------------------|
-| `_give_refresh_space_to_credit()` | 76 | Remove the Refresh button and enlarge `labels` into its space. |
-| `match_comment_font()` | 123 | Give `label` the point size of the comment field `comment` (family unchanged). |
-| `MainWindow.__init__()` | 136 | Build the window, load the last profile and start the timers. |
-| `MainWindow._build_full_editor()` | 151 | Lay out the header, button row, six axis panels and status bar. |
-| `MainWindow._dark_stylesheet()` | 492 | The application's dark style sheet. |
-| `MainWindow._title_clicked()` | 564 | A left click on the title sends the window to the taskbar. |
-| `MainWindow._title_right_clicked()` | 576 | Right-click on the title: a drop-down to open the README as a PDF or in a window. |
-| `MainWindow._enlarge_axis_comment_text()` | 590 | Use the existing field height and reclaim padding for larger type. |
-| `MainWindow._apply_custom_titlebar_color()` | 614 | Apply a custom Windows 10/11 title bar color using DWM APIs. |
-| `MainWindow._allow_output_now()` | 645 | True when keys may be sent now, with window `fg` in front (mode, target, foreground). |
-| `MainWindow._axis_moved_most()` | 662 | The axis farthest from its centre just now, beyond its dead zone (None when all are at rest). |
-| `MainWindow.refresh_gui()` | 677 | Each GUI tick: feed axis values and button changes to the binds. |
-| `MainWindow._on_hw_button_event()` | 699 | Press or release Button 1/2's combo when the device button changes. |
-| `MainWindow.release_all_keys()` | 730 | Release every held key, Button 1/2 and binds alike, and stop macros. |
-| `MainWindow.clear_all()` | 740 | Release every held key and say so in the status bar. |
-| `MainWindow._after_show_device_scan()` | 745 | Connect hardware after first paint; never block the initial window show. |
-| `MainWindow._after_show_window_scan()` | 765 | Build the target list once visible, preserving initial combo semantics. |
-| `MainWindow._fg_matches_target()` | 787 | True when the program in front (`fg`, looked up when not given) is the target program. |
-| `MainWindow._set_activation()` | 795 | Turn output on or off and update the Target button. |
-| `MainWindow._apply_activation()` | 807 | Apply Target ON/OFF, asking for a target when none is set. |
-| `MainWindow._get_auto_select_mode()` | 834 | The current mode: Auto Load, Manual On or Off. |
-| `MainWindow._set_auto_select_mode()` | 838 | Select Auto Load, Manual On or Off (without signalling unless `emit`). |
-| `MainWindow._apply_auto_mode_selection()` | 846 | Apply the selected mode to activation and Auto-Profiles. |
-| `MainWindow._on_target_button_toggled()` | 872 | Target button clicked: turn output on or off. |
-| `MainWindow._auto_recompute_activation()` | 879 | In Auto Load, activate output only while the target is in front (`fg`: the window in front). |
-| `MainWindow._history_window_in_front()` | 892 | True when Axis History holds the Target on and its window (`fg`) is in front. |
-| `MainWindow.set_history_target()` | 902 | Target on for the current profile while the Axis History window is open; as before after. |
-| `MainWindow._handle_quick_button_press()` | 947 | Button 1/2 pressed on screen: open its key picker. |
-| `MainWindow._handle_quick_button_release()` | 953 | Button 1/2 released on screen: restore its look. |
-| `MainWindow._repolish()` | 959 | Re-apply the style sheet after a dynamic property changed. |
-| `MainWindow._open_quick_picker()` | 965 | Open the key picker for Button 1 or Button 2. |
-| `MainWindow._toggle_led()` | 983 | Options > Device LED: switch the device LED. |
-| `MainWindow._flash_button_main()` | 990 | Flash a header button amber for a moment (Save/Reload). |
-| `MainWindow._flash_hw_button_label()` | 998 | Pulse Button 1 / Button 2 deep red when the device's button is pressed. |
-| `MainWindow._on_target_flash_tick()` | 1005 | Flash the Target button while the Mapper, not its target, is in front. |
-| `MainWindow.focusInEvent()` | 1019 | Window focused: start the Target button flash check and refresh the targets. |
-| `MainWindow.focusOutEvent()` | 1027 | Window unfocused: stop flashing the Target button. |
-| `MainWindow._on_game_timer_tick()` | 1037 | Count a second of game time while output is on (not Axis History's temporary Target). |
-| `MainWindow._on_game_time_label_double_click()` | 1044 | Reset the game time when the label is double-clicked. |
+| `_give_refresh_space_to_credit()` | 75 | Remove the Refresh button and enlarge `labels` into its space. |
+| `apply_header_fonts()` | 122 | The header's buttons and the Auto Load selector in the drop-downs' font (v108.193). |
+| `match_comment_font()` | 145 | Give `label` the point size of the comment field `comment` (family unchanged). |
+| `MainWindow.__init__()` | 158 | Build the window, load the last profile and start the timers. |
+| `MainWindow._build_full_editor()` | 174 | Lay out the header, button row, six axis panels and status bar. |
+| `MainWindow._dark_stylesheet()` | 513 | The application's dark style sheet. |
+| `MainWindow._title_clicked()` | 585 | A left click on the title sends the window to the taskbar. |
+| `MainWindow._title_right_clicked()` | 597 | Right-click on the title: a drop-down to open the README as a PDF or in a window. |
+| `MainWindow._enlarge_axis_comment_text()` | 611 | Use the existing field height and reclaim padding for larger type. |
+| `MainWindow._apply_custom_titlebar_color()` | 635 | Apply a custom Windows 10/11 title bar color using DWM APIs. |
+| `MainWindow._allow_output_now()` | 666 | True when keys may be sent now, with window `fg` in front (mode, target, foreground). |
+| `MainWindow._axis_moved_most()` | 683 | The axis farthest from its centre just now, beyond its dead zone (None when all are at rest). |
+| `MainWindow.refresh_gui()` | 698 | Each GUI tick: feed axis values and button changes to the binds. |
+| `MainWindow._on_hw_button_event()` | 720 | Press or release Button 1/2's combo when the device button changes. |
+| `MainWindow.release_all_keys()` | 751 | Release every held key, Button 1/2 and binds alike, and stop macros. |
+| `MainWindow.clear_all()` | 761 | Release every held key and say so in the status bar. |
+| `MainWindow._after_show_device_scan()` | 766 | Connect hardware after first paint; never block the initial window show. |
+| `MainWindow._after_show_window_scan()` | 786 | Build the target list once visible, preserving initial combo semantics. |
+| `MainWindow._fg_matches_target()` | 808 | True when the program in front (`fg`, looked up when not given) is the target program. |
+| `MainWindow._set_activation()` | 816 | Turn output on or off and update the Target button. |
+| `MainWindow._apply_activation()` | 828 | Apply Target ON/OFF, asking for a target when none is set. |
+| `MainWindow._get_auto_select_mode()` | 855 | The current mode: Auto Load, Manual On or Off. |
+| `MainWindow._set_auto_select_mode()` | 859 | Select Auto Load, Manual On or Off (without signalling unless `emit`). |
+| `MainWindow._apply_auto_mode_selection()` | 867 | Apply the selected mode to activation and Auto-Profiles. |
+| `MainWindow._on_target_button_toggled()` | 893 | Target button clicked: turn output on or off. |
+| `MainWindow._auto_recompute_activation()` | 900 | In Auto Load, activate output only while the target is in front (`fg`: the window in front). |
+| `MainWindow._history_window_in_front()` | 913 | True when Axis History holds the Target on and its window (`fg`) is in front. |
+| `MainWindow.set_history_target()` | 923 | Target on for the current profile while the Axis History window is open; as before after. |
+| `MainWindow._handle_quick_button_press()` | 968 | Button 1/2 pressed on screen: open its key picker. |
+| `MainWindow._handle_quick_button_release()` | 974 | Button 1/2 released on screen: restore its look. |
+| `MainWindow._repolish()` | 980 | Re-apply the style sheet after a dynamic property changed. |
+| `MainWindow._open_quick_picker()` | 986 | Open the key picker for Button 1 or Button 2. |
+| `MainWindow._toggle_led()` | 1004 | Options > Device LED: switch the device LED. |
+| `MainWindow._flash_button_main()` | 1011 | Flash a header button amber for a moment (Save/Reload). |
+| `MainWindow._flash_hw_button_label()` | 1019 | Pulse Button 1 / Button 2 deep red when the device's button is pressed. |
+| `MainWindow._on_target_flash_tick()` | 1026 | Flash the Target button while the Mapper, not its target, is in front. |
+| `MainWindow.focusInEvent()` | 1040 | Window focused: start the Target button flash check and refresh the targets. |
+| `MainWindow.focusOutEvent()` | 1048 | Window unfocused: stop flashing the Target button. |
+| `MainWindow._on_game_timer_tick()` | 1058 | Count a second of game time while output is on (not Axis History's temporary Target). |
+| `MainWindow._on_game_time_label_double_click()` | 1065 | Reset the game time when the label is double-clicked. |
 
 </div>
 
@@ -891,54 +894,55 @@ The inventory lists every **top-level function and class method** of the `spnav_
 
 </div>
 
-#### `ui/capture_dialog.py` — 42 functions
+#### `ui/capture_dialog.py` — 43 functions
 
 <div class="functions">
 
 | Function / method                 | Line | Purpose                                                    |
 |-----------------------------------|-----:|------------------------------------------------------------|
 | `camera_icon()` | 84 | A camera drawn in code (no icon file): body, viewfinder bump and lens. |
-| `make_camera_button()` | 108 | The camera button: the same height and style as Load, a camera instead of a word. |
-| `user_folders()` | 127 | The placeholders' folders on this PC (Documents as Windows has it). |
-| `settings_file()` | 132 | The real path, on this PC, of the profile's game settings file ("" when none is chosen). |
-| `target_exe()` | 138 | The profile's target program, or "". |
-| `game_window()` | 146 | The game's window: the target window when it is still there, else the program's largest window. |
-| `screen_choices()` | 156 | [{"screen", "name", "number", "friendly", "label"}] for the connected monitors. |
-| `mapper_screen_name()` | 184 | The device name of the monitor the Mapper's window is on, or "". |
-| `screen_named()` | 195 | The connected QScreen with this device name, or None. |
-| `mode_lines()` | 200 | (text, warning) about the game's display mode for the prompt; warning True when it shows in amber. |
-| `CaptureDialog.__init__()` | 244 | Build the prompt for the Mapper window `win` and its loaded profile. |
-| `CaptureDialog._fill_screens()` | 370 | List the monitors and choose one (see choose_screen()), then show its preview. |
-| `CaptureDialog.chosen_screen()` | 394 | The device name of the monitor chosen in the drop-down. |
-| `CaptureDialog._screen_changed()` | 399 | Another monitor chosen in the drop-down: say so and show its preview. |
-| `CaptureDialog._show_preview()` | 404 | A small picture of the chosen monitor as it is now. |
-| `CaptureDialog.browse()` | 424 | Choose the game's settings file. |
-| `CaptureDialog.clear_file()` | 444 | No settings file for this profile. |
-| `CaptureDialog.real_file()` | 449 | The chosen settings file's path on this PC ("" when none). |
-| `CaptureDialog.read_file()` | 454 | Read the settings file's display mode and show what it means. |
-| `CaptureDialog.finish()` | 484 | Capture (now, or in `delay` seconds): close the prompt with the choices made. |
-| `CaptureDialog.choice()` | 494 | What was chosen: {"screen", "delay", "caption", "shrink", "borderless", "files", "settings"}. |
-| `open_capture()` | 514 | The camera button: ask, then take the screenshot (now or after the countdown). True when it goes ahead. |
-| `keep_capture_settings()` | 550 | The prompt's settings file and monitor for this profile: kept, and written into its file when changed. |
-| `start_countdown()` | 575 | Capture in 5 s: count down in the status bar, then capture. |
-| `_show_countdown()` | 588 | The countdown in the status bar: which monitor, and the seconds left. |
-| `_countdown_tick()` | 596 | Once a second while counting down: the next second, or the screenshot. |
-| `looks_black()` | 606 | True when every sampled pixel is black: what exclusive fullscreen gives a screenshot. |
-| `grab_page()` | 626 | (QImage, "") of the chosen monitor now, or (None, why not). |
-| `beep()` | 640 | The system's beep, `times` times (the game is in front: the status bar cannot be seen). |
-| `take_capture()` | 659 | Take the screenshot of the chosen monitor and add it to the note. True when taken. |
-| `series_running()` | 696 | True while a series of pages is being taken. |
-| `start_series()` | 701 | Page 1 is taken: Button 1 now takes the next pages, Button 2 ends. |
-| `series_button_pressed()` | 717 | True when the puck's button `idx` belongs to a series of pages just now. |
-| `next_page()` | 733 | Button 1 during a series: capture the next page (not when it is the same as the last). |
-| `end_series()` | 767 | End the series: its pages go into the note together (and into the profile file). Returns the line. |
-| `_pending()` | 792 | The switches to Borderless waiting for their game to close. |
-| `_store_pending()` | 799 | Keep the waiting switches in ui_preferences.json. |
-| `queue_borderless()` | 810 | Wait for the game to close, then switch its settings file to Borderless (kept across restarts). |
-| `cancel_borderless()` | 817 | Unticked again: the switch no longer waits. |
-| `start_pending_watch()` | 822 | Look every few seconds whether a waiting switch's game has closed. |
-| `check_pending()` | 834 | Apply each waiting switch whose game has not been running for QUIET_CHECKS checks in a row. |
-| `install_capture()` | 867 | At start-up: no prompt settings yet, and a switch to Borderless still waiting is watched again. |
+| `fit_camera_icon()` | 108 | Size the camera icon to its button (v108.193): `part` of the button's height, drawn at that size. |
+| `make_camera_button()` | 118 | The camera button: the same height and style as Load, a camera instead of a word. |
+| `user_folders()` | 137 | The placeholders' folders on this PC (Documents as Windows has it). |
+| `settings_file()` | 142 | The real path, on this PC, of the profile's game settings file ("" when none is chosen). |
+| `target_exe()` | 148 | The profile's target program, or "". |
+| `game_window()` | 156 | The game's window: the target window when it is still there, else the program's largest window. |
+| `screen_choices()` | 166 | [{"screen", "name", "number", "friendly", "label"}] for the connected monitors. |
+| `mapper_screen_name()` | 194 | The device name of the monitor the Mapper's window is on, or "". |
+| `screen_named()` | 205 | The connected QScreen with this device name, or None. |
+| `mode_lines()` | 210 | (text, warning) about the game's display mode for the prompt; warning True when it shows in amber. |
+| `CaptureDialog.__init__()` | 254 | Build the prompt for the Mapper window `win` and its loaded profile. |
+| `CaptureDialog._fill_screens()` | 380 | List the monitors and choose one (see choose_screen()), then show its preview. |
+| `CaptureDialog.chosen_screen()` | 404 | The device name of the monitor chosen in the drop-down. |
+| `CaptureDialog._screen_changed()` | 409 | Another monitor chosen in the drop-down: say so and show its preview. |
+| `CaptureDialog._show_preview()` | 414 | A small picture of the chosen monitor as it is now. |
+| `CaptureDialog.browse()` | 434 | Choose the game's settings file. |
+| `CaptureDialog.clear_file()` | 454 | No settings file for this profile. |
+| `CaptureDialog.real_file()` | 459 | The chosen settings file's path on this PC ("" when none). |
+| `CaptureDialog.read_file()` | 464 | Read the settings file's display mode and show what it means. |
+| `CaptureDialog.finish()` | 494 | Capture (now, or in `delay` seconds): close the prompt with the choices made. |
+| `CaptureDialog.choice()` | 504 | What was chosen: {"screen", "delay", "caption", "shrink", "borderless", "files", "settings"}. |
+| `open_capture()` | 524 | The camera button: ask, then take the screenshot (now or after the countdown). True when it goes ahead. |
+| `keep_capture_settings()` | 560 | The prompt's settings file and monitor for this profile: kept, and written into its file when changed. |
+| `start_countdown()` | 585 | Capture in 5 s: count down in the status bar, then capture. |
+| `_show_countdown()` | 598 | The countdown in the status bar: which monitor, and the seconds left. |
+| `_countdown_tick()` | 606 | Once a second while counting down: the next second, or the screenshot. |
+| `looks_black()` | 616 | True when every sampled pixel is black: what exclusive fullscreen gives a screenshot. |
+| `grab_page()` | 636 | (QImage, "") of the chosen monitor now, or (None, why not). |
+| `beep()` | 650 | The system's beep, `times` times (the game is in front: the status bar cannot be seen). |
+| `take_capture()` | 669 | Take the screenshot of the chosen monitor and add it to the note. True when taken. |
+| `series_running()` | 706 | True while a series of pages is being taken. |
+| `start_series()` | 711 | Page 1 is taken: Button 1 now takes the next pages, Button 2 ends. |
+| `series_button_pressed()` | 727 | True when the puck's button `idx` belongs to a series of pages just now. |
+| `next_page()` | 743 | Button 1 during a series: capture the next page (not when it is the same as the last). |
+| `end_series()` | 777 | End the series: its pages go into the note together (and into the profile file). Returns the line. |
+| `_pending()` | 802 | The switches to Borderless waiting for their game to close. |
+| `_store_pending()` | 809 | Keep the waiting switches in ui_preferences.json. |
+| `queue_borderless()` | 820 | Wait for the game to close, then switch its settings file to Borderless (kept across restarts). |
+| `cancel_borderless()` | 827 | Unticked again: the switch no longer waits. |
+| `start_pending_watch()` | 832 | Look every few seconds whether a waiting switch's game has closed. |
+| `check_pending()` | 844 | Apply each waiting switch whose game has not been running for QUIET_CHECKS checks in a row. |
+| `install_capture()` | 877 | At start-up: no prompt settings yet, and a switch to Borderless still waiting is watched again. |
 
 </div>
 
@@ -978,25 +982,27 @@ The inventory lists every **top-level function and class method** of the `spnav_
 
 </div>
 
-#### `ui/targets.py` — 13 functions
+#### `ui/targets.py` — 15 functions
 
 <div class="functions">
 
 | Function / method                 | Line | Purpose                                                    |
 |-----------------------------------|-----:|------------------------------------------------------------|
-| `TargetsMixin._target_program_path()` | 35 | Executable path of the target window, or empty. |
-| `TargetsMixin._target_program_name()` | 39 | Readable name of the target program. |
-| `TargetsMixin.refresh_windows()` | 44 | Refill the list of windows that can be targets (most recently used first). |
-| `TargetsMixin._refresh_windows_quietly()` | 95 | refresh_windows for timers and events: an error is logged, never shown. |
-| `TargetsMixin._resolve_target_if_running()` | 104 | If the target program is running, make its window the target. True when found. |
-| `TargetsMixin._on_app_state_changed()` | 122 | Refresh targets when the Mapper becomes active. |
-| `TargetsMixin._maybe_auto_refresh_windows()` | 127 | Background auto-refresh of window list to catch newly opened apps. |
-| `TargetsMixin._remember_recent_target()` | 131 | Put a target window first in the list's most-recently-used order. |
-| `TargetsMixin.set_target()` | 138 | Make the window chosen in the list the target and recompute output. |
-| `TargetsMixin._show_target_picker()` | 148 | Click on the Profile name: the target list, with Delete Linked Program first. |
-| `TargetsMixin._apply_target_from_menu()` | 193 | Make the chosen window the target, offer to save it in the loaded profile, then (v108.174) offer to restart as administrator when the target runs as administrator. |
-| `TargetsMixin._apply_target_and_save()` | 203 | Make the chosen window the target and offer to save it in the loaded profile. |
-| `TargetsMixin.restore_target()` | 246 | Re-select a saved target window, or clear the target. |
+| `TargetsMixin._target_program_path()` | 38 | Executable path of the target window, or empty. |
+| `TargetsMixin._target_program_name()` | 42 | Readable name of the target program. |
+| `TargetsMixin.refresh_windows()` | 47 | Refill the list of windows that can be targets (most recently used first). |
+| `TargetsMixin._refresh_windows_quietly()` | 99 | refresh_windows for timers and events: an error is logged, never shown. |
+| `TargetsMixin._resolve_target_if_running()` | 108 | If the target program is running, make its window the target. True when found. |
+| `TargetsMixin._on_app_state_changed()` | 126 | Refresh targets when the Mapper becomes active. |
+| `TargetsMixin._maybe_auto_refresh_windows()` | 131 | Background auto-refresh of window list to catch newly opened apps. |
+| `TargetsMixin._remember_recent_target()` | 135 | Put a target window first in the list's most-recently-used order. |
+| `TargetsMixin.set_target()` | 142 | Make the window chosen in the list the target and recompute output. |
+| `TargetsMixin._show_target_picker()` | 152 | Click on the Profile name: the target list, with Delete Linked Program first. |
+| `TargetsMixin._program_name()` | 210 | The readable name of the program `exe` (looked up once per program). |
+| `TargetsMixin._target_menu_labels()` | 221 | The Profile pop-up's names, one per entry of the target list (v108.193). |
+| `TargetsMixin._apply_target_from_menu()` | 237 | Make the chosen window the target, offer to save it in the loaded profile, then (v108.174) offer to restart as administrator when the target runs as administrator. |
+| `TargetsMixin._apply_target_and_save()` | 247 | Make the chosen window the target and offer to save it in the loaded profile. |
+| `TargetsMixin.restore_target()` | 290 | Re-select a saved target window, or clear the target. |
 
 </div>
 
@@ -1753,21 +1759,40 @@ The inventory lists every **top-level function and class method** of the `spnav_
 
 </div>
 
-#### `ui/profile_buttons.py` — 9 functions
+#### `ui/profile_buttons.py` — 28 functions
 
 <div class="functions">
 
 | Function / method                 | Line | Purpose                                                    |
 |-----------------------------------|-----:|------------------------------------------------------------|
-| `camera_width()` | 26 | The camera button's width (v108.190): Load's, but no wider than the Auto Load selector. |
-| `profile_button_widths()` | 31 | (Target, each of the three) widths for a row `row_width` wide. |
-| `ProfileButtonRow.__init__()` | 48 | Lay out `target` and `buttons` in `row`, leaving `beside`'s width empty at its end. |
-| `ProfileButtonRow.eventFilter()` | 76 | The row or the Auto Load selector changed size: share the room again; Load moved: the camera follows. |
-| `ProfileButtonRow.stretches()` | 85 | [Target, Save/Reload, Save as, Load, the empty space and its gap]: the row's stretch factors. |
-| `ProfileButtonRow.beside_width()` | 95 | The Auto Load selector's width (its size hint's before it is shown). |
-| `ProfileButtonRow.extra_geometry()` | 99 | (x, y, width, height) of the camera button: one gap after Load, as tall, as wide (at most the selector's). |
-| `ProfileButtonRow.place_extra()` | 105 | Put the camera button beside Load. |
-| `ProfileButtonRow.apply()` | 113 | Set the stretch factors for the row's width now. |
+| `profile_button_widths()` | 28 | (Target, each of the three) widths for a row `row_width` wide. |
+| `target_row_places()` | 42 | [(x, width)] of Target, Save/Reload, Save as, Load and the camera (v108.193). |
+| `button_row_places()` | 70 | [(x, width)] of Button 1, its comment, Button 2 and its comment, from `left` to `right` (v108.193). |
+| `x_in()` | 85 | `other`'s left edge in `widget`'s coordinates. |
+| `control_height()` | 90 | A control's height: its fixed height, else its size hint's. |
+| `JustifiedRow.__init__()` | 100 | A row from `profile_button`'s left edge to `selector`'s right edge, `spacing` between controls. |
+| `JustifiedRow.adopt()` | 111 | Make the controls this row's own, in its order. |
+| `JustifiedRow.watch()` | 118 | Place the controls again whenever one of `widgets` moves, changes size or is shown. |
+| `JustifiedRow.eventFilter()` | 123 | A watched widget moved or changed size: place the controls again (soon). |
+| `JustifiedRow.event()` | 129 | A control's size hint changed (its text or font): a new size for the row, then a new place. |
+| `JustifiedRow.resizeEvent()` | 136 | The row changed size: place the controls now. |
+| `JustifiedRow.row_height()` | 141 | The tallest control's height. |
+| `JustifiedRow.span()` | 145 | (left, right, measured): the Profile row's ends in this row's coordinates. |
+| `JustifiedRow.put()` | 160 | Give a control its place: `x`, `width`, centred in the row's height. |
+| `JustifiedRow.place()` | 165 | Place the controls (each row says how). |
+| `JustifiedRow.widths()` | 168 | The row's width from its controls' size hints (or minimums). |
+| `JustifiedRow.sizeHint()` | 172 | Its controls' size hints side by side, as a layout gave them. |
+| `JustifiedRow.minimumSizeHint()` | 176 | Its controls' minimum widths side by side: the editor is no wider for the row. |
+| `_width()` | 181 | A control's width for the row's size: its size hint's (or minimum's), at least its minimum width. |
+| `TargetRow.__init__()` | 190 | The row for these controls; `compact` (Display below 100%): Target its text's width. |
+| `TargetRow.widths()` | 199 | Target and the three with their gaps (the camera stands under the selector). |
+| `TargetRow.places()` | 203 | [(x, width)] of Target, the three and the camera now. |
+| `TargetRow.place()` | 220 | Put Target, the three and the camera in their places, and size the camera's icon to its button. |
+| `TargetRow.beside_width()` | 234 | The Auto Load selector's width (its size hint's before it is shown). |
+| `ButtonRow.__init__()` | 242 | The row for these controls; `watch`: more widgets whose moves move the Profile row (its parents). |
+| `ButtonRow.widths()` | 252 | The buttons and comments with their three gaps. |
+| `ButtonRow.places()` | 257 | [(x, width)] of Button 1, its comment, Button 2 and its comment now. |
+| `ButtonRow.place()` | 264 | Put the buttons and comments in their places. |
 
 </div>
 
@@ -1780,10 +1805,10 @@ The inventory lists every **top-level function and class method** of the `spnav_
 | `profile_stem()` | 22 | The typed name without the spaces around it or a ".json" ending. |
 | `name_problem()` | 30 | Why `stem` cannot name a profile file, or "" when it can. |
 | `SaveReloadDialog.__init__()` | 48 | Build the prompt for saving to `path` (the name can be changed). |
-| `SaveReloadDialog.chosen_path()` | 90 | The file to save and reload, or None while the name cannot be used. |
-| `SaveReloadDialog.is_new_name()` | 97 | True when the name differs from the loaded profile's. |
-| `SaveReloadDialog._update()` | 101 | Say what Save/Reload will do with the name typed; disable it for a name that cannot be used. |
-| `ask_save_reload_path()` | 127 | Show the prompt for `path`; the file to save and reload, or None when cancelled. |
+| `SaveReloadDialog.chosen_path()` | 95 | The file to save and reload, or None while the name cannot be used. |
+| `SaveReloadDialog.is_new_name()` | 102 | True when the name differs from the loaded profile's. |
+| `SaveReloadDialog._update()` | 106 | Say what Save/Reload will do with the name typed; disable it for a name that cannot be used. |
+| `ask_save_reload_path()` | 132 | Show the prompt for `path`; the file to save and reload, or None when cancelled. |
 
 </div>
 

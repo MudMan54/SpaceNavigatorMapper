@@ -5,6 +5,39 @@ with every update since. The user's README is the PDF reference manual,
 `spnav_mapper/resources/SpaceNavigator_Mapper_README.pdf`: right-click the
 "SpaceNavigator Mapper" title in the app to open it.
 
+## v108.193 — The header in the drop-downs' font, its rows justified with the Profile row
+
+- **One text size in the header**: Target, Save/Reload, Save as, Load,
+  Button 1, Button 2 and the Auto Load selector (its text and its list) now
+  have the font of the menu bar's drop-downs, 2 points above the app's text
+  they had (`apply_header_fonts()`). So do the **Save/Reload prompt** and
+  the **Profile pop-up** (the target list). The camera button gets the font
+  too, so it stays as tall as Load; its icon is now about three quarters of
+  its height (`fit_camera_icon()`), drawn at that size.
+- **Target's row and Button 1's row are justified with the Profile row**, in
+  every Display size: each starts where the **Profile:** button starts and
+  ends where the Auto Load selector ends. Target's row: Target keeps its
+  width, Save/Reload, Save as and Load share the room up to where the name
+  box ends, and the camera stands exactly under the selector, as wide as it.
+  Button 1's row (it started 12 px left of Profile: and ended short of the
+  selector): Button 1 and Button 2 keep their size, the two comment boxes
+  share the rest equally (they followed an axis bind's comment's width from
+  v108.173). `profile_buttons.py`: `TargetRow` and `ButtonRow` place their
+  controls themselves from the Profile row's controls (`target_row_places()`,
+  `button_row_places()`), replacing the layout's stretch factors, whose
+  sharing could leave the edges apart.
+- **The Profile pop-up lists programs by name** (`target_menu_labels()`):
+  the program's name from its version information, else its file name, with
+  the window title after it only when one program has several windows. It
+  was "title — program file — path", cut at 65 characters; now names are
+  shown in full, the pop-up as wide as its longest name up to the Mapper's
+  width. The hover tip keeps the title, program file and path.
+- At 85% Display, Button 1 is 26 px tall (was 22) to fit the larger text.
+  In the scripted sessions the editor comes out wider (682 to 748 px)
+  because the test rig's stand-in has narrow axis panels and the header sets
+  its width; on a real screen the axis panels normally set the width.
+- Untested on Windows, like v108.178 to v108.192.
+
 ## v108.192 — The screenshot windows in the drop-downs' font
 
 - **The screenshot prompt** (the camera button's) now has the font of the

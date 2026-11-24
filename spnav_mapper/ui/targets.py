@@ -1,9 +1,10 @@
 """Target window list, picker and resolution for MainWindow (TargetsMixin)."""
 
 import json
+import os
 
 from PyQt5.QtCore import Qt
-from PyQt5.QtGui import QCursor
+from PyQt5.QtGui import QCursor, QFontMetrics
 from PyQt5.QtWidgets import QMenu, QMessageBox
 
 from ..paths import LAST_CONFIG_FILE
@@ -15,11 +16,13 @@ from ..win32 import (
     list_windows,
     normalized_path,
     process_image_path,
+    target_menu_labels,
     visible_windows,
     window_class,
     window_exe_path,
     window_pid,
 )
+from .scaling import S
 from .widgets import AutoModeCombo
 
 # The target picker's "Delete Linked Program" entry (its data; window handles are ints).
@@ -59,6 +62,7 @@ class TargetsMixin:
                 continue
             filtered.append((hwnd, title))
         titles = dict(filtered)
+        self._target_titles, self._target_exes = titles, exe_of  # v108.193: for the pop-up's names
         recent = [(h, titles[h]) for h in self._recent_targets if h in titles]
         others = sorted(
             ((h, t) for h, t in filtered if h not in self._recent_targets),
@@ -173,9 +177,22 @@ class TargetsMixin:
         menu.setToolTipsVisible(True)
         menu.addSeparator()
         preselect = None
-        for i in range(self.combo.count()):
+        # v108.193: the drop-downs' font; each window by its program's name, in full
+        # (the pop-up is as wide as its longest name, up to the Mapper's width);
+        # the hover tip has the window title, program file and path.
+        from .profile_note_dialog import note_font
+
+        font = note_font(self)
+        menu.setFont(font)
+        limit = max(S(240), self.width() - S(64))
+        metrics = QFontMetrics(font)
+        for i, label in enumerate(self._target_menu_labels()):
             hwnd = self.combo.itemData(i)
-            act = menu.addAction(self.combo.itemText(i))
+            if metrics.horizontalAdvance(label) > limit:
+                label = metrics.elidedText(label, Qt.ElideRight, limit)
+            act = menu.addAction(label)
+            if hwnd is not None:
+                act.setToolTip(self.combo.itemText(i))  # title — program file — path
             act.setData(hwnd)
             if saved_target is not None and hwnd == saved_target and preselect is None:
                 act.setCheckable(True)
@@ -189,6 +206,33 @@ class TargetsMixin:
             self.remove_linked_program()
             return
         self._apply_target_from_menu(chosen.data(), chosen.text())
+
+    def _program_name(self, exe):
+        """The readable name of the program `exe` (looked up once per program)."""
+        names = self.__dict__.setdefault("_program_names", {})
+        key = normalized_path(exe)
+        if key not in names:
+            name = best_program_name(exe) if exe else ""
+            base = os.path.basename(exe or "")
+            # Without a name in the program's version information: its file name as it is spelled.
+            names[key] = base if name and name == base.lower() else name
+        return names[key]
+
+    def _target_menu_labels(self):
+        """The Profile pop-up's names, one per entry of the target list (v108.193)."""
+        titles = getattr(self, "_target_titles", {})
+        exes = getattr(self, "_target_exes", {})
+        entries, none_rows = [], set()
+        for i in range(self.combo.count()):
+            hwnd = self.combo.itemData(i)
+            if hwnd is None:
+                none_rows.add(i)
+                entries.append(("", self.combo.itemText(i)))
+                continue
+            exe = exes.get(hwnd) or window_exe_path(hwnd)
+            entries.append((self._program_name(exe), titles.get(hwnd, "")))
+        labels = target_menu_labels(entries)
+        return [self.combo.itemText(i) if i in none_rows else label for i, label in enumerate(labels)]
 
     def _apply_target_from_menu(self, hwnd, label):
         """Make the chosen window the target, offer to save it in the loaded profile, then

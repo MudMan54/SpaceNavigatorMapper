@@ -728,21 +728,22 @@ def v190(W):
         return read(path).get("note") or {}
 
     def button_row():
+        # v108.193: the camera stands under the Auto Load selector, as wide; the header's
+        # controls are given places in one frame (the fake lays nothing out).
         row = W()._profile_buttons
         camera = W()._camera_btn
-        load = row.buttons[-1]
-        load.setGeometry(420, 70, 140, 40)
-        fakeqt.send_event(load, "Move")
+        W().profile_button.setGeometry(24, 10, 120, 54)
+        W().profile_display.setGeometry(152, 10, 700, 54)
+        W().auto_chk.setGeometry(860, 10, 200, 54)
+        row.setGeometry(24, 70, 1036, 52)
+        row.place()
+        load = row.buttons[-1].geometry()
         g = camera.geometry()
         W()._v190["button"] = {
-            "row": [
-                w.text()
-                for w in (row.row.itemAt(i).widget() for i in range(row.row.count()))
-                if w is not None
-            ],
-            "camera is extra": row.extra is camera,
-            "beside load": [g.x() - (420 + 140 + row.row.spacing()), g.y(), g.height()],
-            "width": [g.width(), min(140, row.beside_width())],
+            "row": [c.text() for c in row.controls],
+            "camera is extra": row.extra is camera and row.camera is camera,
+            "load right": load.x() + load.width(),
+            "camera": [g.x(), g.width(), g.height(), load.height()],
             "tip": camera.toolTip().splitlines()[0],
             "name": camera.objectName(),
             "height": [camera.minimumHeight(), camera.maximumHeight()],
@@ -1048,6 +1049,48 @@ def v190(W):
         W()._v190["removed"] = [i["caption"] for i in note_of(game)["images"]]
 
     step("note: a picture removed", remove)
+
+    def profile_popup():
+        # v108.193: the Profile pop-up lists programs by name, in the drop-downs' font; a
+        # program with two windows has each one's title after its name; the tip has the rest.
+        env.win32.windows.append((0x5009, "My Game — Settings", 777, "C:/Games/MyGame/game.exe"))
+        env.win32.windows.append(
+            (0x500A, "notes.txt - Notepad++", 901, "C:/Program Files/Notepad++/notepad++.exe")
+        )
+        fakeqt.QMenu.CHOICES = []
+        W()._show_target_picker(None)
+        menu = W()._target_menu
+        actions = [a for a in menu._actions if not a._sep]
+        W()._v190["popup"] = {
+            "labels": [a.text() for a in actions],
+            "tips": [a.toolTip() for a in actions[1:3]],
+            "font": [round(menu.font().pointSizeF(), 2), dropdown_size()],
+        }
+        env.win32.windows = [w for w in env.win32.windows if w[0] not in (0x5009, 0x500A)]
+
+    step("profile pop-up: program names", profile_popup)
+
+    def header_fonts():
+        win = W()
+        controls = [
+            win.target_btn,
+            *win._profile_buttons.buttons,
+            win._camera_btn,
+            win.key1_btn,
+            win.key2_btn,
+        ]
+        controls.append(win.auto_chk)
+        W()._v190["header fonts"] = {
+            "sizes": sorted({round(c.font().pointSizeF(), 2) for c in controls}),
+            "list": round(win.auto_chk.view().font().pointSizeF(), 2),
+            "dropdown": dropdown_size(),
+            "app": round(fakeqt.QApplication.font().pointSizeF(), 2),
+        }
+        dialogs = sys.modules["spnav_mapper.ui.save_reload_dialog"]
+        prompt = dialogs.SaveReloadDialog(win, SBX + "/configs/game.json")
+        W()._v190["save reload fonts"] = fonts_of(prompt)
+
+    step("header: the drop-downs' font", header_fonts)
 
     # --- v108.191: the settings, captured page after page as one set ---
     def press(mask):
@@ -1456,7 +1499,8 @@ def session(app):
     step("switch to…", switch_menu)
 
     def pick_target():
-        fakeqt.QMenu.CHOICES = ["My Game"]
+        # v108.193: listed by its program's name (game.exe has no version information here).
+        fakeqt.QMenu.CHOICES = ["game.exe"]
         W().profile_button.click()  # v108.169: "Profile:" is a button
 
     step("pick target", pick_target, 1500)

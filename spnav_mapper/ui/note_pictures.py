@@ -46,8 +46,10 @@ from ..note_images import (
     images_from_clip,
     merge_images,
     new_image,
+    page_text,
     profiles_for_copy,
     report_text,
+    set_pages,
     size_text,
 )
 from ..paths import CONFIG_DIR
@@ -211,7 +213,7 @@ def open_in_windows(image):
 # --- The note's pictures, kept and written -----------------------------------
 
 
-def add_note_images(win, images):
+def add_note_images(win, images, what="Screenshot added to the note"):
     """Add pictures to the loaded profile's note and write it into the profile file at once.
 
     Returns (merge report, status message). With no profile file loaded the
@@ -223,7 +225,7 @@ def add_note_images(win, images):
     if not (report["added"] or report["replaced"]):
         return report, f"Screenshot not added: {report_text(report)}"
     win.profile_note_images = merged
-    return report, write_loaded_note(win, "Screenshot added to the note")
+    return report, write_loaded_note(win, what)
 
 
 # --- Thumbnails ---------------------------------------------------------------
@@ -249,13 +251,14 @@ class NoteThumb(QFrame):
         else:
             self.picture.setText("(cannot be shown)")
         self.picture.setToolTip(
-            f"{image_label(image)}\n{image.get('width', 0)} × {image.get('height', 0)}, "
+            f"{image_label(image, strip.images)}\n{image.get('width', 0)} × {image.get('height', 0)}, "
             f"{size_text(image_size(image))}\nDouble-click: open it. Right-click: more."
         )
         self.picture.setCursor(Qt.PointingHandCursor)
         self.picture.mouseDoubleClickEvent = lambda event=None: strip.view(self.index)
         layout.addWidget(self.picture)
-        self.taken = QLabel(image.get("taken") or "")
+        page = page_text(image, strip.images)  # v108.191: "page 2 of 3" in a set
+        self.taken = QLabel(" · ".join(p for p in (image.get("taken") or "", page) if p))
         layout.addWidget(self.taken)
         self.caption = QLineEdit(image.get("caption") or "")
         self.caption.setPlaceholderText("Caption, e.g. Movement tab")
@@ -264,15 +267,25 @@ class NoteThumb(QFrame):
         layout.addWidget(self.caption)
         self.select = QCheckBox("Select")
         self.select.setToolTip("Select pictures for View, Compare, Copy, Copy to Profiles… and Remove.")
-        self.select.toggled.connect(lambda _on: strip.selection_changed())
+        self.select.toggled.connect(lambda on: strip.select_set(self.index, on))
         layout.addWidget(self.select)
         self.setFixedWidth(S(THUMB_W) + S(12))
         self.contextMenuEvent = self._menu
 
     def _caption_edited(self, text):
-        """A caption typed: kept with the picture (Save Note writes it)."""
-        self.image["caption"] = clean_caption(text)
-        self.strip.changed()
+        """A caption typed: kept with the picture, and the other pages of its set (Save Note writes it)."""
+        self.strip.set_caption(self.index, text)
+
+    def _remove_entries(self):
+        """Remove: this picture; for a page of a set, this page or the whole set."""
+        strip = self.strip
+        members = strip.members(self.index)
+        if len(members) > 1:
+            return (
+                ("Remove this page", lambda: strip.remove([self.index])),
+                (f"Remove the set ({len(members)} pages)", lambda: strip.remove(members)),
+            )
+        return (("Remove", lambda: strip.remove([self.index])),)
 
     def _menu(self, event=None):
         """Right-click: what can be done with this picture."""
@@ -285,8 +298,7 @@ class NoteThumb(QFrame):
             ("Copy  (Ctrl+C)", lambda: copy_to_clipboard([self.image])),
             ("Copy to Profiles…", lambda: strip.copy_to_profiles([self.image])),
             ("Save as File…", lambda: strip.save_file(self.image)),
-            ("Remove", lambda: strip.remove([self.index])),
-        ):
+        ) + self._remove_entries():
             menu.addAction(label).triggered.connect(lambda _checked=False, act=action: act())
         try:
             position = event.globalPos()
@@ -442,6 +454,32 @@ class NoteThumbStrip(QWidget):
         self.remove_btn.setEnabled(chosen > 0)
 
     # --- choosing ---
+    def members(self, index):
+        """The indexes of the pictures in the set of the `index`th one (just it, outside a set)."""
+        if not 0 <= index < len(self.images):
+            return []
+        pages = set_pages(self.images, self.images[index])
+        return [n for n, image in enumerate(self.images) if any(image is p for p in pages)]
+
+    def select_set(self, index, on):
+        """Select (or unselect) a picture, and the other pages of its set with it (v108.191)."""
+        for n in self.members(index):
+            if n != index and n < len(self.tiles):
+                box = self.tiles[n].select
+                box.blockSignals(True)
+                box.setChecked(bool(on))
+                box.blockSignals(False)
+        self.selection_changed()
+
+    def set_caption(self, index, text):
+        """The caption of a picture, and of the other pages of its set."""
+        caption = clean_caption(text)
+        for n in self.members(index):
+            self.images[n]["caption"] = caption
+            if n != index and n < len(self.tiles):
+                self.tiles[n].caption.setText(caption)
+        self.changed()
+
     def selected(self):
         """The indexes of the selected pictures."""
         return [n for n, tile in enumerate(self.tiles) if tile.select.isChecked()]

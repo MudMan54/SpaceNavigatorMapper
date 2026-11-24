@@ -727,6 +727,12 @@ class WindowChromeMixin:
         # Button 1/2 and every bind's held key are released and macros stop,
         # so exiting never leaves a key down in the game.
         self.release_all_keys()
+        try:  # v108.191: pages of a series still being taken go into the note
+            from .capture_dialog import end_series
+
+            end_series(self, "the Mapper exited")
+        except Exception:  # closing goes on
+            pass
         try:
             self.spnav.set_led(False)
         except Exception:  # the device boundary: closing goes on

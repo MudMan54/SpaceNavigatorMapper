@@ -5,6 +5,30 @@ with every update since. The user's README is the PDF reference manual,
 `spnav_mapper/resources/SpaceNavigator_Mapper_README.pdf`: right-click the
 "SpaceNavigator Mapper" title in the app to open it.
 
+## v108.191 — The game's settings captured page after page, tab after tab
+
+- **Several pages** in the camera's prompt (reported on v108.190: a capture
+  holds only what the game shows, and some settings pages must be
+  scrolled). Start at the first page of the game's settings: the capture is
+  page 1. Back in the game, scroll down or go to the next tab and press the
+  puck's **Button 1** for each next page, **Button 2** to end. A beep for
+  each page, two at the end. Meanwhile Button 1 and Button 2 send no keys
+  (`series_button_pressed()`, checked before Axis History's Button 1). A
+  press without scrolling or changing tab gives the same picture, which is
+  not kept. The pages go into the note together, in order, when the series
+  ends: Button 2, 40 pages, two minutes without a press, the camera button,
+  or the Mapper's exit. One write of the profile (one backup) for the whole
+  set. The tick is remembered (`capture_pages` in `ui_preferences.json`).
+- **Pages are kept as a set**: each picture of it has `"set"` (an id) and
+  `"page"`. The note's thumbnails say *page 7 of 23*, as do the viewer and
+  the hover tips. Select on one page selects the set; a caption typed on one
+  page is the set's; the right-click menu has Remove this page and Remove
+  the set. Copy to Profiles with *Replace pictures that have the same
+  caption* puts a new set in place of the whole old set, and leaves a set
+  that is already there as it is.
+- A note now holds up to 64 pictures (was 24).
+- Untested on Windows, like v108.178 to v108.190.
+
 ## v108.190 — Screenshots in the profile's note; the camera button
 
 - **A camera button after Load** (in the space under the Auto Load selector,

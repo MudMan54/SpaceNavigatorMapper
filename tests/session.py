@@ -1024,6 +1024,90 @@ def v190(W):
         W()._v190["removed"] = [i["caption"] for i in note_of(game)["images"]]
 
     step("note: a picture removed", remove)
+
+    # --- v108.191: the settings, captured page after page as one set ---
+    def press(mask):
+        env.hid.push_buttons(mask)
+        env.advance(100)
+        env.hid.push_buttons(0)
+        env.advance(300)
+
+    def images_in_file():
+        return note_of(game).get("images", [])
+
+    def series_pages():
+        def setup(dialog):
+            dialog.series_chk.setChecked(True)
+            dialog.caption_edit.setText("Gameplay tab")
+            dialog.screen_combo.setCurrentIndex(
+                1
+            )  # the game's monitor again: the hand-picked one is forgotten
+            dialog.finish(0)
+
+        env.win32.foreground = 0x5001  # the game in front: Button 1 and 2 would send their keys
+        env.win32.screen_colours[D2] = 0xFF101820
+        before = len(images_in_file())
+        capture_with(setup)
+        env.advance(600)  # page 1
+        probe = {
+            "page 1 status": W().statusBar().currentMessage(),
+            "running": W()._capture_series is not None,
+        }
+        env.win32.screen_colours[D2] = 0xFF203040  # scrolled
+        press(1)
+        press(1)  # not scrolled: the same picture
+        probe["same page"] = W().statusBar().currentMessage()
+        env.win32.screen_colours[D2] = 0xFF304050
+        press(1)
+        probe["while taking, in the file"] = len(images_in_file()) - before
+        press(2)
+        pages = images_in_file()[before:]
+        probe["pages"] = [(i["caption"], i["page"], i["set"] == pages[0]["set"], i["width"]) for i in pages]
+        probe["ended"] = W()._last_series
+        probe["running after"] = W()._capture_series is not None
+        probe["remembered"] = read(SBX + "/configs/ui_preferences.json").get("capture_pages")
+        probe["screen"] = read(game).get("capture", {}).get("screen")
+        W()._v190["series"] = probe
+        env.win32.screen_colours.pop(D2)
+
+    step("series: three pages, Button 1 for each, Button 2 ends", series_pages)
+    step("series: Button 1 is its bind's again", lambda: press(1))
+
+    def series_idle():
+        env.win32.screen_colours[D2] = 0xFF405060
+        capture_with(lambda d: (d.series_chk.setChecked(True), d.caption_edit.setText("Audio"), d.finish(0)))
+        env.advance(600)
+        env.win32.screen_colours.pop(D2)
+        W()._series_idle.timeout.emit()  # two minutes without a press
+        W()._v190["idle"] = [
+            W()._last_series,
+            [i.get("page") for i in images_in_file() if i["caption"] == "Audio"],
+        ]
+
+    step("series: ends after two minutes without a press", series_idle)
+
+    def series_in_the_note():
+        dialog = notes.ProfileNoteDialog(W())
+        strip = dialog.pictures
+        index = next(n for n, i in enumerate(dialog.images) if i["caption"] == "Gameplay tab")
+        labels = [
+            t.taken.text().split(" · ")[-1] for t in strip.tiles if t.image["caption"] == "Gameplay tab"
+        ]
+        strip.tiles[index].select.setChecked(True)
+        selected = [dialog.images[n]["caption"] for n in strip.selected()]
+        strip.tiles[index + 1].caption.setText("Gameplay")
+        strip.tiles[index + 1]._caption_edited("Gameplay")
+        captions = [i["caption"] for i in dialog.images[index : index + 3]]
+        viewer_window = viewer.open_viewer(W(), dialog.images, index + 1)
+        W()._v190["series note"] = {
+            "labels": labels,
+            "selected": selected,
+            "captions": captions,
+            "viewer": viewer_window.caption.text().split("   ·   ")[0].split(" — ", 1)[1],
+        }
+        viewer_window.close()
+
+    step("series: the set in the note", series_in_the_note)
     step("exit", lambda: find_action(W(), "Options", "Exit SpaceNavigator Mapper").trigger(), 500)
 
 

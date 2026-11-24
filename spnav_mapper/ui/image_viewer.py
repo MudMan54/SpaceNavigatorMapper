@@ -340,9 +340,9 @@ class ImageViewer(QWidget):
         self.next_btn.setEnabled(many)
         where = f"  ({self.index + 1} of {len(self.images)})" if many else ""
         self.caption.setText(
-            f"{image_label(image)}{where}   ·   {image.get('width', 0)} × {image.get('height', 0)}"
+            f"{image_label(image, self.images)}{where}   ·   {image.get('width', 0)} × {image.get('height', 0)}"
         )
-        self.setWindowTitle(f"Note Screenshot — {image_label(image)}")
+        self.setWindowTitle(f"Note Screenshot — {image_label(image, self.images)}")
         self._show_zoom()
 
     def step(self, by):

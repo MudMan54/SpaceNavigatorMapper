@@ -13,15 +13,25 @@ so they travel with a shared profile:
 written as before. last_config.json does not repeat them while a profile file
 is loaded (without_note_images() in profile_note.py): the profile file has
 them.
+
+v108.191: the game's settings are captured as a set of pictures, in order:
+the camera's prompt takes page 1, then Button 1 each next page (scrolled
+down, or the next tab). Each carries "set" (an id shared by its pages) and
+"page" (1, 2, ...). The note shows them as
+"Movement tab · page 2 of 3"; copying and replacing treat a set as one.
 """
 
 import base64
 import binascii
 import hashlib
 import json
+import re
+import secrets
 from datetime import datetime
 
-MAX_IMAGES = 24  # per note: more are not added
+MAX_IMAGES = 64  # per note: more are not added
+MAX_PAGES = 40  # pages in one set: a walk through a game's settings, tab after tab
+SET_ID = re.compile(r"^[0-9a-f]{4,32}$")
 MAX_IMAGE_BYTES = 16 * 1024 * 1024  # one picture, decoded; a 4K PNG of a settings menu is 2-5 MB
 CAPTION_MAX = 80
 SHRINK_WIDTH = 2560  # "Keep at most 2560 pixels wide": a 4K screenshot to about half its size
@@ -53,13 +63,21 @@ def taken_now(now=None):
     return (now or datetime.now()).strftime(TAKEN_FORMAT)
 
 
-def new_image(data, caption="", width=0, height=0, taken=None):
-    """A note picture from the bytes of a PNG or JPEG, or None when they are neither (or too large)."""
+def new_set_id():
+    """A new id for the pages of one series (v108.191)."""
+    return secrets.token_hex(4)
+
+
+def new_image(data, caption="", width=0, height=0, taken=None, set_id="", page=0):
+    """A note picture from the bytes of a PNG or JPEG, or None when they are neither (or too large).
+
+    `set_id` and `page` (v108.191): the picture is page `page` of a set.
+    """
     data = bytes(data or b"")
     kind = image_format(data)
     if not kind or len(data) > MAX_IMAGE_BYTES:
         return None
-    return {
+    image = {
         "format": kind,
         "data": base64.b64encode(data).decode("ascii"),
         "caption": clean_caption(caption),
@@ -67,6 +85,9 @@ def new_image(data, caption="", width=0, height=0, taken=None):
         "width": max(0, int(width or 0)),
         "height": max(0, int(height or 0)),
     }
+    if set_id and SET_ID.match(str(set_id)) and int(page or 0) >= 1:
+        image["set"], image["page"] = str(set_id), int(page)
+    return image
 
 
 def _head_format(text):
@@ -95,7 +116,7 @@ def clean_image(entry):
             return 0
 
     taken = entry.get("taken")
-    return {
+    image = {
         "format": kind,
         "data": data,
         "caption": clean_caption(entry.get("caption")),
@@ -103,6 +124,10 @@ def clean_image(entry):
         "width": number("width"),
         "height": number("height"),
     }
+    set_id, page = entry.get("set"), number("page")
+    if isinstance(set_id, str) and SET_ID.match(set_id) and 1 <= page <= 99:
+        image["set"], image["page"] = set_id, page
+    return image
 
 
 def clean_images(entries):
@@ -135,9 +160,28 @@ def image_mark(image):
     return hashlib.sha256(str(image.get("data", "")).encode("ascii", "replace")).hexdigest()[:16]
 
 
-def image_label(image):
-    """'2026-11-23 18:30 — Movement tab': when it was taken, and its caption."""
-    parts = [p for p in (image.get("taken") or "", image.get("caption") or "") if p]
+def set_pages(images, image):
+    """The pictures of `images` in `image`'s set, by page ([image] when it is in none)."""
+    set_id = image.get("set")
+    if not set_id:
+        return [image]
+    return sorted((i for i in images if i.get("set") == set_id), key=lambda i: i.get("page", 0))
+
+
+def page_text(image, images=None):
+    """'page 2 of 3' for a page of a set ("page 2" without the note's pictures), else ""."""
+    if not image.get("set"):
+        return ""
+    if images is None:
+        return f"page {image.get('page', 1)}"
+    pages = set_pages(images, image)
+    number = next((n for n, i in enumerate(pages, 1) if i is image), image.get("page", 1))
+    return f"page {number} of {len(pages)}"
+
+
+def image_label(image, images=None):
+    """'2026-11-23 18:30 — Movement tab — page 2 of 3': when it was taken, its caption, its page."""
+    parts = [p for p in (image.get("taken") or "", image.get("caption") or "", page_text(image, images)) if p]
     return " — ".join(parts) or "Screenshot"
 
 
@@ -181,37 +225,59 @@ def merge_images(existing, incoming, replace_same_caption=False):
     """(pictures, report): `incoming` added to `existing`.
 
     A picture that is already there (the same contents) is skipped, so copying
-    twice does not double up. With `replace_same_caption`, a picture whose
-    caption another one already has takes that one's place (after a game
-    update: the new screenshot of the Movement tab replaces the old one).
-    The report counts what was added, replaced, skipped as already there and
-    left out because the note had MAX_IMAGES.
+    twice does not double up. With `replace_same_caption`, the pictures with a
+    caption that pictures already there have take their place (after a game
+    update: the new screenshots of the Movement tab replace the old ones, a
+    set of pages replacing the whole old set). The report counts what was
+    added, replaced, skipped as already there and left out because the note
+    had MAX_IMAGES.
     """
-    merged = [dict(i) for i in clean_images(existing)]
-    marks = {image_mark(i) for i in merged}
+    kept = [dict(i) for i in clean_images(existing)]
+    incoming = clean_images(incoming)
     report = {"added": 0, "replaced": 0, "skipped": 0, "full": 0}
-    for image in clean_images(incoming):
+
+    def key(image):
+        return clean_caption(image.get("caption")).casefold()
+
+    replacing = {}  # caption -> the indexes of the pictures it replaces
+    if replace_same_caption:
+        for caption in {key(i) for i in incoming if key(i)}:
+            old = [n for n, image in enumerate(kept) if key(image) == caption]
+            new = [image_mark(i) for i in incoming if key(i) == caption]
+            if old and [image_mark(kept[n]) for n in old] != new:
+                replacing[caption] = old
+    gone = {n for indexes in replacing.values() for n in indexes}
+    slots = {caption: [] for caption in replacing}
+    merged = []
+    for n, image in enumerate(kept):
+        for caption, indexes in replacing.items():
+            if n == indexes[0]:
+                merged.append(slots[caption])  # the new pictures go where the old ones began
+        if n not in gone:
+            merged.append(image)
+    marks = {image_mark(i) for n, i in enumerate(kept) if n not in gone}
+    count = len(kept) - len(gone)
+    for image in incoming:
         mark = image_mark(image)
         if mark in marks:
             report["skipped"] += 1
             continue
-        if replace_same_caption:
-            index = next(
-                (n for n, old in enumerate(merged) if same_caption(old["caption"], image["caption"])), None
-            )
-            if index is not None:
-                marks.discard(image_mark(merged[index]))
-                merged[index] = dict(image)
-                marks.add(mark)
-                report["replaced"] += 1
-                continue
-        if len(merged) >= MAX_IMAGES:
+        if count >= MAX_IMAGES:
             report["full"] += 1
             continue
-        merged.append(dict(image))
+        caption = key(image)
+        if caption in slots:
+            slots[caption].append(dict(image))
+            report["replaced"] += 1
+        else:
+            merged.append(dict(image))
+            report["added"] += 1
         marks.add(mark)
-        report["added"] += 1
-    return merged, report
+        count += 1
+    flat = []
+    for item in merged:
+        flat.extend(item if isinstance(item, list) else [item])
+    return flat, report
 
 
 def report_text(report):

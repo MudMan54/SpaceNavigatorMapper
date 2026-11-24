@@ -303,3 +303,35 @@ def test_fit_zoom_and_pan():
     assert zoom.clamp_offset((50, -9999), 3840, 2160, 1.0, 1280, 720) == (0.0, 720 - 2160)
     assert zoom.clamp_offset((0, 0), 640, 360, 1.0, 1280, 720) == (320.0, 180.0)
     assert zoom.percent_text(0.333) == "33%"
+
+
+# --- v108.191: pages of a series as a set ----------------------------------------
+def test_pages_of_a_set_are_kept_and_labelled():
+    first = ni.new_image(PNG + b"1", "Movement tab", set_id="a1b2c3d4", page=1, taken="2026-11-23 19:30")
+    second = ni.new_image(PNG + b"2", "Movement tab", set_id="a1b2c3d4", page=2, taken="2026-11-23 19:30")
+    alone = ni.new_image(PNG + b"3", "Audio", taken="2026-11-23 19:31")
+    images = [first, alone, second]
+    assert ni.clean_images(images) == images  # set and page are kept
+    assert ni.set_pages(images, second) == [first, second] and ni.set_pages(images, alone) == [alone]
+    assert ni.image_label(second, images) == "2026-11-23 19:30 — Movement tab — page 2 of 2"
+    assert ni.image_label(second) == "2026-11-23 19:30 — Movement tab — page 2"
+    assert ni.page_text(alone, images) == ""
+    bad = dict(first, set="NOT-HEX!", page=0)
+    assert "set" not in ni.clean_image(bad) and "page" not in ni.clean_image(bad)
+    assert ni.new_image(PNG, set_id="zz", page=1).get("set") is None
+
+
+def test_a_new_set_replaces_the_whole_old_set():
+    old = [ni.new_image(PNG + bytes([n]), "Movement tab", set_id="0000aaaa", page=n) for n in (1, 2, 3)]
+    other = ni.new_image(PNG + b"x", "Audio")
+    new = [ni.new_image(PNG + bytes([10 + n]), "movement tab", set_id="0000bbbb", page=n) for n in (1, 2)]
+    merged, report = ni.merge_images([other] + old, new, replace_same_caption=True)
+    assert [(i["caption"], i.get("set"), i.get("page")) for i in merged] == [
+        ("Audio", None, None),
+        ("movement tab", "0000bbbb", 1),
+        ("movement tab", "0000bbbb", 2),
+    ]
+    assert report == {"added": 0, "replaced": 2, "skipped": 0, "full": 0}
+    # The very same set again: nothing replaced, nothing doubled.
+    again, report = ni.merge_images(merged, new, replace_same_caption=True)
+    assert again == merged and report["skipped"] == 2

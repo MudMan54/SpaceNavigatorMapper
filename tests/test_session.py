@@ -1126,7 +1126,7 @@ def test_capture_in_5_s_and_a_monitor_chosen_by_hand(v190):
 def test_the_note_window_shows_pastes_and_saves_the_pictures(v190):
     dialog = _v190(v190, "note: the window shows the screenshots")["dialog"]
     assert [c for _t, c in dialog["tiles"]] == ["Movement tab", "Combat tab"]
-    assert dialog["summary"].startswith("2 of 24 · ") and dialog["modality"] == "Qt.WindowModal"
+    assert dialog["summary"].startswith("2 of 64 · ") and dialog["modality"] == "Qt.WindowModal"
     assert len(dialog["fonts"]) == 1  # all in the note's font
     assert dialog["buttons"]["Remove"] is False and dialog["buttons"]["Compare"] is True
     pasted = _v190(v190, "note: pasted pictures, then Save Note")
@@ -1154,3 +1154,35 @@ def test_pictures_go_into_other_profiles(v190):
     assert first[1] == ["Movement tab", "Combat tab", "Pasted one", ""] and first[2] == "Notes' own note."
     assert again[0] == "✔ Copied into 1 profile: 4 already there" and again[1] == first[1]
     assert _v190(v190, "note: a picture removed")["removed"] == ["Combat tab", "Pasted one", ""]
+
+
+# v108.191 -------------------------------------------------------------------
+def test_the_settings_are_taken_page_after_page_as_one_set(v190):
+    step = v190["series: three pages, Button 1 for each, Button 2 ends"]
+    probe = step["attrs"]["v190"]["series"]
+    assert probe["running"] and probe["page 1 status"].startswith(
+        "📷 Page 1 taken. Scroll down or go to the next tab, then Button 1"
+    )
+    # Button 1 without scrolling: the same picture is not kept.
+    assert probe["same page"] == "Page 3 not kept: the same as page 2 (scroll or change tab first)."
+    # The pages go into the file together when the series ends, as one set, pages 1 to 3.
+    assert probe["while taking, in the file"] == 0
+    assert [p[:3] for p in probe["pages"]] == [["Gameplay tab", n, True] for n in (1, 2, 3)]
+    assert probe["ended"]["line"] == "✔ 3 pages of Gameplay tab added to the note in game.json"
+    assert not probe["running after"] and probe["remembered"] is True
+    assert probe["screen"] is None  # the game's monitor chosen again: the hand-picked one forgotten
+    # Meanwhile Button 1 and 2 took pages and ended the series, and sent no keys; then Button 1's again.
+    grabs = [e for e in step["effects"] if e[1] == "screen-grab"]
+    assert not [e for e in step["effects"] if e[1] == "keys"] and len(grabs) >= 4
+    keys_after = [e for e in v190["series: Button 1 is its bind's again"]["effects"] if e[1] == "keys"]
+    assert keys_after and keys_after[0][2] == [[29, "down", ""], [31, "down", ""]]  # Ctrl+S
+
+
+def test_a_series_ends_by_itself_and_the_set_shows_in_the_note(v190):
+    idle, pages = _v190(v190, "series: ends after two minutes without a press")["idle"]
+    assert idle["why"] == "no press for two minutes" and pages == [1]
+    note = _v190(v190, "series: the set in the note")["series note"]
+    assert note["labels"] == ["page 1 of 3", "page 2 of 3", "page 3 of 3"]
+    assert note["selected"] == ["Gameplay tab"] * 3  # one page ticked: the whole set
+    assert note["captions"] == ["Gameplay"] * 3  # a caption typed on one page: the set's
+    assert note["viewer"].startswith("Gameplay — page 2 of 3")

@@ -46,7 +46,7 @@ from . import scaling as _ui_scaling
 from .auto_profiles_menu import AutoProfilesMixin
 from .axis_history_window import freeze_button_pressed
 from .axis_panel import AxisPanel
-from .capture_dialog import install_capture, make_camera_button
+from .capture_dialog import install_capture, make_camera_button, series_button_pressed
 from .editor_fit import fit_controls_to_text
 from .keyboard_popup import KeyboardPopup
 from .profile_buttons import ProfileButtonRow
@@ -707,7 +707,9 @@ class MainWindow(ProfilesMixin, TargetsMixin, AutoProfilesMixin, WindowChromeMix
 
         # v108.188: while the Axis History window is open, Button 1 freezes and
         # resumes its graphs, whatever it is bound to; its own key is not sent.
-        if freeze_button_pressed(self, idx, pressed):
+        # v108.191: while several pages are being captured, Button 1 takes the
+        # next page and Button 2 ends it, first.
+        if series_button_pressed(self, idx, pressed) or freeze_button_pressed(self, idx, pressed):
             if self._hw_btn_active[idx]:  # held since before the window opened: let go
                 if combo:
                     send_combo(combo, False)

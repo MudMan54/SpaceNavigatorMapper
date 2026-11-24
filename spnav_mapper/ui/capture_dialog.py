@@ -18,6 +18,15 @@ Which monitor, in order: the one chosen by hand for this profile, the one
 the game's window is on, the one the settings file names (its "Monitor"
 line, matched to the names Windows gives the monitors), the one the Mapper
 is not on.
+
+v108.191: the game's settings are captured as a set of pages, in order,
+from the first page to the last tab. With "Several pages" ticked, the
+capture is page 1; then, back in the game, the puck's Button 1 takes each
+next page (scrolled down, or the next tab) and Button 2 ends the series, whatever keys they are bound to (their keys are not sent
+meanwhile, as for Axis History's Button 1). A beep says each page was taken,
+two beeps that the series ended. The pages go into the note together when it
+ends: after Button 2, after MAX_PAGES pages, after SERIES_IDLE_S seconds
+without a press, or when the Mapper exits.
 """
 
 import os
@@ -40,7 +49,7 @@ from PyQt5.QtWidgets import (
 )
 
 from .. import game_settings as gs
-from ..note_images import SHRINK_WIDTH
+from ..note_images import MAX_PAGES, SHRINK_WIDTH, image_mark, new_set_id
 from ..paths import CONFIG_DIR
 from ..win32 import (
     bring_to_front,
@@ -65,6 +74,10 @@ DELAY_S = 5  # Capture in 5 s
 PENDING_CHECK_MS = 3000  # how often a waiting switch to Borderless looks whether the game has closed
 QUIET_CHECKS = 2  # the game not running at this many checks in a row: it has finished writing its file
 BACKUP_FOLDER = ("backups", "game_settings")
+SERIES_PREFERENCE = "capture_pages"  # ui_preferences.json: Several pages ticked last time
+SERIES_NEXT, SERIES_END = 1, 2  # the puck's buttons during a series
+SERIES_SETTLE_MS = 250  # after Button 1, before the page is captured (the list may still be moving)
+SERIES_IDLE_S = 120  # no press for this long: the series ends (and is kept)
 FILE_FILTER = "Game settings (*.txt *.txt0 *.txt1 *.cst *.ini *.cfg PROFSAVE_profile);;All files (*)"
 
 
@@ -307,6 +320,22 @@ class CaptureDialog(QDialog):
 
         self.shrink_chk.setChecked(shrink_wanted())
         layout.addWidget(self.shrink_chk)
+        from ..display_preferences import read_preferences
+
+        self.series_chk = QCheckBox(
+            "Several pages: then the puck's Button 1 takes each next page "
+            "(scrolled down, or the next tab); Button 2 ends"
+        )
+        self.series_chk.setToolTip(
+            "For the game's settings from the first page to the last tab. This capture is page 1; back "
+            "in the game, scroll down or go to the next tab, then press the SpaceNavigator's Button 1 "
+            f"for the next page (a beep each time); Button 2 ends (two beeps). Up to {MAX_PAGES} pages; "
+            f"the series also ends after {SERIES_IDLE_S // 60} minutes without a press.\nMeanwhile "
+            "Button 1 and Button 2 send no keys. The pages are kept together, in order, in the note: "
+            "MW4 settings · page 7 of 23."
+        )
+        self.series_chk.setChecked(bool(read_preferences().get(SERIES_PREFERENCE, False)))
+        layout.addWidget(self.series_chk)
         cap_row = QHBoxLayout()
         cap_row.addWidget(QLabel("Caption:"))
         self.caption_edit = QLineEdit()
@@ -466,6 +495,7 @@ class CaptureDialog(QDialog):
             "delay": self.delay,
             "caption": self.caption_edit.text(),
             "shrink": self.shrink_chk.isChecked(),
+            "series": self.series_chk.isChecked(),
             "borderless": bool(self.borderless_offered and self.borderless_chk.isChecked()),
             "offered": bool(self.borderless_offered),
             "files": files,
@@ -482,14 +512,21 @@ def open_capture(win):
     if getattr(win, "_capture_timer", None) is not None and win._capture_timer.isActive():
         win.statusBar().showMessage("A screenshot is already counting down.", 3000)
         return False
+    if series_running(win):
+        end_series(win, "the camera button")  # the pages so far are kept
     dialog = win._capture_dialog = CaptureDialog(win)
     if not dialog.exec_():  # Accepted (1), not Rejected (0)
         win.statusBar().showMessage("Screenshot cancelled", 2000)
         return False
     choice = win._capture_choice = dialog.choice()
+    from ..display_preferences import update_preference
     from .note_pictures import set_shrink_wanted
 
     set_shrink_wanted(choice["shrink"])
+    try:
+        update_preference(SERIES_PREFERENCE, bool(choice["series"]))
+    except OSError:
+        pass
     keep_capture_settings(win, choice["settings"])
     pending = gs.is_pending(_pending(), choice["files"]) if choice["files"] else False
     if choice["borderless"] and not pending:
@@ -582,40 +619,167 @@ def looks_black(image, grid=9):
         return False
 
 
-def take_capture(win, choice):
-    """Take the screenshot of the chosen monitor and add it to the note. True when added."""
-    from .note_pictures import add_note_images, image_from_qimage
-
+def grab_page(win, choice):
+    """(QImage, "") of the chosen monitor now, or (None, why not)."""
     screen = screen_named(choice["screen"])
     if screen is None:
-        win.statusBar().showMessage("✖ Screenshot not taken: that monitor is no longer connected.", 6000)
-        return False
+        return None, "that monitor is no longer connected"
     shot = screen.grabWindow(0)
     image = shot.toImage() if shot is not None and not shot.isNull() else None
     if image is None or image.isNull():
-        win.statusBar().showMessage("✖ Screenshot not taken: Windows gave no picture of that monitor.", 6000)
-        return False
+        return None, "Windows gave no picture of that monitor"
     if looks_black(image):
-        text = (
-            "The screenshot came out black, so it was not added to the note.\n\n"
-            "The game is most likely in exclusive fullscreen. Set it to Borderless "
-            f"(Graphics > Display > Display Mode), or use Capture in {DELAY_S} s and click back into the game."
-        )
-        win.statusBar().showMessage("✖ The screenshot came out black: not added.", 8000)
-        QMessageBox.warning(win, "Screenshot", text)
+        return None, "black"
+    return image, ""
+
+
+def beep(times=1):
+    """The system's beep, `times` times (the game is in front: the status bar cannot be seen)."""
+    for n in range(max(1, int(times))):
+        try:
+            if n:
+                QTimer.singleShot(220 * n, QApplication.beep)
+            else:
+                QApplication.beep()
+        except (AttributeError, RuntimeError):
+            pass
+
+
+BLACK_TEXT = (
+    "The screenshot came out black, so it was not added to the note.\n\n"
+    "The game is most likely in exclusive fullscreen. Set it to Borderless "
+    f"(Graphics > Display > Display Mode), or use Capture in {DELAY_S} s and click back into the game."
+)
+
+
+def take_capture(win, choice):
+    """Take the screenshot of the chosen monitor and add it to the note. True when taken.
+
+    v108.191: with "series" in `choice`, it is page 1 of a series (several pages):
+    the series starts, and the note gets its pages when it ends.
+    """
+    from .note_pictures import add_note_images, image_from_qimage
+
+    image, why = grab_page(win, choice)
+    if image is None:
+        if why == "black":
+            win.statusBar().showMessage("✖ The screenshot came out black: not added.", 8000)
+            QMessageBox.warning(win, "Screenshot", BLACK_TEXT)
+        else:
+            win.statusBar().showMessage(f"✖ Screenshot not taken: {why}.", 6000)
         return False
+    series = bool(choice.get("series"))
+    set_id = new_set_id() if series else ""
     record = image_from_qimage(image, choice.get("caption", ""), choice.get("shrink"))
     if record is None:
         win.statusBar().showMessage("✖ The screenshot could not be stored.", 6000)
         return False
-    _report, message = add_note_images(win, [record])
-    try:
-        QApplication.beep()
-    except (AttributeError, RuntimeError):
-        pass
     win._last_capture = {"screen": choice["screen"], "width": record["width"], "height": record["height"]}
+    if series:
+        record["set"], record["page"] = set_id, 1
+        start_series(win, choice, record)
+        beep()
+        return True
+    _report, message = add_note_images(win, [record])
+    beep()
     win.statusBar().showMessage(message, 6000)
     return True
+
+
+# --- Several pages: the series (v108.191) ------------------------------
+
+
+def series_running(win):
+    """True while a series of pages is being taken."""
+    return getattr(win, "_capture_series", None) is not None
+
+
+def start_series(win, choice, first):
+    """Page 1 is taken: Button 1 now takes the next pages, Button 2 ends."""
+    timer = getattr(win, "_series_idle", None)
+    if timer is None:
+        timer = win._series_idle = QTimer(win)
+        timer.setSingleShot(True)
+        timer.setInterval(SERIES_IDLE_S * 1000)
+        timer.timeout.connect(lambda: end_series(win, "no press for two minutes"))
+    win._capture_series = {"choice": choice, "set": first["set"], "pages": [first]}
+    timer.start()
+    win.statusBar().showMessage(
+        "📷 Page 1 taken. Scroll down or go to the next tab, then Button 1 for the next page; Button 2 ends.",
+        0,
+    )
+
+
+def series_button_pressed(win, idx, pressed):
+    """True when the puck's button `idx` belongs to a series of pages just now.
+
+    While a series runs, Button 1 takes the next page and Button 2 ends it
+    (on the press), whatever keys they are bound to.
+    """
+    if idx not in (SERIES_NEXT, SERIES_END) or not series_running(win):
+        return False
+    if pressed:
+        if idx == SERIES_NEXT:
+            QTimer.singleShot(SERIES_SETTLE_MS, lambda: next_page(win))
+        else:
+            end_series(win)
+    return True
+
+
+def next_page(win):
+    """Button 1 during a series: capture the next page (not when it is the same as the last)."""
+    from .note_pictures import image_from_qimage
+
+    series = getattr(win, "_capture_series", None)
+    if series is None:
+        return None
+    win._series_idle.start()  # another two minutes
+    choice, pages = series["choice"], series["pages"]
+    image, why = grab_page(win, choice)
+    if image is None:
+        reason = "it came out black" if why == "black" else why
+        win.statusBar().showMessage(f"✖ Page {len(pages) + 1} not taken: {reason}.", 0)
+        return None
+    record = image_from_qimage(image, choice.get("caption", ""), choice.get("shrink"))
+    if record is None:
+        return None
+    if image_mark(record) == image_mark(pages[-1]):
+        win.statusBar().showMessage(
+            f"Page {len(pages) + 1} not kept: the same as page {len(pages)} (scroll or change tab first).", 0
+        )
+        return None
+    record["set"], record["page"] = series["set"], len(pages) + 1
+    pages.append(record)
+    beep()
+    if len(pages) >= MAX_PAGES:
+        end_series(win, f"{MAX_PAGES} pages")
+        return record
+    win.statusBar().showMessage(
+        f"📷 Page {len(pages)} taken. Scroll down or go to the next tab, then Button 1; Button 2 ends.", 0
+    )
+    return record
+
+
+def end_series(win, why=""):
+    """End the series: its pages go into the note together (and into the profile file). Returns the line."""
+    from .note_pictures import add_note_images
+
+    series = getattr(win, "_capture_series", None)
+    if series is None:
+        return ""
+    win._capture_series = None
+    timer = getattr(win, "_series_idle", None)
+    if timer is not None:
+        timer.stop()
+    pages = series["pages"]
+    caption = series["choice"].get("caption", "").strip() or "the screenshot"
+    count = f"{len(pages)} page{'s' if len(pages) != 1 else ''}"
+    _report, message = add_note_images(win, pages, f"{count} of {caption} added to the note")
+    line = message + (f" (ended: {why})" if why else "")
+    beep(2)
+    win.statusBar().showMessage(line, 8000)
+    win._last_series = {"pages": len(pages), "why": why, "line": line}
+    return line
 
 
 # --- Switching to Borderless once the game has closed ----------------------------
@@ -701,5 +865,6 @@ def install_capture(win):
     if not hasattr(win, "capture_settings"):
         win.capture_settings = {}
     win._capture_timer = None
+    win._capture_series = None
     if _pending():
         start_pending_watch(win)

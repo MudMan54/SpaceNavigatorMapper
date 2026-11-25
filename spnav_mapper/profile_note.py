@@ -19,11 +19,16 @@ PC the note has not been opened on.
 v108.190: a note can also hold screenshots, under "images" (note_images.py),
 written only when it has some. last_config.json leaves them out while a
 profile file is loaded (without_note_images()): that file has them.
+
+v108.195: the note also keeps when it was last saved, under "saved"
+("2026-11-25 14:05"), shown in the Profile Note window beside the profile's
+name.
 """
 
 import copy
 import hashlib
 import json
+from datetime import datetime
 
 from .backups import save_with_backup
 from .note_images import clean_images, images_summary, merge_images
@@ -37,6 +42,7 @@ UNREAD, READ, PLAIN = "unread", "read", "plain"  # what the profile name shows
 
 READ_PREFERENCE = "profile_notes_read"  # ui_preferences.json: the marks of the notes opened on this PC
 READ_KEEP = 200  # notes remembered; the oldest are dropped beyond that
+SAVED_FORMAT = "%Y-%m-%d %H:%M"  # v108.195: when the note was saved, as a screenshot's "taken"
 
 
 def clean_note(text):
@@ -61,17 +67,34 @@ def note_from_config(cfg):
     return text, bool(text and note.get("important"))
 
 
+def note_saved_now(now=None):
+    """When a note saved now was saved, as kept in the profile (v108.195): "2026-11-25 14:05"."""
+    return (now or datetime.now()).strftime(SAVED_FORMAT)
+
+
+def clean_saved(value):
+    """A note's saved time as it is kept: a short string, else ""."""
+    return value.strip()[:40] if isinstance(value, str) else ""
+
+
+def note_saved_from_config(cfg):
+    """When the note in profile data `cfg` was last saved (v108.195); "" when not recorded."""
+    note = cfg.get("note") if isinstance(cfg, dict) else None
+    return clean_saved(note.get("saved")) if isinstance(note, dict) else ""
+
+
 def note_images_from_config(cfg):
     """The screenshots of the note in profile data `cfg` (v108.190): [] when it has none."""
     note = cfg.get("note") if isinstance(cfg, dict) else None
     return clean_images(note.get("images")) if isinstance(note, dict) else []
 
 
-def note_to_config(text, important, images=()):
+def note_to_config(text, important, images=(), saved=""):
     """The "note" entry of a profile file for this note, or None when it has no text and no screenshots.
 
     "images" is written only when there are some (v108.190), so a note of
-    text alone is written as before.
+    text alone is written as before; "saved", when the note was saved, only
+    when it is known (v108.195).
     """
     text = clean_note(text)
     images = clean_images(list(images or ()))
@@ -80,12 +103,15 @@ def note_to_config(text, important, images=()):
     entry = {"text": text, "important": bool(text and important)}
     if images:
         entry["images"] = images
+    saved = clean_saved(saved)
+    if saved:
+        entry["saved"] = saved
     return entry
 
 
-def put_note(cfg, text, important, images=()):
+def put_note(cfg, text, important, images=(), saved=""):
     """Set (or, without text or screenshots, remove) the note in profile data `cfg`; returns `cfg`."""
-    entry = note_to_config(text, important, images)
+    entry = note_to_config(text, important, images, saved)
     if entry is None:
         cfg.pop("note", None)
     else:
@@ -117,19 +143,21 @@ def update_profile_file(path, change, backup_directory):
     return save_with_backup(path, cfg, backup_directory)
 
 
-def write_note_to_profile(path, text, important, backup_directory, images=KEEP, extra=None):
+def write_note_to_profile(path, text, important, backup_directory, images=KEEP, extra=None, saved=KEEP):
     """Write only the note into the profile file `path`; the rest of the file stays as it is.
 
     v108.190: `images` are the note's screenshots (KEEP: those in the file
     stay), and `extra` other profile fields written with it (the capture
-    prompt's settings), in the same save. The file's previous contents go to
+    prompt's settings), in the same save. v108.195: `saved`, when the note
+    was saved (KEEP: as the file has it). The file's previous contents go to
     the backups folder first, as with every save. Raises OSError or
     ValueError when the file cannot be read as a profile or written.
     """
 
     def change(cfg):
         kept = note_images_from_config(cfg) if images is KEEP else images
-        put_note(cfg, text, important, kept)
+        when = note_saved_from_config(cfg) if saved is KEEP else saved
+        put_note(cfg, text, important, kept, when)
         for key, value in (extra or {}).items():
             if value is None:
                 cfg.pop(key, None)
@@ -150,7 +178,7 @@ def copy_images_to_profile(path, images, backup_directory, replace_same_caption=
     text, important = note_from_config(cfg)
     merged, report = merge_images(note_images_from_config(cfg), images, replace_same_caption)
     if report["added"] or report["replaced"]:
-        put_note(cfg, text, important, merged)
+        put_note(cfg, text, important, merged, note_saved_now())  # v108.195: its note changed now
         save_with_backup(path, cfg, backup_directory)
     return report
 

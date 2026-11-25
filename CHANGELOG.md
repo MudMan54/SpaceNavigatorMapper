@@ -5,6 +5,46 @@ with every update since. The user's README is the PDF reference manual,
 `spnav_mapper/resources/SpaceNavigator_Mapper_README.pdf`: right-click the
 "SpaceNavigator Mapper" title in the app to open it.
 
+## v108.195 — The Profile Note window: its backup, check marks and saved date; Save/Reload's full text
+
+- **Save/Reload is no longer cut off** (Don's request after v108.194): the
+  camera button is now one and a half times as wide as it is tall (it
+  spanned the Auto Load selector), and Save/Reload, Save as and Load share
+  the room up to it, each at least its text's width
+  (`share_room()`, `target_row_places()`, `camera_width_for()`). The header
+  is no wider for it.
+- **The Profile Note window**:
+  - The text above the note now reads *Profile notes: Requirements for the
+    SpaceNavigator Mapper to function with the game. Example: In-game
+    configurations, such as binds and settings. The SpaceNavigator Mapper
+    requires administrator privileges.*, and the pictures' heading *Capture
+    images of in-game settings* (was *Screenshots*).
+  - **The game settings backup** is in it too: the line *Game settings
+    backup:* with the **Backup ▾** menu of the screenshot window (the same
+    six items, `game_backup.py`, shared by both windows). The settings file
+    is still chosen in the screenshot window (Browse…).
+  - **The note box is shorter**: five lines of its font when the window
+    opens (four at least); it still grows with the window.
+  - **The thumbnails show all they hold**: the row of pictures is as tall
+    as a tile in the window's font (its picture, when it was taken, its
+    caption), with the scroll bar under it (`fit_height()`).
+  - **Selection is a check mark on the picture**: a round mark at its top
+    right corner, faint until ticked, then white on green, and a green
+    frame around the tile. A click on the picture ticks it too; a
+    double-click opens it in the viewer and leaves the tick as it was.
+  - **The buttons under the pictures are spread evenly** across the window:
+    Add Image… at the left, Remove at the right, the same room between each.
+  - **The line beside Save Note** shows the profile's name and when its note
+    was saved (*Profile: MW4 · Note saved 2026-11-25 14:05*); what Save Note
+    does is now its tip. The note keeps that time in the profile file as
+    `"saved"`, written by Save Note, by a screenshot added to the note, and
+    by Copy to Profiles… in the profiles it copies into. A note saved before
+    v108.195 shows *date not recorded*.
+- **Every button shows that it is pressed**: a darker face while held down
+  (the blue buttons, Target, Save/Reload, Save as, Profile:, the viewer's
+  and Axis History's All).
+- Untested on Windows, like v108.178 to v108.194.
+
 ## v108.194 — Game settings backup in the screenshot window; the window stays open
 
 - **Backup ▾** in the screenshot window (Don's request after v108.193): the

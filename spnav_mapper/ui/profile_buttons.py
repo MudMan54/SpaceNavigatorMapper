@@ -4,9 +4,10 @@ Target's row and Button 1's row start where the "Profile:" button starts and
 end where the Auto Load selector ends, in every Display size:
 
 * Target's row: Target (two fifths of the row; its text's width at the
-  Display sizes below 100%), then Save/Reload, Save as and Load sharing
-  equally the room up to where the profile name box ends, then the camera
-  button (v108.190) under the Auto Load selector, as wide as it.
+  Display sizes below 100%), then Save/Reload, Save as and Load sharing the
+  room equally, each at least its text's width (v108.195), then the camera
+  button (v108.190), one and a half times as wide as it is tall, ending
+  where the Auto Load selector ends.
 * Button 1's row (under the header): Button 1 and Button 2 at their own
   width; their two comment boxes share the rest equally.
 
@@ -22,6 +23,7 @@ from PyQt5.QtWidgets import QSizePolicy, QWidget
 
 BUTTONS = 3  # Save/Reload, Save as and Load
 CAMERA_ICON = 0.72  # the camera icon's side, as a part of its button's height
+CAMERA_ASPECT = 1.5  # the camera button's width, as a part of its height (v108.195)
 WATCHED = (QEvent.Move, QEvent.Resize, QEvent.Show)
 
 
@@ -39,32 +41,66 @@ def profile_button_widths(row_width, spacing, beside_width, target_width=None):
     return int(target_width), max(1, int(room // BUTTONS))
 
 
-def target_row_places(left, name_right, selector_left, selector_right, spacing, target_width, minimums=()):
-    """[(x, width)] of Target, Save/Reload, Save as, Load and the camera (v108.193).
+def share_room(room, wanted):
+    """Widths for buttons sharing `room` (v108.195): equal, but each at least its `wanted` width.
 
-    Target starts at `left`; Load ends at `name_right`, where the profile
-    name box ends; the camera spans the Auto Load selector, `selector_left`
-    to `selector_right`. The three share their room equally, the last taking
-    the pixels left over. `minimums` are the four buttons' minimum widths:
-    Target gives up width, down to its own minimum, for the three to keep
-    theirs.
+    A button whose text needs more than an equal share gets what it needs;
+    the others share what is left equally (the last one the pixels left
+    over). When the room is too small for all, they share it equally.
+    """
+    count = len(wanted)
+    if count == 0:
+        return []
+    fixed = {}
+    while len(fixed) < count:
+        free = [n for n in range(count) if n not in fixed]
+        share = (room - sum(fixed.values())) // len(free)
+        grow = [n for n in free if wanted[n] > share]
+        if not grow:
+            break
+        for n in grow:
+            fixed[n] = wanted[n]
+    if sum(fixed.values()) > room:  # not enough for all: equal shares
+        fixed = {}
+    free = [n for n in range(count) if n not in fixed]
+    share = max(1, (room - sum(fixed.values())) // max(1, len(free)))
+    widths = [fixed.get(n, share) for n in range(count)]
+    widths[free[-1] if free else -1] += room - sum(widths)
+    return [max(1, w) for w in widths]
+
+
+def target_row_places(left, right, spacing, target_width, camera_width, minimums=(), wanted=()):
+    """[(x, width)] of Target, Save/Reload, Save as, Load and the camera (v108.193; v108.195).
+
+    Target starts at `left`; the camera ends at `right`, where the Auto Load
+    selector ends, `camera_width` wide; Save/Reload, Save as and Load share
+    the room between, each at least its `wanted` width (its text's), so
+    Save/Reload is not cut off. `minimums` are the four buttons' minimum
+    widths: Target gives up width, down to its own minimum, for the three to
+    keep theirs.
     """
     minimums = list(minimums) + [0] * (BUTTONS + 1 - len(minimums))
+    wanted = list(wanted) + [0] * (BUTTONS - len(wanted))
     target_min, others_min = minimums[0], max(minimums[1:])
+    camera_left = right - camera_width
     target_width = max(int(target_width), target_min)
-    room = name_right - left - target_width - BUTTONS * spacing
-    if room < BUTTONS * others_min:
-        target_width = max(target_min, target_width - (BUTTONS * others_min - room))
-        room = name_right - left - target_width - BUTTONS * spacing
-    each = max(1, room // BUTTONS)
+    room = camera_left - left - target_width - (BUTTONS + 1) * spacing
+    need = max(BUTTONS * others_min, sum(max(w, others_min) for w in wanted[:BUTTONS]))
+    if room < need:
+        target_width = max(target_min, target_width - (need - room))
+        room = camera_left - left - target_width - (BUTTONS + 1) * spacing
     places = [(left, target_width)]
     x = left + target_width + spacing
-    for n in range(BUTTONS):
-        width = each if n < BUTTONS - 1 else max(1, name_right - x)
+    for width in share_room(room, [max(w, others_min) for w in wanted[:BUTTONS]]):
         places.append((x, width))
         x += width + spacing
-    places.append((selector_left, max(1, selector_right - selector_left)))
+    places.append((camera_left, camera_width))
     return places
+
+
+def camera_width_for(height, minimum, selector_width):
+    """The camera button's width (v108.195): one and a half times its height, no wider than the selector."""
+    return max(1, min(int(selector_width), max(int(minimum), round(height * CAMERA_ASPECT))))
 
 
 def button_row_places(left, right, spacing, first_width, second_width):
@@ -197,25 +233,31 @@ class TargetRow(JustifiedRow):
         self.watch(profile_button, name_box, selector)
 
     def widths(self, hint=True):
-        """Target and the three with their gaps (the camera stands under the selector)."""
+        """Target and the three with their gaps.
+
+        The camera is not counted: it stands under the Auto Load selector
+        (no wider than it), whose width the Profile row already holds, so
+        the header, and the credit grown into the Refresh button's room, are
+        as before.
+        """
         return sum(_width(c, hint) for c in (self.target, *self.buttons)) + BUTTONS * self.spacing
 
     def places(self):
         """[(x, width)] of Target, the three and the camera now."""
-        left, right, measured = self.span()
+        left, right, _measured = self.span()
         selector_width = max(1, self.selector.width() or self.selector.sizeHint().width())
-        if measured:
-            selector_left = x_in(self, self.selector)
-            name_right = x_in(self, self.name_box) + self.name_box.width()
-        else:
-            selector_left = right - selector_width
-            name_right = selector_left - self.spacing
         if self.compact:
             target_width = self.target.sizeHint().width()
         else:
             target_width = profile_button_widths(right - left, self.spacing, selector_width)[0]
         minimums = [_width(c, False) for c in (self.target, *self.buttons)]
-        return target_row_places(left, name_right, selector_left, right, self.spacing, target_width, minimums)
+        wanted = [b.sizeHint().width() for b in self.buttons]
+        camera = 0
+        if self.camera is not None:
+            camera = camera_width_for(
+                control_height(self.camera), self.camera.minimumSizeHint().width(), selector_width
+            )
+        return target_row_places(left, right, self.spacing, target_width, camera, minimums, wanted)
 
     def place(self):
         """Put Target, the three and the camera in their places, and size the camera's icon to its button."""

@@ -372,7 +372,11 @@ class ProfilesMixin:
             cfg["game_files"] = dict(self.game_files)
         # v108.187: the profile's note, written only when there is one (v108.190: with its pictures).
         return put_note(
-            cfg, self.profile_note, self.profile_note_important, getattr(self, "profile_note_images", [])
+            cfg,
+            self.profile_note,
+            self.profile_note_important,
+            getattr(self, "profile_note_images", []),
+            getattr(self, "profile_note_saved", ""),  # v108.195
         )
 
     def _target_fields(self):

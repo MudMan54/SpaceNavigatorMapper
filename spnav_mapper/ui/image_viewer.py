@@ -270,6 +270,7 @@ def _window_setup(window, title):
 DARK_SHEET = (
     "QWidget { background:#1f2937; color:#e5e7eb; } "
     "QPushButton { background:#374151; border:1px solid #4b5563; border-radius:4px; padding:4px 10px; } "
+    "QPushButton:pressed { background:#111827; border-color:#60a5fa; color:#ffffff; } "  # v108.195
     "QPushButton:disabled { color:#6b7280; }"
 )
 

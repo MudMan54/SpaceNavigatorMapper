@@ -56,6 +56,22 @@ from ..paths import CONFIG_DIR
 from .scaling import S
 
 THUMB_W, THUMB_H = 208, 117  # 16:9, before the Display size
+CHECK_D = 30  # v108.195: the selection's check mark on a thumbnail, round, before the Display size
+
+
+def check_sheet():
+    """The check mark's look: faint until ticked, then white on green (v108.195)."""
+    radius = S(CHECK_D) // 2
+    return (
+        f"QPushButton#ThumbCheck {{ background-color:rgba(15,23,42,0.70); color:rgba(255,255,255,0.45); "
+        f"border:{S(2)}px solid rgba(255,255,255,0.80); border-radius:{radius}px; padding:0px; "
+        "font-weight:700; } "
+        "QPushButton#ThumbCheck:hover { color:rgba(255,255,255,0.85); } "
+        "QPushButton#ThumbCheck:checked { background-color:#16a34a; color:#ffffff; border-color:#ffffff; } "
+        "QPushButton#ThumbCheck:pressed { background-color:#15803d; color:#ffffff; }"
+    )
+
+
 _PIXMAPS = {}  # mark -> QPixmap: the last pictures decoded (a 4K one is about 33 MB in memory)
 _PIXMAPS_KEEP = 4
 _THUMBS = {}  # (mark, width, height) -> QPixmap: thumbnails, small
@@ -232,7 +248,7 @@ def add_note_images(win, images, what="Screenshot added to the note"):
 
 
 class NoteThumb(QFrame):
-    """One picture of the note: its thumbnail, when it was taken, its caption and Select."""
+    """One picture of the note: its thumbnail with its check mark, when it was taken, and its caption."""
 
     def __init__(self, strip, image, index):
         """Build the tile for `image`, the `index`th picture of `strip`'s dialog."""
@@ -252,10 +268,9 @@ class NoteThumb(QFrame):
             self.picture.setText("(cannot be shown)")
         self.picture.setToolTip(
             f"{image_label(image, strip.images)}\n{image.get('width', 0)} × {image.get('height', 0)}, "
-            f"{size_text(image_size(image))}\nDouble-click: open it. Right-click: more."
+            f"{size_text(image_size(image))}\nClick: select it. Double-click: open it. Right-click: more."
         )
         self.picture.setCursor(Qt.PointingHandCursor)
-        self.picture.mouseDoubleClickEvent = lambda event=None: strip.view(self.index)
         layout.addWidget(self.picture)
         page = page_text(image, strip.images)  # v108.191: "page 2 of 3" in a set
         self.taken = QLabel(" · ".join(p for p in (image.get("taken") or "", page) if p))
@@ -265,12 +280,49 @@ class NoteThumb(QFrame):
         self.caption.setMaxLength(80)
         self.caption.textEdited.connect(self._caption_edited)
         layout.addWidget(self.caption)
-        self.select = QCheckBox("Select")
-        self.select.setToolTip("Select pictures for View, Compare, Copy, Copy to Profiles… and Remove.")
-        self.select.toggled.connect(lambda on: strip.select_set(self.index, on))
-        layout.addWidget(self.select)
-        self.setFixedWidth(S(THUMB_W) + S(12))
+        # v108.195: the selection is a check mark on the picture (a click on the picture ticks it
+        # too), and a selected tile has a green frame.
+        self.select = QPushButton("✔", self.picture)
+        self.select.setObjectName("ThumbCheck")
+        self.select.setCheckable(True)
+        self.select.setFixedSize(S(CHECK_D), S(CHECK_D))
+        self.select.move(S(THUMB_W) - S(CHECK_D) - S(4), S(4))
+        self.select.setCursor(Qt.PointingHandCursor)
+        self.select.setToolTip(
+            "Select: tick pictures for View, Compare, Copy, Copy to Profiles… and Remove "
+            "(a click on the picture ticks it too)."
+        )
+        self.select.toggled.connect(self._selected)
+        self.picture.mousePressEvent = self._picture_pressed
+        self.picture.mouseDoubleClickEvent = self._picture_double_clicked
+        self._show_selected(False)
+        self.setFixedWidth(S(THUMB_W) + S(12) + 2 * S(2))  # v108.195: and its frame
         self.contextMenuEvent = self._menu
+
+    def _picture_pressed(self, event=None):
+        """A click on the picture ticks (or unticks) it (v108.195); a right-click opens its menu."""
+        try:
+            if event is not None and event.button() != Qt.LeftButton:
+                return
+        except AttributeError:
+            pass
+        self.select.toggle()
+
+    def _picture_double_clicked(self, event=None):
+        """A double-click opens the picture; its first click's tick is taken back."""
+        self.select.toggle()
+        self.strip.view(self.index)
+
+    def _selected(self, on):
+        """Ticked or unticked: the green frame, and its set's other pages with it."""
+        self._show_selected(on)
+        self.strip.select_set(self.index, on)
+
+    def _show_selected(self, on):
+        """A selected tile has a green frame (the same width unselected, so nothing moves)."""
+        colour = "#16a34a" if on else "#334155"
+        self.setStyleSheet(f"QFrame#NoteThumb {{ border:{S(2)}px solid {colour}; border-radius:{S(6)}px; }}")
+        self.select.setStyleSheet(check_sheet())
 
     def _caption_edited(self, text):
         """A caption typed: kept with the picture, and the other pages of its set (Save Note writes it)."""
@@ -326,7 +378,7 @@ class NoteThumbStrip(QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(S(6))
         head = QHBoxLayout()
-        self.title = QLabel("Screenshots")
+        self.title = QLabel("Capture images of in-game settings")  # v108.195 (was "Screenshots")
         head.addWidget(self.title)
         head.addStretch(1)
         self.summary = QLabel("")
@@ -335,7 +387,7 @@ class NoteThumbStrip(QWidget):
         self.scroll = QScrollArea()
         self.scroll.setWidgetResizable(True)
         self.scroll.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-        self.scroll.setFixedHeight(S(THUMB_H) + S(130))
+        self.scroll.setFixedHeight(S(THUMB_H) + S(130))  # until fit_height(), in the window's font
         self.row_widget = QWidget()
         self.row = QHBoxLayout(self.row_widget)
         self.row.setContentsMargins(S(4), S(4), S(4), S(4))
@@ -348,7 +400,7 @@ class NoteThumbStrip(QWidget):
         )
         self.empty.setWordWrap(True)
         layout.addWidget(self.empty)
-        buttons = QHBoxLayout()
+        buttons = self.button_row = QHBoxLayout()
         buttons.setSpacing(S(6))
         self.add_btn = QPushButton("Add Image…")
         self.add_btn.setToolTip("Add PNG or JPEG files to the note.")
@@ -389,8 +441,9 @@ class NoteThumbStrip(QWidget):
             self.copy_to_btn,
             self.remove_btn,
         ):
+            if buttons.count():
+                buttons.addStretch(1)  # v108.195: the same room between each, across the width
             buttons.addWidget(button)
-        buttons.addStretch(1)
         layout.addLayout(buttons)
         self.shrink_chk = QCheckBox(
             f"Keep new pictures at most {SHRINK_WIDTH} pixels wide (about half the size)"
@@ -430,6 +483,7 @@ class NoteThumbStrip(QWidget):
         if font is not None:
             for widget in [self] + self.findChildren(QWidget):
                 widget.setFont(font)
+            self.fit_height()  # v108.195: all of each tile shows
         self.selection_changed()
 
     def _summary(self):
@@ -439,6 +493,35 @@ class NoteThumbStrip(QWidget):
         total = sum(image_size(i) for i in self.images)
         count = len(self.images)
         return f"{count} of {MAX_IMAGES} · {size_text(total)} in the profile file"
+
+    def tile_height(self):
+        """A tile's height in the window's font: its picture, when it was taken and its caption (v108.195)."""
+        from PyQt5.QtGui import QFontMetrics
+
+        from .scaling import input_padding
+
+        font = getattr(self.dialog, "note_font", None) or self.font()
+        line = QFontMetrics(font).height()
+        caption = line + 2 * input_padding()[0] + S(10)  # the box's padding, frame and own margins
+        height = 2 * S(6) + 2 * S(2) + S(THUMB_H) + 2 * S(4) + line + caption  # margins, frame
+        for tile in self.tiles[:1]:
+            try:
+                tile.ensurePolished()
+                height = max(height, tile.sizeHint().height())
+            except AttributeError:
+                pass
+        return height
+
+    def fit_height(self):
+        """Make the row of pictures tall enough to show all of each tile, with the scroll bar under it."""
+        try:
+            bar = self.scroll.horizontalScrollBar().sizeHint().height()
+        except AttributeError:
+            bar = 0
+        bar = max(bar, S(17))
+        height = self.tile_height() + 2 * S(4) + bar + S(6)  # the row's margins, the bar, the frame
+        self.scroll.setFixedHeight(height)
+        return height
 
     def changed(self):
         """A caption was typed: Save Note writes it."""
@@ -472,6 +555,7 @@ class NoteThumbStrip(QWidget):
                 box.blockSignals(True)
                 box.setChecked(bool(on))
                 box.blockSignals(False)
+                self.tiles[n]._show_selected(bool(on))
         self.selection_changed()
 
     def set_caption(self, index, text):

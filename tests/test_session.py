@@ -6,6 +6,7 @@ callbacks, without Windows, a SpaceNavigator or a display.
 
 import json
 import pathlib
+import re
 import subprocess
 import sys
 
@@ -29,6 +30,15 @@ def run_session(tmp_path, script, kind="package", source=ROOT):
     )
     checkpoints = json.loads(out.read_text(encoding="utf-8"))
     return {c["label"]: c for c in checkpoints if "snapshot" in c or "trace" in c}
+
+
+def _dated(note):
+    """A note as written by the Mapper (v108.195): with when it was saved, which is checked, then left out."""
+    import re
+
+    note = dict(note)
+    assert re.fullmatch(r"\d{4}-\d\d-\d\d \d\d:\d\d", note.pop("saved", "")), note
+    return note
 
 
 def keys(checkpoint):
@@ -753,7 +763,7 @@ def test_profile_note_flashes_the_name_until_it_is_opened(v187):
     # the name is red, not flashing.
     saved = v187["note: saved, important"]
     text = "Set Prone to Hold in the game.\nRun the Mapper as Administrator."
-    assert json.loads(saved["configs"]["game.json"][-1])["note"] == {"text": text, "important": True}
+    assert _dated(json.loads(saved["configs"]["game.json"][-1])["note"]) == {"text": text, "important": True}
     assert saved["snapshot"]["status"] == "✔ Note saved in game.json"
     note = saved["attrs"]["note"]
     assert (note["text"], note["important"], note["seen"], note["flashing"]) == (text, True, True, False)
@@ -807,7 +817,7 @@ def test_profile_note_flashes_the_name_until_it_is_opened(v187):
     assert fonts["controls"] == [fonts["menu"]] and fonts["text"] == fonts["menu"]
     assert fonts["sheet"] == f"QWidget{{font-size:{fonts['menu']:.1f}pt;}}"
     assert fonts["text sheet"] == f"font-size:{fonts['menu']:.1f}pt; }}"
-    assert json.loads(changed["configs"]["game.json"][-1])["note"] == {
+    assert _dated(json.loads(changed["configs"]["game.json"][-1])["note"]) == {
         "text": "Only a remark.",
         "important": False,
     }
@@ -1024,11 +1034,15 @@ def _v190(v190, label):
 
 def test_the_camera_button_follows_load(v190):
     button = _v190(v190, "camera: beside Load")["button"]
-    # v108.193: in Target's row after Load, under the Auto Load selector and as wide as it
-    # (860 to 1060, the row starting at 24), so the row ends where the Profile row ends.
+    # v108.193: in Target's row after Load, under the Auto Load selector (1360 to 1560, the row
+    # starting at 24), so the row ends where the Profile row ends.
     assert button["row"] == ["Target: MANUAL ON", "Save/Reload", "Save as", "Load", ""]
-    assert button["load right"] == 852 - 24 and button["camera"][:2] == [860 - 24, 200]
-    assert button["camera"][2] == button["camera"][3]  # as tall as Load
+    # v108.195: the camera one and a half times as wide as it is tall, ending where the selector ends.
+    x, width, height, load_height = button["camera"]
+    assert (
+        x + width == 1560 - 24 and width == round(height * 1.5) and height == load_height
+    )  # as tall as Load
+    assert button["load right"] == x - button["spacing"]
     assert button["camera is extra"] and button["name"] == "CameraButton"
     assert button["tip"].startswith("Screenshot for the profile's note")
     # As tall as Load (the snapshot's button sizes).
@@ -1242,6 +1256,53 @@ def test_the_screenshot_window_stays_open_on_another_monitor(v190):
     assert window["captures"] == 1 and not window["closed"] and window["cancel"] == "Close"
     assert window["stay"] == "This window stays open: it is on another monitor than the one captured."
     assert window["status"] == "✔ Screenshot added to the note in game.json"
+
+
+def test_v195_profile_note_window(v190):
+    # v108.195: Don's wording above the note and over the pictures.
+    probe = _v190(v190, "note window: backup, check marks, saved date (v108.195)")["note 195"]
+    assert probe["intro"] == (
+        "Profile notes: Requirements for the SpaceNavigator Mapper to function with the game. "
+        "Example: In-game configurations, such as binds and settings. "
+        "The SpaceNavigator Mapper requires administrator privileges."
+    )
+    assert probe["title"] == "Capture images of in-game settings"
+    # Beside Save Note: the profile's name and when its note was saved (what Save Note does is its tip).
+    assert re.fullmatch(r"Profile: game   ·   Note saved \d{4}-\d\d-\d\d \d\d:\d\d", probe["where"])
+    assert probe["save tip"].startswith("Write the note, with its screenshots, into game.json at once")
+    saved, where, kept = probe["saved"]
+    assert re.fullmatch(r"\d{4}-\d\d-\d\d \d\d:\d\d", saved) and where.endswith(saved) and kept
+    # The game's settings backup, as in the screenshot window, its menu in the drop-downs' font.
+    assert probe["backup before"] == "none in this profile"
+    menu = probe["backup menu"]
+    assert menu[0] == "Back up the game's settings into the profile" and len(menu) == 6
+    assert probe["menu font"][0] == probe["menu font"][1]
+    assert probe["backed up"] == [True, True] and probe["message"].startswith("✔ Backed up 3 files as game_")
+    assert probe["compare"] is True and probe["removed"] == [True, False]
+    # A shorter note box; the buttons spread evenly across the width.
+    least, opens, before, line = probe["note box"]
+    assert (least, opens) == (4 * line + 18, 5 * line + 18) and opens < before
+    row = probe["row"]
+    assert row[::2] == ["Add Image…", "Paste", "View", "Compare", "Copy", "Copy to Profiles…", "Remove"]
+    assert set(row[1::2]) == {"stretch"}
+    # The row of pictures is as tall as a tile in the window's font, scroll bar and all.
+    scroll, tile, _before = probe["heights"]
+    assert scroll > tile
+    # The selection: a round check mark on the picture; a click on the picture ticks it, a
+    # double-click opens it and leaves it as it was; a ticked tile has a green frame.
+    check = probe["check"]
+    assert (check["class"], check["name"], check["text"], check["checkable"]) == (
+        "QPushButton",
+        "ThumbCheck",
+        "✔",
+        True,
+    )
+    assert check["size"][0] == check["size"][1] == check["size"][2] and check["on the picture"]
+    assert probe["clicked"] == [True, [0], True]
+    assert probe["double-clicked"] == [False, [], 1]
+    assert probe["frames"] == [False, True]
+    # Every button shows that it is pressed.
+    assert len(probe["pressed"]["main"]) == 5 and probe["pressed"]["viewer"] is True
 
 
 def test_the_game_settings_backup(v190):

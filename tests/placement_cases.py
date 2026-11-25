@@ -1722,6 +1722,14 @@ def profile_buttons_case():
     row.setGeometry(24, 70, 1036, 52)  # as wide as the Profile row, under it
     row.place()
     out["target row"] = [[b.geometry().x(), b.geometry().y(), b.geometry().width()] for b in buttons]
+    out["hints"] = [b.sizeHint().width() for b in buttons[1:4]]
+    # v108.195: a Save/Reload text wider than an equal share gets its width; the others share the rest.
+    buttons[1].setText("Save/Reload — a much longer label than its share")
+    row.place()
+    out["long save"] = [[b.geometry().x(), b.geometry().width()] for b in buttons]
+    out["long hint"] = buttons[1].sizeHint().width()
+    buttons[1].setText("Save/Reload")
+    row.place()
     out["target row parents"] = all(b.parent() is row for b in buttons)
     out["camera icon"] = buttons[4]._spnav_icon_side
     # The selector grows (a larger font): the camera follows it, Load the name box.
@@ -1736,6 +1744,11 @@ def profile_buttons_case():
     compact.place()
     out["compact row"] = [small[0].geometry().width(), small[0].sizeHint().width(), small[3].geometry().x()]
     out["compact load right"] = small[3].geometry().x() + small[3].geometry().width()
+    out["compact camera"] = [
+        small[4].geometry().x(),
+        small[4].geometry().width(),
+        small[4].sizeHint().height(),
+    ]
     # The minimum: Target and the three with their gaps, not the camera.
     out["minimum"] = [
         row.minimumSizeHint().width(),

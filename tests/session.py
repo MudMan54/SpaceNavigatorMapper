@@ -733,9 +733,9 @@ def v190(W):
         row = W()._profile_buttons
         camera = W()._camera_btn
         W().profile_button.setGeometry(24, 10, 120, 54)
-        W().profile_display.setGeometry(152, 10, 700, 54)
-        W().auto_chk.setGeometry(860, 10, 200, 54)
-        row.setGeometry(24, 70, 1036, 52)
+        W().profile_display.setGeometry(152, 10, 1200, 54)
+        W().auto_chk.setGeometry(1360, 10, 200, 54)
+        row.setGeometry(24, 70, 1536, 52)
         row.place()
         load = row.buttons[-1].geometry()
         g = camera.geometry()
@@ -743,6 +743,7 @@ def v190(W):
             "row": [c.text() for c in row.controls],
             "camera is extra": row.extra is camera and row.camera is camera,
             "load right": load.x() + load.width(),
+            "spacing": row.spacing,
             "camera": [g.x(), g.width(), g.height(), load.height()],
             "tip": camera.toolTip().splitlines()[0],
             "name": camera.objectName(),
@@ -1172,6 +1173,83 @@ def v190(W):
         W()._v190["game backup"] = probe
 
     step("game settings: backup, compare, restore, export, share", game_backup)
+
+    # --- v108.195: the Profile Note window: its backup, check marks, layout and saved date ---
+    def note_window_195():
+        env.win32.processes = ["System", "explorer.exe"]  # the game is closed
+        fakeqt.QMessageBox.ANSWER = fakeqt.QMessageBox.Yes
+        S_ = importlib.import_module("spnav_mapper.ui.scaling").S
+        dialog = notes.ProfileNoteDialog(W())
+        strip, backup = dialog.pictures, dialog.game_backup
+        probe = {
+            "intro": dialog.findChildren(fakeqt.QLabel)[0].text(),
+            "title": strip.title.text(),
+            "where": dialog.where.text(),
+            "save tip": dialog.save_btn.toolTip(),
+            "backup before": backup.label.text(),
+            "backup menu": [a.text() for a in backup.menu.actions() if a.text()],
+            "menu font": [round(backup.menu.font().pointSizeF(), 2), dropdown_size()],
+            "note box": [
+                dialog.text_edit.minimumHeight(),
+                dialog.text_edit.sizeHint().height(),
+                S_(220),  # its least height before
+                dialog.text_edit.lines_height(1) - dialog.text_edit.lines_height(0),
+            ],
+            "row": [it.obj.text() if it.kind == "w" else it.kind for it in strip.button_row._items],
+            "heights": [strip.scroll.maximumHeight(), strip.tile_height(), S_(117 + 130)],
+        }
+        tile = strip.tiles[0]
+        check = tile.select
+        probe["check"] = {
+            "class": type(check).__name__,
+            "name": check.objectName(),
+            "text": check.text(),
+            "checkable": check.isCheckable(),
+            "size": [check.maximumWidth(), check.maximumHeight(), S_(30)],
+            "on the picture": check.parent() is tile.picture,
+            "sheet": "#16a34a" in check.styleSheet(),
+        }
+        frames = [tile.styleSheet()]
+        tile.picture.mousePressEvent(None)  # a click on the picture ticks it
+        frames.append(tile.styleSheet())
+        probe["clicked"] = [check.isChecked(), strip.selected(), dialog.pictures.remove_btn.isEnabled()]
+        before = len(getattr(W(), "_note_viewers", []))
+        tile.picture.mouseDoubleClickEvent(None)  # its second click opens it; the tick is taken back
+        opened = len(getattr(W(), "_note_viewers", [])) - before
+        probe["double-clicked"] = [check.isChecked(), strip.selected(), opened]
+        if opened:
+            W()._note_viewers[-1].close()
+        probe["frames"] = ["#16a34a" in f for f in frames]
+        made = backup.backup()
+        gf = importlib.import_module("spnav_mapper.game_files")
+        probe["backed up"] = [bool(made), backup.label.text() == gf.summary(read(game)["game_files"])]
+        probe["message"] = strip.message.text()
+        probe["compare"] = bool(backup.compare())
+        dialog.text_edit.setPlainText(dialog.text_edit.toPlainText())
+        dialog.save()
+        saved = read(game)["note"].get("saved", "")
+        again = notes.ProfileNoteDialog(W())
+        probe["saved"] = [saved, again.where.text(), W().profile_note_saved == saved]
+        probe["removed"] = [again.game_backup.remove_backup(), "game_files" in read(game)]
+        probe["pressed"] = {
+            "main": [
+                rule
+                for rule in (
+                    "QPushButton:pressed",
+                    "QPushButton#TargetButton:pressed",
+                    "QPushButton#QuickYellow:pressed",
+                    "QPushButton#SaveAsButton:pressed",
+                    "QPushButton#ProfileButton:pressed",
+                )
+                if rule in W().styleSheet()
+            ],
+            "viewer": "QPushButton:pressed" in viewer.DARK_SHEET,
+        }
+        fakeqt.QMessageBox.ANSWER = None
+        env.win32.processes = None
+        W()._v190["note 195"] = probe
+
+    step("note window: backup, check marks, saved date (v108.195)", note_window_195)
 
     # --- v108.191: the settings, captured page after page as one set ---
     def press(mask):

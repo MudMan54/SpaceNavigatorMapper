@@ -99,6 +99,8 @@ REOPEN_AGAIN_MS = 250  # ... looking again while the editor is still being put i
 REOPEN_TRIES = 8
 ALL_ON_QSS = "QPushButton{background-color:#dc2626;color:#ffffff;font-weight:700;}"
 ALL_ON_QSS += "QPushButton:checked{background-color:#16a34a;color:#000000;}"
+ALL_ON_QSS += "QPushButton:pressed{background-color:#7f1d1d;color:#ffffff;}"  # v108.195: pressed
+ALL_ON_QSS += "QPushButton:checked:pressed{background-color:#15803d;color:#000000;}"
 SEPARATE, TOGETHER = "Separate graphs", "One graph"
 # v108.187: the scroll bar under the graphs counts tenths of a second back from now.
 SCROLL_STEPS_PER_S = 10

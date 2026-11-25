@@ -521,20 +521,26 @@ class MainWindow(ProfilesMixin, TargetsMixin, AutoProfilesMixin, WindowChromeMix
             QGroupBox { border: 1px solid #334155; border-radius: 5px; margin-top: 4px; }
             QGroupBox::title { subcontrol-origin: margin; subcontrol-position: top left; padding: 1px 4px; background-color: #1f2937; border-radius: 4px; color: #e5e7eb; font-weight: 600; }
             QPushButton { background-color: #2563eb; color: #e2e7eb; border: none; padding: __BUTTON_PAD_Y__px __BUTTON_PAD_X__px; border-radius: 4px; }
+            /* v108.195: every button shows that it is pressed: a darker face while held down. */
+            QPushButton:pressed { background-color: #1e3a8a; color: #ffffff; }
+            QPushButton:checked:pressed { background-color: #15803d; color: #000000; }
             QPushButton#TargetButton { background-color: #374151; color: #e5e7eb; }
+            QPushButton#TargetButton:pressed { background-color: #1f2937; color: #ffffff; }
             /* Profile: (v108.169): dark gray, as Target is when off; its italic font is its own. */
             QPushButton#ProfileButton { background-color: #374151; color: #ffffff; padding: 0px 12px; }
             QPushButton#ProfileButton:hover { background-color: #4b5563; }
             QPushButton#ProfileButton:pressed { background-color: #1f2937; }
             QPushButton#TargetButton:checked { background-color: #16a34a; color: #000000; }
+            QPushButton#TargetButton:checked:pressed { background-color: #15803d; color: #000000; }
             /* Save/Reload (object name kept): red with white letters. */
             QPushButton#QuickYellow { background-color: #dc2626; color: #ffffff; font-weight: 700; }
             QPushButton#QuickYellow:hover { background-color: #b91c1c; color: #ffffff; }
             QPushButton#QuickYellow[hwpress="true"] { background-color: #7f1d1d; color: #ffffff; }
+            QPushButton#QuickYellow:pressed { background-color: #7f1d1d; color: #ffffff; }
             /* Save as: white with black letters (v108.135). */
             QPushButton#SaveAsButton { background-color: #ffffff; color: #000000; }
             QPushButton#SaveAsButton:hover { background-color: #e5e7eb; color: #000000; }
-            QPushButton#SaveAsButton:pressed { background-color: #d1d5db; color: #000000; }
+            QPushButton#SaveAsButton:pressed { background-color: #9ca3af; color: #000000; }
             /* Menu-bar headings (Auto-Profiles, Options, Display): medium-gray
                highlight with white letters (v108.134). */
             QMenuBar { background-color:#0f172a; color:#e2e8f0; }

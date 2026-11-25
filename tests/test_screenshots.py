@@ -450,3 +450,30 @@ def test_the_pc_mark():
 
     assert gf.pc_mark("guid-1") == gf.pc_mark("guid-1") != gf.pc_mark("guid-2")
     assert len(gf.this_pc()) == 12
+
+
+def test_the_note_keeps_when_it_was_saved(tmp_path):
+    # v108.195: "saved" is written with the note when known, kept by a write that does not give it,
+    # and stamped when pictures are copied into another profile's note.
+    import datetime
+
+    when = profile_note.note_saved_now(datetime.datetime(2020, 11, 25, 14, 5))
+    assert when == "2020-11-25 14:05"
+    assert profile_note.note_to_config("Bind Prone", False, saved=when) == {
+        "text": "Bind Prone",
+        "important": False,
+        "saved": when,
+    }
+    assert profile_note.note_to_config("", False, saved=when) is None  # no note: no date
+    assert profile_note.note_saved_from_config({"note": {"text": "x", "saved": when}}) == when
+    assert profile_note.note_saved_from_config({"note": "by hand"}) == ""
+    assert profile_note.note_saved_from_config({"note": {"text": "x", "saved": 5}}) == ""
+    path = tmp_path / "p.json"
+    path.write_text(json.dumps({"axes": {}}))
+    profile_note.write_note_to_profile(str(path), "Bind Prone", True, str(tmp_path / "b"), saved=when)
+    assert json.loads(path.read_text())["note"]["saved"] == when
+    profile_note.write_note_to_profile(str(path), "Bind Prone and Crouch", True, str(tmp_path / "b"))
+    assert json.loads(path.read_text())["note"]["saved"] == when  # kept
+    image = ni.new_image(b"\x89PNG\r\n\x1a\nzz", "Movement tab", 4, 3)
+    profile_note.copy_images_to_profile(str(path), [image], str(tmp_path / "b"))
+    assert json.loads(path.read_text())["note"]["saved"] != when  # its note changed now

@@ -13,11 +13,14 @@ file at once; the profile's other unsaved changes stay unsaved.
 v108.190: the note's screenshots are shown under its text (note_pictures.py):
 Ctrl+V pastes a picture, a double-click opens one in the viewer. The window
 is modal to the editor only, so the viewer it opens can be used beside it.
+
+v108.195: the window also has the game's settings backup (game_backup.py),
+and shows the profile's name and when its note was saved.
 """
 
 import os
 
-from PyQt5.QtCore import Qt, QTimer
+from PyQt5.QtCore import QSize, Qt, QTimer
 from PyQt5.QtGui import QFont, QKeySequence
 from PyQt5.QtWidgets import (
     QApplication,
@@ -46,6 +49,8 @@ from ..profile_note import (
     note_from_config,
     note_images_from_config,
     note_read,
+    note_saved_from_config,
+    note_saved_now,
     with_note_read,
     write_note_to_profile,
 )
@@ -56,6 +61,12 @@ IMPORTANT_TIP = (
     "profile is loaded, until the note has been opened once; after that the name stays red.\n"
     "For a profile you share: it reminds its user that the game, or the Mapper, needs setting up too."
 )
+INTRO = (  # v108.195: Don's wording
+    "Profile notes: Requirements for the SpaceNavigator Mapper to function with the game. "
+    "Example: In-game configurations, such as binds and settings. "
+    "The SpaceNavigator Mapper requires administrator privileges."
+)
+NOTE_LINES, NOTE_MIN_LINES = 5, 4  # v108.195: the note box's height in lines when it opens, and at least
 MENU_TIP = (
     "A note kept with the loaded profile: what the game or the Mapper needs set for it to work. "
     "Marked Important, it makes the profile name flash until it has been opened. "
@@ -67,6 +78,22 @@ def profile_name(win):
     """The loaded profile's file name, or "" when none is loaded."""
     path = getattr(win, "profile_path", None)
     return os.path.basename(str(path)) if path else ""
+
+
+def where_text(win):
+    """The Profile Note window's line beside Save Note (v108.195): the profile's name and when its note was saved."""
+    name = profile_name(win)
+    saved = getattr(win, "profile_note_saved", "") or ""
+    has_note = bool(getattr(win, "profile_note", "") or getattr(win, "profile_note_images", []))
+    if saved:
+        when = f"Note saved {saved}"
+    elif has_note:
+        when = "Note saved: date not recorded (saved before v108.195)"
+    else:
+        when = "Note not saved yet"
+    if name:
+        return f"Profile: {os.path.splitext(name)[0]}   ·   {when}"
+    return f"Profile: none loaded (Save as writes the note to a profile)   ·   {when}"
 
 
 NOTE_POINTS = 2.0  # without the drop-downs' font: the app's text size and this, as theirs is
@@ -147,6 +174,20 @@ class NoteTextEdit(QPlainTextEdit):
         super().__init__()
         self._dialog = dialog
 
+    def lines_height(self, lines):
+        """The box's height for `lines` lines of its font, with its padding, frame and margins (v108.195)."""
+        from PyQt5.QtGui import QFontMetrics
+
+        return lines * QFontMetrics(self.font()).lineSpacing() + 18  # 2 × (4 padding, 1 frame, 4 margin)
+
+    def sizeHint(self):
+        """v108.195: a short box when the window opens (five lines); it grows with the window."""
+        try:
+            width = max(super().sizeHint().width(), S(700))
+        except AttributeError:
+            width = S(700)
+        return QSize(width, self.lines_height(NOTE_LINES))
+
     def canInsertFromMimeData(self, source):
         """Pictures can be pasted too."""
         try:
@@ -185,17 +226,16 @@ class ProfileNoteDialog(QDialog):
             pass
         layout = QVBoxLayout(self)
         layout.setSpacing(S(10))
-        intro = QLabel(
-            "A note kept with this profile: what the game or the Mapper needs set for it to work "
-            "(in-game key binds and settings, Run as Administrator, anything the profile cannot hold)."
-        )
+        intro = QLabel(INTRO)
         intro.setWordWrap(True)
         layout.addWidget(intro)
         self.text_edit = NoteTextEdit(self)
         self.text_edit.setPlainText(win.profile_note)
         self.text_edit.setPlaceholderText("Type the note here.")
         self.text_edit.setTabChangesFocus(True)
-        self.text_edit.setMinimumSize(S(700), S(220))
+        # v108.195: a shorter box (it still grows with the window), so the pictures have the room;
+        # its height in lines of its font, once the font is set (below).
+        self.text_edit.setMinimumWidth(S(700))
         layout.addWidget(self.text_edit, 1)
         self.important_chk = QCheckBox("Important: the profile needs this to work (its name flashes)")
         self.important_chk.setChecked(bool(win.profile_note_important))
@@ -214,23 +254,34 @@ class ProfileNoteDialog(QDialog):
         self._paste_key.activated.connect(self.pictures.paste)
         self._copy_key = QShortcut(QKeySequence(QKeySequence.Copy), self)
         self._copy_key.activated.connect(lambda: copy_to_clipboard(self.pictures.chosen()))
-        self.where = QLabel(
-            f"Save Note writes the note, with its screenshots, into {name} at once, and nothing else of the profile."
+        # v108.195: the game's settings backup, as in the screenshot window.
+        from .game_backup import GameBackup
+
+        self.game_backup = GameBackup(
+            win,
+            self,
+            say=self.pictures.say,
+            choose_hint="the screenshot window (camera button), Browse…",
+        )
+        layout.addLayout(self.game_backup.row())
+        # v108.195: the profile's name and when its note was saved, beside Save Note and Close.
+        bottom = QHBoxLayout()
+        self.where = QLabel(where_text(win))
+        self.where.setWordWrap(True)
+        bottom.addWidget(self.where, 1)
+        self.save_btn = QPushButton("Save Note")
+        self.save_btn.setDefault(True)
+        self.save_btn.setToolTip(
+            f"Write the note, with its screenshots, into {name} at once, and nothing else of the profile."
             if name
             else "No profile file is loaded: the note is kept with the settings. Save as writes it to a profile."
         )
-        self.where.setWordWrap(True)
-        layout.addWidget(self.where)
-        buttons = QHBoxLayout()
-        buttons.addStretch(1)
-        self.save_btn = QPushButton("Save Note")
-        self.save_btn.setDefault(True)
         self.save_btn.clicked.connect(self.save)
         close = QPushButton("Close")
         close.clicked.connect(self.reject)
-        buttons.addWidget(self.save_btn)
-        buttons.addWidget(close)
-        layout.addLayout(buttons)
+        bottom.addWidget(self.save_btn)
+        bottom.addWidget(close)
+        layout.addLayout(bottom)
         # v108.188: the whole window, the note's text included, in the font of
         # the Auto-Profiles drop-down. A style sheet keeps a parent's font from
         # reaching its children, so each control gets it and the style sheets
@@ -250,6 +301,9 @@ class ProfileNoteDialog(QDialog):
             self.setWindowModality(Qt.WindowModal)
         except (AttributeError, TypeError):
             pass
+        self.text_edit.setMinimumHeight(self.text_edit.lines_height(NOTE_MIN_LINES))  # v108.195
+        self.pictures.fit_height()  # v108.195: the tiles' height in this font
+        self.game_backup.refresh_backup()
 
     def save(self):
         """Save Note: keep the text, Important and the screenshots, write them to the profile file, and close."""
@@ -266,11 +320,18 @@ def write_loaded_note(win, what="Note saved", extra=None):
     path = getattr(win, "profile_path", None)
     text, important = win.profile_note, win.profile_note_important
     images = list(getattr(win, "profile_note_images", []))
+    win.profile_note_saved = note_saved_now() if (text or images) else ""  # v108.195
     if path and os.path.isfile(str(path)):
         name = os.path.basename(str(path))
         try:
             write_note_to_profile(
-                str(path), text, important, os.path.join(CONFIG_DIR, "backups"), images=images, extra=extra
+                str(path),
+                text,
+                important,
+                os.path.join(CONFIG_DIR, "backups"),
+                images=images,
+                extra=extra,
+                saved=win.profile_note_saved,
             )
             win._note_written = True
             if what == "Note saved" and not text and not images:
@@ -353,6 +414,7 @@ def take_note_from_profile(win, cfg):
     """A profile is being put into the window: take its note (not yet shown; see note_loaded())."""
     win.profile_note, win.profile_note_important = note_from_config(cfg)
     win.profile_note_images = note_images_from_config(cfg)  # v108.190
+    win.profile_note_saved = note_saved_from_config(cfg)  # v108.195
 
 
 def note_loaded(win):
@@ -418,6 +480,7 @@ def install_profile_note(win):
     """Give the Mapper window its note: no note yet, the flash timer, and the profile name's clicks."""
     win.profile_note, win.profile_note_important = "", False
     win.profile_note_images = []  # v108.190: the note's screenshots
+    win.profile_note_saved = ""  # v108.195: when the note was saved
     win._note_written = False
     win._note_seen = True
     win._notes_read = []  # opened since the start, should the preferences not take it

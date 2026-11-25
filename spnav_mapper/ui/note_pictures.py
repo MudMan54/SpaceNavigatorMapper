@@ -34,11 +34,11 @@ from PyQt5.QtWidgets import (
 
 from ..note_images import (
     CLIP_MIME,
+    HALF_PREFERENCE,
     MAX_IMAGES,
-    SHRINK_PREFERENCE,
-    SHRINK_WIDTH,
     clean_caption,
     clip_payload,
+    half_size,
     image_bytes,
     image_label,
     image_mark,
@@ -56,6 +56,12 @@ from ..paths import CONFIG_DIR
 from .scaling import S
 
 THUMB_W, THUMB_H = 208, 117  # 16:9, before the Display size
+HALF_TEXT = "Save the image at half size"  # v108.196: Don's wording
+HALF_TIP = (
+    "Unticked, a picture is saved at the screen's own resolution. Ticked, at half its width and height: "
+    "a quarter of the pixels, about a quarter of the size in the profile file (a 4K screenshot of a "
+    "settings menu is 2-5 MB at full size)."
+)
 CHECK_D = 30  # v108.195: the selection's check mark on a thumbnail, round, before the Display size
 
 
@@ -109,21 +115,27 @@ def thumbnail_of(image, width, height):
     return _keep(_THUMBS, key, thumb, _THUMBS_KEEP)
 
 
-def shrink_wanted():
-    """True when new pictures are kept at most SHRINK_WIDTH pixels wide (a preference)."""
+def half_wanted():
+    """True when new pictures are saved at half size (v108.196, a preference; off: full size)."""
     from ..display_preferences import read_preferences
 
-    return bool(read_preferences().get(SHRINK_PREFERENCE, False))
+    return bool(read_preferences().get(HALF_PREFERENCE, False))
 
 
-def set_shrink_wanted(on):
-    """Remember "Keep at most 2560 pixels wide"."""
+def set_half_wanted(on):
+    """Remember "Save the image at half size"."""
     from ..display_preferences import update_preference
 
     try:
-        update_preference(SHRINK_PREFERENCE, bool(on))
+        update_preference(HALF_PREFERENCE, bool(on))
     except OSError:
         pass
+
+
+def at_half_size(image):
+    """A QImage at half its width and height."""
+    width, height = half_size(image.width(), image.height())
+    return image.scaled(width, height, Qt.IgnoreAspectRatio, Qt.SmoothTransformation)
 
 
 def png_bytes(image):
@@ -136,19 +148,23 @@ def png_bytes(image):
     return bytes(data.data()) if ok else b""
 
 
-def image_from_qimage(image, caption="", shrink=None):
-    """A note picture from a QImage (a screenshot or a pasted picture), or None when it is empty."""
+def image_from_qimage(image, caption="", half=None):
+    """A note picture from a QImage (a screenshot or a pasted picture), or None when it is empty.
+
+    v108.196: at the screen's own resolution, or at half size with `half`
+    (None: as "Save the image at half size" is set).
+    """
     if image is None or image.isNull():
         return None
-    if shrink is None:
-        shrink = shrink_wanted()
-    if shrink and image.width() > SHRINK_WIDTH:
-        image = image.scaledToWidth(SHRINK_WIDTH, Qt.SmoothTransformation)
+    if half is None:
+        half = half_wanted()
+    if half:
+        image = at_half_size(image)
     return new_image(png_bytes(image), caption, image.width(), image.height())
 
 
-def image_from_file(path, shrink=None):
-    """A note picture from a PNG or JPEG file (kept as it is unless it is to be shrunk), or None."""
+def image_from_file(path, half=None):
+    """A note picture from a PNG or JPEG file (kept as it is, unless saved at half size), or None."""
     try:
         with open(path, "rb") as stream:
             data = stream.read()
@@ -158,9 +174,9 @@ def image_from_file(path, shrink=None):
     if not qimage.loadFromData(data) or qimage.isNull():
         return None
     caption = os.path.splitext(os.path.basename(path))[0]
-    if shrink is None:
-        shrink = shrink_wanted()
-    if shrink and qimage.width() > SHRINK_WIDTH:
+    if half is None:
+        half = half_wanted()
+    if half:
         return image_from_qimage(qimage, caption, True)
     return new_image(data, caption, qimage.width(), qimage.height())
 
@@ -445,16 +461,12 @@ class NoteThumbStrip(QWidget):
                 buttons.addStretch(1)  # v108.195: the same room between each, across the width
             buttons.addWidget(button)
         layout.addLayout(buttons)
-        self.shrink_chk = QCheckBox(
-            f"Keep new pictures at most {SHRINK_WIDTH} pixels wide (about half the size)"
-        )
-        self.shrink_chk.setChecked(shrink_wanted())
-        self.shrink_chk.setToolTip(
-            "Each picture is kept in the profile file. A 4K screenshot of a settings menu is about 2-5 MB; "
-            f"at {SHRINK_WIDTH} pixels wide its text stays readable at about half that."
-        )
-        self.shrink_chk.toggled.connect(set_shrink_wanted)
-        layout.addWidget(self.shrink_chk)
+        # v108.196: full size, or half (it replaces "Keep new pictures at most 2560 pixels wide").
+        self.half_chk = QCheckBox(HALF_TEXT)
+        self.half_chk.setChecked(half_wanted())
+        self.half_chk.setToolTip(HALF_TIP)
+        self.half_chk.toggled.connect(set_half_wanted)
+        layout.addWidget(self.half_chk)
         self.message = QLabel("")
         self.message.setWordWrap(True)
         layout.addWidget(self.message)

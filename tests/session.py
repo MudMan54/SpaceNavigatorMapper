@@ -795,7 +795,12 @@ def v190(W):
             "mode": dialog.mode_label.text().replace(SBX, "<SBX>"),
             "amber": dialog.mode_label.styleSheet(),
             "borderless": [dialog.borderless_chk.isVisible(), dialog.borderless_chk.isEnabled()],
-            "default": [dialog.capture_btn.isDefault(), dialog.later_btn.isDefault()],
+            # v108.196: one button starts capture mode; the keys, half size, the profile's line.
+            "default": [dialog.start_btn.isDefault(), dialog.start_btn.text(), dialog.close_btn.text()],
+            "buttons": sorted(b.text() for b in dialog.findChildren(QPushButton)),
+            "checks": [c.text() for c in dialog.findChildren(fakeqt.QCheckBox)],
+            "keys": dialog.keys_label.text(),
+            "info": dialog.info_label.text(),
         }
 
     def prompt():
@@ -821,16 +826,35 @@ def v190(W):
         finally:
             dialogs.exec_ = saved
 
+    import ctypes
+    from ctypes import wintypes
+
+    modes = importlib.import_module("spnav_mapper.ui.capture_mode")
+
+    def hot(ident, settle=300):
+        """A capture-mode key pressed in the game: Windows posts WM_HOTKEY to the Mapper's window."""
+        msg = wintypes.MSG()
+        msg.message = 0x0312
+        msg.wParam = ident
+        handled = W().nativeEvent(b"windows_generic_MSG", ctypes.addressof(msg))
+        env.advance(settle)
+        return list(handled) if isinstance(handled, tuple) else handled
+
     def first(dialog):
         fakeqt.QFileDialog.ANSWERS = [mw4]
         dialog.browse()
         dialog.borderless_chk.setChecked(True)
         dialog.caption_edit.setText("Movement   tab ")
-        dialog.finish(0)
+        dialog.start()  # v108.196: capture mode on, the game in front
 
     def captured():
         capture_with(first)
-        env.advance(600)  # the prompt has gone, the game is in front: the screenshot
+        on = modes.capture_mode_on(W())
+        taken = dict(env.win32.hotkeys)
+        started = W().statusBar().currentMessage()
+        handled = hot(modes.HK_PRINT)  # Print Screen in the game: the screenshot, saved at once
+        after_print = [modes.capture_mode_on(W()), W()._capture_dialog.status.text()]
+        hot(modes.HK_END)  # Shift+Alt+Z: back to the Mapper
         saved = read(game)
         W()._v190["captured"] = {
             "choice": {k: v for k, v in W()._capture_choice.items() if k != "files"},
@@ -849,6 +873,16 @@ def v190(W):
                 "closed": W()._capture_dialog._closed,
             },
             "tip": W().profile_display.toolTip(),
+            "mode": {
+                "on": on,
+                "keys": sorted(v for v in taken.values()),
+                "started": started,
+                "handled": handled,
+                "after print": after_print,
+                "on after end": modes.capture_mode_on(W()),
+                "keys after end": dict(env.win32.hotkeys),
+                "info": W()._capture_dialog.info_label.text(),
+            },
         }
 
     step("camera: captured into the note", captured, 800)
@@ -888,35 +922,60 @@ def v190(W):
 
     def black():
         env.win32.screen_colours[D2] = 0xFF000000
-        capture_with(lambda d: d.finish(0))
-        env.advance(600)
+        capture_with(lambda d: d.start())
+        hot(modes.HK_PRINT)
+        not_saved = W()._capture_dialog.status.text()
+        env.advance(modes.IDLE_S * 1000)  # ten seconds without a key: capture mode ends by itself
         env.win32.screen_colours.pop(D2)
         W()._v190["black"] = len(note_of(game).get("images", []))
+        W()._v190["black mode"] = [not_saved, modes.capture_mode_on(W()), W()._last_capture_mode["line"]]
 
     step("camera: a black screenshot is not added", black, 800)
 
-    def later(dialog):
+    def by_hand(dialog):
         dialog.screen_combo.setCurrentIndex(0)  # the first monitor, by hand
         dialog.caption_edit.setText("Combat tab")
-        dialog.shrink_chk.setChecked(True)
-        dialog.finish(5)
+        dialog.start()
 
-    def countdown():
-        capture_with(later)
-        messages = []
-        for _ in range(5):
-            messages.append(W().statusBar().currentMessage())
-            env.advance(1000)
-        env.advance(200)
+    def keyboard_hook():
+        # v108.196: Windows keeps Print Screen (Windows 11's Snipping Tool setting): first no hook
+        # either, so capture mode does not start; then the hook takes the key.
+        env.win32.refused_keys = {0x2C}
+        env.win32.refuse_hooks = True
+        capture_with(by_hand)
+        refused = [modes.capture_mode_on(W()), W()._last_capture_mode["line"], dict(env.win32.hotkeys)]
+        env.win32.refuse_hooks = False
+        capture_with(by_hand)
+        hook = env.win32.hook
+        win32 = importlib.import_module("spnav_mapper.win32")
+        key = win32.KBDLLHOOKSTRUCT()
+        key.vkCode = 0x2C
+        answers = [hook(0, 0x0100, ctypes.addressof(key))]  # Print Screen down: kept from everyone
+        answers.append(hook(0, 0x0100, ctypes.addressof(key)))  # its repeat: no second press
+        answers.append(hook(0, 0x0101, ctypes.addressof(key)))  # up
+        other = win32.KBDLLHOOKSTRUCT()
+        other.vkCode = 0x41
+        answers.append(hook(0, 0x0100, ctypes.addressof(other)))  # another key: passed on
+        hot(modes.HK_PRINT)  # what the hook posted, as Windows delivers it
         saved = read(game)
-        W()._v190["countdown"] = {
-            "messages": messages,
+        waited = [modes.capture_mode_on(W())]
+        env.advance(9000)
+        waited.append(modes.capture_mode_on(W()))  # 9 s after the capture: still on
+        env.advance(1500)
+        waited.append(modes.capture_mode_on(W()))  # 10 s: ended, the Mapper in front
+        env.win32.refused_keys = set()
+        W()._v190["hook"] = {
+            "refused": refused,
+            "answers": answers,
             "images": [(i["width"], i["height"], i["caption"]) for i in saved["note"]["images"]],
             "capture": saved.get("capture"),
-            "shrink": read(SBX + "/configs/ui_preferences.json").get("note_images_shrink"),
+            "waited": waited,
+            "hook after": env.win32.hook is None,
+            "ended": W()._last_capture_mode["line"],
+            "half": read(SBX + "/configs/ui_preferences.json").get("note_images_half"),
         }
 
-    step("camera: capture in 5 s, the first monitor by hand", countdown, 400)
+    step("capture mode: Windows keeps Print Screen, a hook takes it; 10 s end it", keyboard_hook, 400)
 
     def dialog_probe(dialog):
         strip = dialog.pictures
@@ -1263,54 +1322,45 @@ def v190(W):
 
     def series_pages():
         def setup(dialog):
-            dialog.series_chk.setChecked(True)
             dialog.caption_edit.setText("Gameplay tab")
             dialog.screen_combo.setCurrentIndex(
                 1
             )  # the game's monitor again: the hand-picked one is forgotten
-            dialog.finish(0)
+            dialog.half_chk.setChecked(True)  # v108.196: half size
+            dialog.start()
 
-        env.win32.foreground = 0x5001  # the game in front: Button 1 and 2 would send their keys
+        env.win32.foreground = 0x5001  # the game in front
         env.win32.screen_colours[D2] = 0xFF101820
         before = len(images_in_file())
         capture_with(setup)
-        env.advance(600)  # page 1
-        probe = {
-            "page 1 status": W().statusBar().currentMessage(),
-            "running": W()._capture_series is not None,
-        }
+        hot(modes.HK_PRINT)  # page 1 (a picture of its own until Shift+Alt+A)
+        probe = {"page 1 in the file": len(images_in_file()) - before}
+        env.advance(9000)  # 9 s: still on, counted from the last capture
+        probe["on after 9 s"] = modes.capture_mode_on(W())
+        hot(modes.HK_NEXT)
+        probe["armed"] = W().statusBar().currentMessage()
         env.win32.screen_colours[D2] = 0xFF203040  # scrolled
-        press(1)
-        press(1)  # not scrolled: the same picture
+        hot(modes.HK_PRINT)  # page 2
+        probe["page 2 in the file"] = len(images_in_file()) - before
+        hot(modes.HK_NEXT)
+        hot(modes.HK_PRINT)  # not scrolled: the same picture
         probe["same page"] = W().statusBar().currentMessage()
         env.win32.screen_colours[D2] = 0xFF304050
-        press(1)
-        probe["while taking, in the file"] = len(images_in_file()) - before
-        press(2)
+        hot(modes.HK_PRINT)  # scrolled now: still the next page (Shift+Alt+A holds until a page is saved)
+        press(1)  # the puck's Button 1 sends its keys in capture mode
+        hot(modes.HK_END)
         pages = images_in_file()[before:]
-        probe["pages"] = [(i["caption"], i["page"], i["set"] == pages[0]["set"], i["width"]) for i in pages]
-        probe["ended"] = W()._last_series
-        probe["running after"] = W()._capture_series is not None
-        probe["remembered"] = read(SBX + "/configs/ui_preferences.json").get("capture_pages")
+        probe["pages"] = [
+            (i["caption"], i.get("page"), i.get("set") == pages[0].get("set"), i["width"]) for i in pages
+        ]
+        probe["ended"] = W()._last_capture_mode["line"]
+        probe["on after"] = modes.capture_mode_on(W())
         probe["screen"] = read(game).get("capture", {}).get("screen")
+        probe["half"] = read(SBX + "/configs/ui_preferences.json").get("note_images_half")
         W()._v190["series"] = probe
         env.win32.screen_colours.pop(D2)
 
-    step("series: three pages, Button 1 for each, Button 2 ends", series_pages)
-    step("series: Button 1 is its bind's again", lambda: press(1))
-
-    def series_idle():
-        env.win32.screen_colours[D2] = 0xFF405060
-        capture_with(lambda d: (d.series_chk.setChecked(True), d.caption_edit.setText("Audio"), d.finish(0)))
-        env.advance(600)
-        env.win32.screen_colours.pop(D2)
-        W()._series_idle.timeout.emit()  # two minutes without a press
-        W()._v190["idle"] = [
-            W()._last_series,
-            [i.get("page") for i in images_in_file() if i["caption"] == "Audio"],
-        ]
-
-    step("series: ends after two minutes without a press", series_idle)
+    step("capture mode: Shift+Alt+A for each next page, Shift+Alt+Z ends", series_pages)
 
     def series_in_the_note():
         dialog = notes.ProfileNoteDialog(W())
@@ -1333,7 +1383,7 @@ def v190(W):
         }
         viewer_window.close()
 
-    step("series: the set in the note", series_in_the_note)
+    step("capture mode: the set in the note", series_in_the_note)
     step("exit", lambda: find_action(W(), "Options", "Exit SpaceNavigator Mapper").trigger(), 500)
 
 

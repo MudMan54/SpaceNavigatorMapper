@@ -54,9 +54,10 @@ def test_the_clipboard_copy_keeps_captions():
     assert ni.images_from_clip(b"not json") == [] and ni.images_from_clip(b'{"x": 1}') == []
 
 
-def test_sizes_and_shrinking():
-    assert ni.shrunk_size(3840, 2160) == (2560, 1440)
-    assert ni.shrunk_size(1920, 1080) == (1920, 1080)
+def test_sizes_and_half_size():
+    # v108.196: "Save the image at half size": half the width and the height, whatever the screen.
+    assert ni.half_size(3840, 2160) == (1920, 1080)
+    assert ni.half_size(2560, 1440) == (1280, 720) and ni.half_size(1, 1) == (1, 1)
     assert ni.size_text(0) == "0 KB" and ni.size_text(5 * 1024 * 1024) == "5.0 MB"
     assert ni.images_summary([ni.new_image(PNG)]) == "1 screenshot · 1 KB" and ni.images_summary([]) == ""
 

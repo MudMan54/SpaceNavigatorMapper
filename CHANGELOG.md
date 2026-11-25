@@ -5,6 +5,45 @@ with every update since. The user's README is the PDF reference manual,
 `spnav_mapper/resources/SpaceNavigator_Mapper_README.pdf`: right-click the
 "SpaceNavigator Mapper" title in the app to open it.
 
+## v108.196 — Capture mode: Print Screen in the game; half size
+
+Don's design after v108.195: fewer steps to capture the game's settings.
+
+- **Start Capture** in the screenshot window replaces **Capture**,
+  **Capture in 5 s** and **Several pages**. It brings the game's window (the
+  profile's target) to the front and turns **capture mode** on, taking three
+  keys from Windows until it ends (`capture_mode.py`):
+  - **Print Screen**: the chosen monitor is saved into the profile's note,
+    and its file, at once, with a beep. The Mapper stays behind the game, or
+    beside it when it is on another monitor.
+  - **Shift+Alt+A**, then **Print Screen**: the next page of the same
+    settings; the pages are kept together as one set (*page 2 of 3*). A page
+    the same as the one before (not scrolled) is not kept.
+  - **Shift+Alt+Z**: capture mode ends and the Mapper comes to the front.
+  - **10 seconds without one of these keys**, counted from the last capture
+    or key, end it the same way.
+  - Beeps: one for a picture saved, three for one not saved, two at the end.
+    The window's line then says how many were saved, and why any were not; a
+    black screenshot (exclusive fullscreen) gets its message once the Mapper
+    is back.
+- **Windows 11's Print Screen**: when Windows keeps the key for the Snipping
+  Tool, the Mapper takes it with a keyboard hook while capture mode is on
+  (`win32.KeyHook`); when even that is refused, capture mode does not start
+  and says which Windows setting to turn off. The keys are Windows' again
+  once capture mode ends, and when the Mapper exits.
+- **The puck's Button 1 and Button 2** no longer take pages: they send their
+  keys as usual.
+- **Save the image at half size** (Don's wording) replaces *Keep it at most
+  2560 pixels wide*, in the screenshot window and the Profile Note window:
+  unticked, pictures are saved at the screen's own resolution; ticked, at
+  half their width and height (`half_size()`; the preference
+  `note_images_half`).
+- **The screenshot window shows the profile's name, how many pictures its
+  note has and when the last was taken**, above the game settings backup
+  line (the ZIP's name, files, size and date), and the three keys under the
+  Caption box.
+- Untested on Windows, like v108.178 to v108.195.
+
 ## v108.195 — The Profile Note window: its backup, check marks and saved date; Save/Reload's full text
 
 - **Save/Reload is no longer cut off** (Don's request after v108.194): the

@@ -4,29 +4,23 @@ The camera button asks first. Its prompt shows a preview of the monitor it
 is about to capture and lets another be chosen, reads the display mode from
 the game's own settings file (chosen with Browse… and kept in the profile),
 and warns when the game runs in exclusive fullscreen: a screenshot then
-comes out black, and a click on the Mapper minimizes the game. For the
+comes out black. For the
 formats whose file lists its own choices, "Switch to Borderless at next
 launch" changes the file's Display Mode once the game has fully closed (it
 rewrites the file when it exits), after a backup.
 
-Capture hides the prompt, brings the game's window to the front and takes
-the screenshot; Capture in 5 s leaves time to click back into the game. The
-picture goes into the loaded profile's note and is written into its file at
-once.
+v108.196: Start Capture brings the game's window to the front and turns
+capture mode on (capture_mode.py): in the game, Print Screen saves the chosen
+monitor into the loaded profile's note (and its file) at once; Shift+Alt+A,
+then Print Screen, saves the next page of the same settings, kept with it as
+one set; Shift+Alt+Z, or 10 seconds without a key, brings the Mapper back.
+It replaces Capture, Capture in 5 s and the puck's Button 1 and Button 2
+pages (v108.190 to v108.195).
 
 Which monitor, in order: the one chosen by hand for this profile, the one
 the game's window is on, the one the settings file names (its "Monitor"
 line, matched to the names Windows gives the monitors), the one the Mapper
 is not on.
-
-v108.191: the game's settings are captured as a set of pages, in order,
-from the first page to the last tab. With "Several pages" ticked, the
-capture is page 1; then, back in the game, the puck's Button 1 takes each
-next page (scrolled down, or the next tab) and Button 2 ends the series, whatever keys they are bound to (their keys are not sent
-meanwhile, as for Axis History's Button 1). A beep says each page was taken,
-two beeps that the series ended. The pages go into the note together when it
-ends: after Button 2, after MAX_PAGES pages, after SERIES_IDLE_S seconds
-without a press, or when the Mapper exits.
 """
 
 import os
@@ -48,10 +42,8 @@ from PyQt5.QtWidgets import (
 )
 
 from .. import game_settings as gs
-from ..note_images import MAX_PAGES, SHRINK_WIDTH, image_mark, new_set_id
 from ..paths import CONFIG_DIR
 from ..win32 import (
-    bring_to_front,
     documents_folder,
     exclusive_fullscreen_now,
     monitor_friendly_names,
@@ -64,19 +56,14 @@ from .scaling import S
 from .widgets import ScaledHeaderButton
 
 CAMERA_TIP = (
-    "Screenshot for the profile's note: captures the game's screen into this profile's note "
-    "(it asks first, and shows which monitor).\nThe note (right-click on the profile name) shows the "
+    "Screenshots for the profile's note: Start Capture brings the game to the front; there, Print "
+    "Screen saves the screen into this profile's note, Shift+Alt+A then Print Screen the next page, "
+    "Shift+Alt+Z brings the Mapper back.\nThe note (right-click on the profile name) shows the "
     "screenshots; a double-click opens one."
 )
-SETTLE_MS = 450  # after the prompt has gone and the game is in front, before the capture
-DELAY_S = 5  # Capture in 5 s
 PENDING_CHECK_MS = 3000  # how often a waiting switch to Borderless looks whether the game has closed
 QUIET_CHECKS = 2  # the game not running at this many checks in a row: it has finished writing its file
 BACKUP_FOLDER = ("backups", "game_settings")
-SERIES_PREFERENCE = "capture_pages"  # ui_preferences.json: Several pages ticked last time
-SERIES_NEXT, SERIES_END = 1, 2  # the puck's buttons during a series
-SERIES_SETTLE_MS = 250  # after Button 1, before the page is captured (the list may still be moving)
-SERIES_IDLE_S = 120  # no press for this long: the series ends (and is kept)
 FILE_FILTER = "Game settings (*.txt *.txt0 *.txt1 *.cst *.ini *.cfg PROFSAVE_profile);;All files (*)"
 
 
@@ -232,14 +219,13 @@ def mode_lines(info, windows_says_exclusive=False):
             else "This game's file does not list its choices, so the Mapper cannot switch it: set Borderless in the game."
         )
         return (
-            f"⚠ {head}.\nIn exclusive fullscreen a screenshot comes out black, and a click on the Mapper "
-            f"minimizes the game: use Capture in {DELAY_S} s. {how}",
+            f"⚠ {head}.\nIn exclusive fullscreen a screenshot comes out black. {how}",
             True,
         )
     if mode == gs.FULLSCREEN:
         return (
             f"⚠ {head}.\nIf the screenshot comes out black, the game is in exclusive fullscreen: "
-            f"use Capture in {DELAY_S} s, or set it to Borderless in the game.",
+            "set it to Borderless in the game.",
             True,
         )
     if windows_says_exclusive:
@@ -254,7 +240,7 @@ class CaptureDialog(QDialog):
         """Build the prompt for the Mapper window `win` and its loaded profile."""
         super().__init__(win)
         self.win = win
-        self.delay = 0
+        self.started = 0  # v108.196: how many times capture mode was started from here
         name = os.path.basename(str(getattr(win, "profile_path", "") or ""))
         stem = os.path.splitext(name)[0]
         self.setWindowTitle(
@@ -273,16 +259,21 @@ class CaptureDialog(QDialog):
         layout = QVBoxLayout(self)
         layout.setSpacing(S(8))
         intro = QLabel(
-            "Captures the chosen monitor into this profile's note; the game's window is brought to the "
-            "front. On the monitor being captured this window closes first; on another monitor it stays open."
+            "Start Capture brings the game to the front. There, Print Screen saves the chosen monitor into "
+            "this profile's note; Shift+Alt+A, then Print Screen, saves the next page of the same settings; "
+            "Shift+Alt+Z brings the Mapper back."
             + (
                 ""
                 if name
-                else "\nNo profile file is loaded: the screenshot is kept with the settings; Save as writes it to a profile."
+                else "\nNo profile file is loaded: the screenshots are kept with the settings; Save as writes them to a profile."
             )
         )
         intro.setWordWrap(True)
         layout.addWidget(intro)
+        # v108.196: the profile, its pictures and when the last was taken.
+        self.info_label = QLabel("")
+        self.info_label.setWordWrap(True)
+        layout.addWidget(self.info_label)
         self.preview = QLabel()
         self.preview.setAlignment(Qt.AlignCenter)
         self.preview.setFixedSize(S(560), S(315))
@@ -352,27 +343,13 @@ class CaptureDialog(QDialog):
             "refresh_backup",
         ):
             setattr(self, name, getattr(self.game_backup, name))
-        self.shrink_chk = QCheckBox(f"Keep it at most {SHRINK_WIDTH} pixels wide (about half the size)")
-        from .note_pictures import shrink_wanted
+        # v108.196: the screen's own resolution, or half (it replaces "Keep it at most 2560 pixels wide").
+        from .note_pictures import HALF_TEXT, HALF_TIP, half_wanted
 
-        self.shrink_chk.setChecked(shrink_wanted())
-        layout.addWidget(self.shrink_chk)
-        from ..display_preferences import read_preferences
-
-        self.series_chk = QCheckBox(
-            "Several pages: then the puck's Button 1 takes each next page "
-            "(scrolled down, or the next tab); Button 2 ends"
-        )
-        self.series_chk.setToolTip(
-            "For the game's settings from the first page to the last tab. This capture is page 1; back "
-            "in the game, scroll down or go to the next tab, then press the SpaceNavigator's Button 1 "
-            f"for the next page (a beep each time); Button 2 ends (two beeps). Up to {MAX_PAGES} pages; "
-            f"the series also ends after {SERIES_IDLE_S // 60} minutes without a press.\nMeanwhile "
-            "Button 1 and Button 2 send no keys. The pages are kept together, in order, in the note: "
-            "MW4 settings · page 7 of 23."
-        )
-        self.series_chk.setChecked(bool(read_preferences().get(SERIES_PREFERENCE, False)))
-        layout.addWidget(self.series_chk)
+        self.half_chk = QCheckBox(HALF_TEXT)
+        self.half_chk.setToolTip(HALF_TIP)
+        self.half_chk.setChecked(half_wanted())
+        layout.addWidget(self.half_chk)
         cap_row = QHBoxLayout()
         cap_row.addWidget(QLabel("Caption:"))
         self.caption_edit = QLineEdit()
@@ -380,25 +357,31 @@ class CaptureDialog(QDialog):
         self.caption_edit.setMaxLength(80)
         cap_row.addWidget(self.caption_edit, 1)
         layout.addLayout(cap_row)
+        from .capture_mode import KEYS_TEXT
+
+        self.keys_label = QLabel(KEYS_TEXT + ".")  # v108.196
+        self.keys_label.setWordWrap(True)
+        layout.addWidget(self.keys_label)
         buttons = QHBoxLayout()
         buttons.addStretch(1)
-        self.capture_btn = QPushButton("Capture")
-        self.capture_btn.clicked.connect(lambda: self.finish(0))
-        self.later_btn = QPushButton(f"Capture in {DELAY_S} s")
-        self.later_btn.setToolTip(
-            f"Time to click back into the game first: the screenshot is taken {DELAY_S} seconds later "
-            "(for a game in exclusive fullscreen)."
+        self.start_btn = QPushButton("Start Capture")
+        self.start_btn.setToolTip(
+            "Brings the game to the front and turns capture mode on: Print Screen saves a screenshot, "
+            "Shift+Alt+A then Print Screen the next page, Shift+Alt+Z (or 10 s without a key) brings the "
+            "Mapper back. The keys are Windows' again once it ends."
         )
-        self.later_btn.clicked.connect(lambda: self.finish(DELAY_S))
-        self.cancel_btn = QPushButton("Cancel")
+        self.start_btn.setDefault(True)
+        self.start_btn.setAutoDefault(True)
+        self.start_btn.clicked.connect(self.start)
+        self.cancel_btn = self.close_btn = QPushButton("Close")
         self.cancel_btn.clicked.connect(self.reject)
-        for button in (self.capture_btn, self.later_btn, self.cancel_btn):
+        for button in (self.start_btn, self.close_btn):
             buttons.addWidget(button)
         layout.addLayout(buttons)
         self.status = QLabel("")  # v108.194: what the last capture or backup did
         self.status.setWordWrap(True)
         layout.addWidget(self.status)
-        self.captures = 0
+        self.captures = 0  # the kept name (v108.194) of self.started
         self._closed = False
         self.finished.connect(lambda _result: setattr(self, "_closed", True))
         self._fill_screens()
@@ -409,6 +392,22 @@ class CaptureDialog(QDialog):
 
         use_dropdown_font(self, win)
         self.refresh_backup()
+        self.refresh_info()
+
+    def refresh_info(self):
+        """The line of the profile's name, its pictures and when the last was taken (v108.196)."""
+        name = os.path.basename(str(getattr(self.win, "profile_path", "") or ""))
+        images = list(getattr(self.win, "profile_note_images", []) or [])
+        taken = sorted(str(i.get("taken") or "") for i in images if i.get("taken"))
+        parts = [f"Profile: {os.path.splitext(name)[0]}" if name else "Profile: none loaded"]
+        if images:
+            parts.append(f"{len(images)} picture{'s' if len(images) != 1 else ''} in the note")
+            if taken:
+                parts.append(f"last captured {taken[-1]}")
+        else:
+            parts.append("no pictures in the note yet")
+        self.info_label.setText("   ·   ".join(parts))
+        return self.info_label.text()
 
     # --- monitors ---
     def _fill_screens(self):
@@ -465,9 +464,13 @@ class CaptureDialog(QDialog):
         if not self.dialog_screen_name():
             self.stay_label.setText("")
         elif self.stays_open():
-            self.stay_label.setText("This window stays open: it is on another monitor than the one captured.")
+            self.stay_label.setText(
+                "This window stays in view: it is on another monitor than the one captured."
+            )
         else:
-            self.stay_label.setText("This window closes for the capture: it is on the monitor captured.")
+            self.stay_label.setText(
+                "The game comes in front of this window while capturing: it is on the monitor captured."
+            )
 
     def showEvent(self, event):
         """Shown: now its monitor is known."""
@@ -550,44 +553,36 @@ class CaptureDialog(QDialog):
             self.borderless_chk.setToolTip(
                 "Pick the profile's target program first: the switch waits for that program to close."
             )
-        default = (
-            self.later_btn
-            if exclusive or (self.info and self.info["mode"] == gs.FULLSCREEN)
-            else self.capture_btn
-        )
-        for button in (self.capture_btn, self.later_btn):
-            button.setDefault(button is default)
-            button.setAutoDefault(button is default)
 
-    def finish(self, delay):
-        """Capture (now, or in `delay` seconds) with the choices made.
+    def start(self):
+        """Start Capture (v108.196): the choices are kept, then capture mode starts and the game comes forward.
 
-        On the monitor captured, this window closes first. On another monitor
-        it stays open (v108.194): the capture starts from here, and Cancel
-        becomes Close.
+        This window stays open (behind the game on the monitor captured, in
+        view on another); Shift+Alt+Z brings it back with the Mapper.
         """
-        self.delay = int(delay)
         screen = self.chosen_screen()
         if screen and screen != self.suggested:
             self.settings["screen"] = screen
         else:
             self.settings.pop("screen", None)  # back to what the Mapper finds by itself
-        if not self.stays_open():
-            self.accept()
-            return
-        if begin_capture(self.win, self.choice(), self.game_hwnd):
-            self.captures += 1
-            self.cancel_btn.setText("Close")
+        from .capture_mode import start_capture_mode
+
+        self.game_hwnd = game_window(self.win) or self.game_hwnd
+        if start_capture_mode(self.win, self.choice(), self.game_hwnd):
+            self.started += 1
+            self.captures = self.started
+            return True
+        return False
 
     def choice(self):
-        """What was chosen: {"screen", "delay", "caption", "shrink", "borderless", "files", "settings"}."""
+        """What was chosen: {"screen", "number", "caption", "half", "borderless", "files", "settings", ...}."""
         files = (self.info or {}).get("files") or []
+        screen = self.chosen_screen()
         return {
-            "screen": self.chosen_screen(),
-            "delay": self.delay,
+            "screen": screen,
+            "number": next((c["number"] for c in self.choices if c["name"] == screen), ""),
             "caption": self.caption_edit.text(),
-            "shrink": self.shrink_chk.isChecked(),
-            "series": self.series_chk.isChecked(),
+            "half": self.half_chk.isChecked(),
             "borderless": bool(self.borderless_offered and self.borderless_chk.isChecked()),
             "offered": bool(self.borderless_offered),
             "files": files,
@@ -597,53 +592,29 @@ class CaptureDialog(QDialog):
 
 
 def open_capture(win):
-    """The camera button: ask, then take the screenshot (now or after the countdown). True when it goes ahead."""
-    if getattr(win, "_capture_timer", None) is not None and win._capture_timer.isActive():
-        win.statusBar().showMessage("A screenshot is already counting down.", 3000)
-        return False
-    if series_running(win):
-        end_series(win, "the camera button")  # the pages so far are kept
+    """The camera button: the screenshot window (Start Capture turns capture mode on). True when it was started."""
+    from .capture_mode import end_capture_mode
+
+    end_capture_mode(win, "the camera button", front=False)  # when on; its pictures are saved
     dialog = win._capture_dialog = CaptureDialog(win)
-    if dialog.exec_():  # Accepted (1): this window was on the monitor captured
-        return begin_capture(win, dialog.choice(), dialog.game_hwnd)
-    if not dialog.captures:  # closed without a capture from it
+    dialog.exec_()
+    if not dialog.started:  # closed without Start Capture
         win.statusBar().showMessage("Screenshot cancelled", 2000)
-    return bool(dialog.captures)
+    return bool(dialog.started)
 
 
-def begin_capture(win, choice, hwnd=0):
-    """Take a screenshot with the prompt's choices: kept, the game in front, then now or after the countdown.
+def keep_choice(win, choice):
+    """The screenshot window's choices, kept: half size, the profile's monitor and file, Borderless."""
+    from .note_pictures import set_half_wanted
 
-    False when a countdown is already running.
-    """
-    timer = getattr(win, "_capture_timer", None)
-    if timer is not None and timer.isActive():
-        tell(win, "A screenshot is already counting down.", 3000)
-        return False
-    if series_running(win):
-        end_series(win, "a new capture")  # the pages so far are kept
     win._capture_choice = choice
-    from ..display_preferences import update_preference
-    from .note_pictures import set_shrink_wanted
-
-    set_shrink_wanted(choice["shrink"])
-    try:
-        update_preference(SERIES_PREFERENCE, bool(choice["series"]))
-    except OSError:
-        pass
+    set_half_wanted(choice["half"])
     keep_capture_settings(win, choice["settings"])
     pending = gs.is_pending(_pending(), choice["files"]) if choice["files"] else False
     if choice["borderless"] and not pending:
         queue_borderless(win, choice["files"], target_exe(win), choice["game"])
     elif pending and not choice["borderless"] and choice["offered"]:
         cancel_borderless(win, choice["files"])
-    if hwnd:
-        bring_to_front(hwnd)
-    if choice["delay"]:
-        start_countdown(win, choice)
-    else:
-        QTimer.singleShot(SETTLE_MS, lambda: take_capture(win, choice))
-    return True
 
 
 def tell(win, message, timeout=6000):
@@ -680,37 +651,6 @@ def keep_capture_settings(win, settings):
             return False
     win.note_profile_edit()
     return False
-
-
-def start_countdown(win, choice):
-    """Capture in 5 s: count down in the status bar, then capture."""
-    timer = getattr(win, "_capture_timer", None)
-    if timer is None:
-        timer = win._capture_timer = QTimer(win)
-        timer.setInterval(1000)
-        timer.timeout.connect(lambda: _countdown_tick(win))
-    win._capture_left = DELAY_S if not choice.get("delay") else int(choice["delay"])
-    win._capture_choice = choice
-    _show_countdown(win)
-    timer.start()
-
-
-def _show_countdown(win):
-    """The countdown in the status bar: which monitor, and the seconds left."""
-    number = next(
-        (c["number"] for c in screen_choices(win) if c["name"] == win._capture_choice["screen"]), ""
-    )
-    win.statusBar().showMessage(f"📷 Screenshot of Monitor {number} in {win._capture_left} s…", 1500)
-
-
-def _countdown_tick(win):
-    """Once a second while counting down: the next second, or the screenshot."""
-    win._capture_left -= 1
-    if win._capture_left > 0:
-        _show_countdown(win)
-        return
-    win._capture_timer.stop()
-    take_capture(win, win._capture_choice)
 
 
 def looks_black(image, grid=9):
@@ -760,143 +700,10 @@ def beep(times=1):
 
 
 BLACK_TEXT = (
-    "The screenshot came out black, so it was not added to the note.\n\n"
+    "A screenshot came out black, so it was not saved in the note.\n\n"
     "The game is most likely in exclusive fullscreen. Set it to Borderless "
-    f"(Graphics > Display > Display Mode), or use Capture in {DELAY_S} s and click back into the game."
+    "(Graphics > Display > Display Mode), or tick Switch to Borderless at next launch."
 )
-
-
-def take_capture(win, choice):
-    """Take the screenshot of the chosen monitor and add it to the note. True when taken.
-
-    v108.191: with "series" in `choice`, it is page 1 of a series (several pages):
-    the series starts, and the note gets its pages when it ends.
-    """
-    from .note_pictures import add_note_images, image_from_qimage
-
-    image, why = grab_page(win, choice)
-    if image is None:
-        if why == "black":
-            tell(win, "✖ The screenshot came out black: not added.", 8000)
-            from .profile_note_dialog import message_box
-
-            message_box(win, win, "warning", "Screenshot", BLACK_TEXT)
-        else:
-            tell(win, f"✖ Screenshot not taken: {why}.", 6000)
-        return False
-    series = bool(choice.get("series"))
-    set_id = new_set_id() if series else ""
-    record = image_from_qimage(image, choice.get("caption", ""), choice.get("shrink"))
-    if record is None:
-        win.statusBar().showMessage("✖ The screenshot could not be stored.", 6000)
-        return False
-    win._last_capture = {"screen": choice["screen"], "width": record["width"], "height": record["height"]}
-    if series:
-        record["set"], record["page"] = set_id, 1
-        start_series(win, choice, record)
-        beep()
-        return True
-    _report, message = add_note_images(win, [record])
-    beep()
-    tell(win, message, 6000)
-    return True
-
-
-# --- Several pages: the series (v108.191) ------------------------------
-
-
-def series_running(win):
-    """True while a series of pages is being taken."""
-    return getattr(win, "_capture_series", None) is not None
-
-
-def start_series(win, choice, first):
-    """Page 1 is taken: Button 1 now takes the next pages, Button 2 ends."""
-    timer = getattr(win, "_series_idle", None)
-    if timer is None:
-        timer = win._series_idle = QTimer(win)
-        timer.setSingleShot(True)
-        timer.setInterval(SERIES_IDLE_S * 1000)
-        timer.timeout.connect(lambda: end_series(win, "no press for two minutes"))
-    win._capture_series = {"choice": choice, "set": first["set"], "pages": [first]}
-    timer.start()
-    tell(
-        win,
-        "📷 Page 1 taken. Scroll down or go to the next tab, then Button 1 for the next page; Button 2 ends.",
-        0,
-    )
-
-
-def series_button_pressed(win, idx, pressed):
-    """True when the puck's button `idx` belongs to a series of pages just now.
-
-    While a series runs, Button 1 takes the next page and Button 2 ends it
-    (on the press), whatever keys they are bound to.
-    """
-    if idx not in (SERIES_NEXT, SERIES_END) or not series_running(win):
-        return False
-    if pressed:
-        if idx == SERIES_NEXT:
-            QTimer.singleShot(SERIES_SETTLE_MS, lambda: next_page(win))
-        else:
-            end_series(win)
-    return True
-
-
-def next_page(win):
-    """Button 1 during a series: capture the next page (not when it is the same as the last)."""
-    from .note_pictures import image_from_qimage
-
-    series = getattr(win, "_capture_series", None)
-    if series is None:
-        return None
-    win._series_idle.start()  # another two minutes
-    choice, pages = series["choice"], series["pages"]
-    image, why = grab_page(win, choice)
-    if image is None:
-        reason = "it came out black" if why == "black" else why
-        win.statusBar().showMessage(f"✖ Page {len(pages) + 1} not taken: {reason}.", 0)
-        return None
-    record = image_from_qimage(image, choice.get("caption", ""), choice.get("shrink"))
-    if record is None:
-        return None
-    if image_mark(record) == image_mark(pages[-1]):
-        win.statusBar().showMessage(
-            f"Page {len(pages) + 1} not kept: the same as page {len(pages)} (scroll or change tab first).", 0
-        )
-        return None
-    record["set"], record["page"] = series["set"], len(pages) + 1
-    pages.append(record)
-    beep()
-    if len(pages) >= MAX_PAGES:
-        end_series(win, f"{MAX_PAGES} pages")
-        return record
-    win.statusBar().showMessage(
-        f"📷 Page {len(pages)} taken. Scroll down or go to the next tab, then Button 1; Button 2 ends.", 0
-    )
-    return record
-
-
-def end_series(win, why=""):
-    """End the series: its pages go into the note together (and into the profile file). Returns the line."""
-    from .note_pictures import add_note_images
-
-    series = getattr(win, "_capture_series", None)
-    if series is None:
-        return ""
-    win._capture_series = None
-    timer = getattr(win, "_series_idle", None)
-    if timer is not None:
-        timer.stop()
-    pages = series["pages"]
-    caption = series["choice"].get("caption", "").strip() or "the screenshot"
-    count = f"{len(pages)} page{'s' if len(pages) != 1 else ''}"
-    _report, message = add_note_images(win, pages, f"{count} of {caption} added to the note")
-    line = message + (f" (ended: {why})" if why else "")
-    beep(2)
-    tell(win, line, 8000)
-    win._last_series = {"pages": len(pages), "why": why, "line": line}
-    return line
 
 
 # --- Switching to Borderless once the game has closed ----------------------------
@@ -983,7 +790,6 @@ def install_capture(win):
         win.capture_settings = {}
     if not hasattr(win, "game_files"):
         win.game_files = None  # v108.194: the ZIP of the game's settings folder
-    win._capture_timer = None
-    win._capture_series = None
+    win._capture_mode = None  # v108.196: capture mode (capture_mode.py)
     if _pending():
         start_pending_watch(win)

@@ -34,8 +34,7 @@ MAX_PAGES = 40  # pages in one set: a walk through a game's settings, tab after 
 SET_ID = re.compile(r"^[0-9a-f]{4,32}$")
 MAX_IMAGE_BYTES = 16 * 1024 * 1024  # one picture, decoded; a 4K PNG of a settings menu is 2-5 MB
 CAPTION_MAX = 80
-SHRINK_WIDTH = 2560  # "Keep at most 2560 pixels wide": a 4K screenshot to about half its size
-SHRINK_PREFERENCE = "note_images_shrink"  # ui_preferences.json: True to shrink new pictures
+HALF_PREFERENCE = "note_images_half"  # v108.196: ui_preferences.json: True to save new pictures at half size
 CLIP_MIME = "application/x-spnav-note-image"  # the clipboard's copy, with caption and date
 TAKEN_FORMAT = "%Y-%m-%d %H:%M"
 
@@ -207,12 +206,9 @@ def images_summary(images):
     return f"{count} screenshot{'s' if count != 1 else ''} · {size_text(total)}"
 
 
-def shrunk_size(width, height, limit=SHRINK_WIDTH):
-    """(width, height) at most `limit` wide, in proportion; as it is when already narrower."""
-    width, height = int(width), int(height)
-    if width <= limit or width <= 0:
-        return width, height
-    return limit, max(1, round(height * limit / width))
+def half_size(width, height):
+    """(width, height) at half size (v108.196: "Save the image at half size"), at least 1 × 1."""
+    return max(1, int(width) // 2), max(1, int(height) // 2)
 
 
 def same_caption(a, b):

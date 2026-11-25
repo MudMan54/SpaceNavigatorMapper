@@ -55,15 +55,19 @@ choose. Logic by Don Muddiman; code by Don Muddiman, ChatGPT and Claude.
   when the profile is loaded, until the note has been opened once on this
   PC; then the name stays red, at the next starts too. For profiles you
   share.
-- **Screenshots in the note.** The camera button after *Load* captures the
-  game's screen into the profile's note, after a prompt that previews the
-  monitor (found from the game's window, or the `Monitor` line of the game's
-  own settings file). The prompt reads the game's Display Mode from that file
-  and warns about exclusive fullscreen; for Call of Duty's MW4, BO6, MWIII and
-  Cold War files it can switch the game to Borderless once it has closed. In
-  the note: thumbnails with captions, Ctrl+V to paste a screenshot, a viewer
-  with zoom and a side-by-side compare, and *Copy to Profiles…* for profiles
-  of the same game. The pictures are kept in the profile file.
+- **Screenshots in the note.** The camera button after *Load* opens the
+  screenshot window: it previews the monitor (found from the game's window,
+  or the `Monitor` line of the game's own settings file), reads the game's
+  Display Mode from that file and warns about exclusive fullscreen; for Call
+  of Duty's MW4, BO6, MWIII and Cold War files it can switch the game to
+  Borderless once it has closed. *Start Capture* brings the game to the
+  front; there, Print Screen saves a screenshot into the profile's note,
+  Shift+Alt+A then Print Screen saves the next page of the same settings,
+  and Shift+Alt+Z (or 10 seconds without a key) brings the Mapper back. In
+  the note: thumbnails with captions and check marks, Ctrl+V to paste a
+  screenshot, a viewer with zoom and a side-by-side compare, and *Copy to
+  Profiles…* for profiles of the same game. The pictures are kept in the
+  profile file, at full or half size.
 - **Game settings backup.** In the screenshot window and the Profile Note
   window, the game's players folder can be zipped into the profile (named
   after the profile and the day), compared with the files now, restored on
@@ -264,7 +268,8 @@ spnav_mapper/
     profile_note_dialog.py  the profile's note: its dialog, the profile name's flash, Options > Profile Note…
     note_pictures.py        the note's thumbnails, clipboard, Add Image…, Copy to Profiles…
     image_viewer.py         the screenshot viewer and Compare
-    capture_dialog.py       the camera button, its prompt, the capture, Borderless once the game has closed
+    capture_dialog.py       the camera button, the screenshot window, Borderless once the game has closed
+    capture_mode.py         capture mode: Print Screen, Shift+Alt+A and Shift+Alt+Z in the game
     game_backup.py          the game settings backup's Backup ▾ menu, in the screenshot and note windows
     auto_profiles_menu.py   Auto-Profiles menu, timer, status label
     window_chrome.py        icon, title, tray, close-to-tray, Options and Display menus, closing

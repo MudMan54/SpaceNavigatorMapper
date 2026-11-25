@@ -3607,6 +3607,13 @@ class Win32State:
         self.documents = ""
         self.notification_state = 5
         self.screen_colours = {}
+        # v108.196: capture mode's keys. {(hwnd, id): (modifiers, vk)} taken with RegisterHotKey;
+        # the virtual keys Windows refuses (Print Screen kept for the Snipping Tool); the
+        # keyboard hook's procedure while one is installed, and whether hooks are refused.
+        self.hotkeys = {}
+        self.refused_keys = set()
+        self.hook = None
+        self.refuse_hooks = False
 
     def pid_of(self, hwnd):
         for h, _t, pid, _e in self.windows:
@@ -3761,7 +3768,41 @@ def _user32(name):
             return 0
         return 87
 
+    def register_hotkey(hwnd, ident, mods, vk):
+        if int(vk) in s.refused_keys or (int(hwnd), int(ident)) in s.hotkeys:
+            return 0
+        s.hotkeys[(int(hwnd), int(ident))] = (int(mods), int(vk))
+        effect("RegisterHotKey", int(ident), int(mods), int(vk))
+        return 1
+
+    def unregister_hotkey(hwnd, ident):
+        effect("UnregisterHotKey", int(ident))
+        return 1 if s.hotkeys.pop((int(hwnd), int(ident)), None) else 0
+
+    def set_hook(kind, proc, module, thread):
+        if s.refuse_hooks:
+            return 0
+        s.hook = proc
+        effect("SetWindowsHookExW", int(kind))
+        return 0x7700
+
+    def unhook(handle):
+        s.hook = None
+        effect("UnhookWindowsHookEx")
+        return 1
+
+    def post_message(h, msg, w, l):
+        effect("PostMessage", int(h), int(msg)) if int(msg) != 0x0312 else effect(
+            "PostMessage", int(h), int(msg), int(w)
+        )
+        return 1
+
     table = {
+        "RegisterHotKey": register_hotkey,
+        "UnregisterHotKey": unregister_hotkey,
+        "SetWindowsHookExW": set_hook,
+        "UnhookWindowsHookEx": unhook,
+        "CallNextHookEx": lambda *a: 0,
         "GetDisplayConfigBufferSizes": buffer_sizes,
         "QueryDisplayConfig": query_config,
         "DisplayConfigGetDeviceInfo": device_info,
@@ -3786,7 +3827,7 @@ def _user32(name):
         "GetSystemMetrics": lambda i: 0,
         "GetDpiForSystem": lambda: s.system_dpi,
         "RegisterWindowMessageW": lambda name: 0xC1A6 if str(name).endswith(".Exit") else 0xC1A5,
-        "PostMessageW": lambda h, msg, w, l: effect("PostMessage", int(h), int(msg)) or 1,
+        "PostMessageW": post_message,
         "AllowSetForegroundWindow": lambda pid: effect("AllowSetForegroundWindow", int(pid)) or 1,
     }
     return table.get(name, lambda *a: 0)

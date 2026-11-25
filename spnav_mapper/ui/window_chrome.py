@@ -35,6 +35,7 @@ from ..paths import APP_DIR, CONFIG_DIR, LAST_CONFIG_FILE, RESOURCE_DIR
 from ..profile_note import tray_line
 from ..settings import ensure_dir
 from ..single_instance import exit_message_id, is_exit_message, is_restore_message, restore_message_id
+from ..win32 import WM_HOTKEY
 from .axis_history_window import add_axis_history_option, undock_for_close
 from .editor_fit import prepare_full_scroll
 from .menu_autoclose import closes_menu
@@ -663,6 +664,11 @@ class WindowChromeMixin:
                 if is_exit_message(msg.message):  # v108.165: the taskbar's Exit SpaceNavigator Mapper
                     QTimer.singleShot(0, lambda w=self: exit_for_second_launch(w))
                     return True, 0
+                if msg.message == WM_HOTKEY:  # v108.196: capture mode's keys
+                    from .capture_mode import hotkey
+
+                    if hotkey(self, int(msg.wParam)):
+                        return True, 0
         except Exception:  # never let an exception escape a native-event hook
             pass
         return super().nativeEvent(event_type, message)
@@ -727,10 +733,10 @@ class WindowChromeMixin:
         # Button 1/2 and every bind's held key are released and macros stop,
         # so exiting never leaves a key down in the game.
         self.release_all_keys()
-        try:  # v108.191: pages of a series still being taken go into the note
-            from .capture_dialog import end_series
+        try:  # v108.196: capture mode's keys go back to Windows (its pictures are saved)
+            from .capture_mode import end_capture_mode
 
-            end_series(self, "the Mapper exited")
+            end_capture_mode(self, "the Mapper exited", front=False, quiet=True)
         except Exception:  # closing goes on
             pass
         try:

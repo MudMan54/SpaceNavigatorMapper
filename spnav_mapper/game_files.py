@@ -27,10 +27,10 @@ import hashlib
 import io
 import os
 import re
+import shutil
+import tempfile
 import zipfile
 from datetime import datetime
-
-from .game_settings import _replace
 
 MAX_FILE_BYTES = 4 * 1024 * 1024  # a settings file larger than this is left out
 MAX_TOTAL_BYTES = 24 * 1024 * 1024  # the folder's files together, before zipping
@@ -44,6 +44,25 @@ BAD_NAME = re.compile(r'[<>:"/\\|?*\x00-\x1f]+')
 
 
 # --- Names ------------------------------------------------------------------------
+
+
+def _replace(path, data):
+    """Write `data` to `path` through a temporary file beside it, so the file is never half written."""
+    folder = os.path.dirname(os.path.abspath(path))
+    handle, temporary = tempfile.mkstemp(dir=folder, prefix=".spnav-", suffix=".tmp")
+    try:
+        with os.fdopen(handle, "wb") as stream:
+            stream.write(data)
+            stream.flush()
+            os.fsync(stream.fileno())
+        try:
+            shutil.copymode(path, temporary)
+        except OSError:
+            pass
+        os.replace(temporary, path)
+    finally:
+        if os.path.exists(temporary):
+            os.unlink(temporary)
 
 
 def zip_name(profile_name, when=None):

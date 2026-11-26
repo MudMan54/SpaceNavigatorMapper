@@ -271,7 +271,8 @@ DARK_SHEET = (
     "QWidget { background:#1f2937; color:#e5e7eb; } "
     "QPushButton { background:#374151; border:1px solid #4b5563; border-radius:4px; padding:4px 10px; } "
     "QPushButton:pressed { background:#111827; border-color:#60a5fa; color:#ffffff; } "  # v108.195
-    "QPushButton:disabled { color:#6b7280; }"
+    "QPushButton:disabled { color:#6b7280; } "
+    "QLineEdit { background:#0f172a; border:1px solid #475569; border-radius:4px; padding:3px 6px; }"
 )
 
 
@@ -293,7 +294,7 @@ def _button(text, tip, action):
 class ImageViewer(QWidget):
     """One of the note's pictures at a time: ◀ ▶ through them, zoom, pan, Open in Windows."""
 
-    def __init__(self, win, images, index=0):
+    def __init__(self, win, images, index=0, owner=None):
         """A window for `images` (the note's pictures), showing the `index`th."""
         super().__init__(None)
         self.win, self.images, self.index = win, list(images), 0
@@ -315,6 +316,17 @@ class ImageViewer(QWidget):
         self.windows_btn = _button(
             "Open in Windows", "Open the picture in Windows' own viewer (Photos).", self.open_in_windows
         )
+        # v108.197: the picture's caption, typed here, between the zoom and Open in Windows; a
+        # caption longer than the box scrolls while it is not being typed in.
+        from .ticker import CaptionEdit
+
+        self.owner = owner
+        self.caption_edit = CaptionEdit()
+        self.caption_edit.setPlaceholderText("Caption (at most 40 characters)")
+        self.caption_edit.setToolTip(
+            "The picture's caption (at most 40 characters): shown under its thumbnail; Save Note writes it."
+        )
+        self.caption_edit.textEdited.connect(self._caption_typed)
         close = _button("Close", "Close the viewer (Esc).", self.close)
         for widget in (
             self.prev_btn,
@@ -326,7 +338,7 @@ class ImageViewer(QWidget):
         ):
             bar.addWidget(widget)
         bar.addWidget(self.zoom_label)
-        bar.addStretch(1)
+        bar.addWidget(self.caption_edit, 1)
         bar.addWidget(self.windows_btn)
         bar.addWidget(close)
         layout.addLayout(bar)
@@ -354,7 +366,37 @@ class ImageViewer(QWidget):
             f"{image_label(image, self.images)}{where}   ·   {image.get('width', 0)} × {image.get('height', 0)}"
         )
         self.setWindowTitle(f"Note Screenshot — {image_label(image, self.images)}")
+        from .note_pictures import caption_limit
+
+        caption = image.get("caption") or ""
+        self.caption_edit.blockSignals(True)
+        self.caption_edit.setMaxLength(caption_limit(caption))  # one kept from before is not cut
+        self.caption_edit.setText(caption)
+        self.caption_edit.setCursorPosition(0)
+        self.caption_edit.blockSignals(False)
+        self.caption_edit.setReadOnly(self._strip() is None)
         self._show_zoom()
+
+    def _strip_index(self):
+        """(the Profile Note window's pictures, the index there of the picture shown), or (None, -1)
+        when the viewer was not opened from that window."""
+        strip = getattr(self.owner, "pictures", None)
+        if strip is None or not self.images:
+            return None, -1
+        shown = self.images[self.index]
+        index = next((n for n, image in enumerate(strip.images) if image is shown), -1)
+        return (strip, index) if index >= 0 else (None, -1)
+
+    def _strip(self):
+        """The Profile Note window's pictures this viewer shows, when it was opened from there."""
+        return self._strip_index()[0]
+
+    def _caption_typed(self, text):
+        """A caption typed: kept with the picture and shown under its thumbnail (Save Note writes it)."""
+        strip, index = self._strip_index()
+        if strip is None:
+            return ""
+        return strip.set_caption(index, text)
 
     def step(self, by):
         """The next (or previous) picture."""
@@ -518,8 +560,8 @@ def _keep(win, window):
 
 
 def open_viewer(win, images, index=0, owner=None):
-    """Open the viewer on the `index`th of `images`."""
-    return _keep(win, ImageViewer(win, images, index))
+    """Open the viewer on the `index`th of `images` (`owner`: the Profile Note window, for its captions)."""
+    return _keep(win, ImageViewer(win, images, index, owner))
 
 
 def open_compare(win, images, owner=None):

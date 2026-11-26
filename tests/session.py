@@ -705,12 +705,12 @@ MW4_SETTINGS = (
 
 
 def v190(W):
-    """v108.190: the camera button, its prompt, the note's screenshots, the viewer, Copy to Profiles."""
+    """v108.190, v108.197: Image Capture in the Profile Note window, the note's pictures, the viewer, Copy to Profiles."""
     import importlib
 
     from fakeqt import QPushButton, QRect, QScreen, find_action
 
-    capture = importlib.import_module("spnav_mapper.ui.capture_dialog")
+    capture = importlib.import_module("spnav_mapper.ui.image_capture")
     pictures = importlib.import_module("spnav_mapper.ui.note_pictures")
     notes = importlib.import_module("spnav_mapper.ui.profile_note_dialog")
     viewer = importlib.import_module("spnav_mapper.ui.image_viewer")
@@ -719,6 +719,7 @@ def v190(W):
     players = SBX + "/logs/Activision/Call of Duty/players"  # LOCALAPPDATA is <SBX>/logs here
     mw4 = players + "/s.1.0.cod26.txt"
     W()._v190 = {}
+    W()._tones = []  # the beeps Image Capture plays
 
     def read(path):
         with open(path, encoding="utf-8") as stream:
@@ -728,29 +729,25 @@ def v190(W):
         return read(path).get("note") or {}
 
     def button_row():
-        # v108.193: the camera stands under the Auto Load selector, as wide; the header's
-        # controls are given places in one frame (the fake lays nothing out).
+        # v108.197: no camera button: Save/Reload, Save as and Load end where the Auto Load
+        # selector ends; the header's controls are given places in one frame (the fake lays
+        # nothing out).
         row = W()._profile_buttons
-        camera = W()._camera_btn
         W().profile_button.setGeometry(24, 10, 120, 54)
         W().profile_display.setGeometry(152, 10, 1200, 54)
         W().auto_chk.setGeometry(1360, 10, 200, 54)
         row.setGeometry(24, 70, 1536, 52)
         row.place()
         load = row.buttons[-1].geometry()
-        g = camera.geometry()
         W()._v190["button"] = {
             "row": [c.text() for c in row.controls],
-            "camera is extra": row.extra is camera and row.camera is camera,
             "load right": load.x() + load.width(),
-            "spacing": row.spacing,
-            "camera": [g.x(), g.width(), g.height(), load.height()],
-            "tip": camera.toolTip().splitlines()[0],
-            "name": camera.objectName(),
-            "height": [camera.minimumHeight(), camera.maximumHeight()],
+            "camera": hasattr(W(), "_camera_btn") or hasattr(row, "camera"),
+            "widths": [b.geometry().width() for b in row.buttons],
+            "hints": [b.sizeHint().width() for b in row.buttons],
         }
 
-    step("camera: beside Load", button_row)
+    step("header: Target's row without a camera button", button_row)
 
     def two_monitors():
         # The game (My Game, game.exe) is on the second monitor, an ASUS VG32VQR; the Mapper on the first.
@@ -766,7 +763,7 @@ def v190(W):
         W().target_exe_path = "C:/Games/MyGame/game.exe"
         W().target_hwnd = 0x5001
 
-    step("camera: two monitors, the game on the second", two_monitors)
+    step("capture: two monitors, the game on the second", two_monitors)
 
     def fonts_of(window):
         """v108.192: the point sizes in a window, and the size its style sheet gives."""
@@ -782,206 +779,202 @@ def v190(W):
 
         return round(dropdown_font(W()).pointSizeF(), 2)
 
-    def prompt_probe(dialog):
+    def layout_order(dialog):
+        """What the Profile Note window holds, top to bottom."""
+        out = []
+        for item in dialog.layout()._items:
+            obj = item.obj
+            if item.kind == "w":
+                name = type(obj).__name__
+                text = obj.text() if hasattr(obj, "text") and callable(obj.text) else ""
+                out.append(f"{name}: {text[:24]}" if text else name)
+            elif item.kind == "l":
+                inner = [type(i.obj).__name__ for i in obj._items if i.kind == "w"]
+                out.append("row: " + ", ".join(inner))
+        return out
+
+    def panel_probe(dialog):
+        panel = dialog.capture_panel
         return {
+            "screens": [panel.screen_combo.itemText(i) for i in range(panel.screen_combo.count())],
+            "chosen": panel.chosen_screen(),
+            "why": panel.screen_combo.toolTip(),
+            "file": panel.file_edit.text().replace(SBX, "<SBX>"),
+            "placeholder": panel.file_edit.placeholderText(),
+            "tip": panel.file_edit.toolTip(),
+            "warning": panel.warning.text(),
+            "amber": panel.warning.styleSheet(),
+            "preview": [panel.preview.maximumWidth(), panel.preview.maximumHeight()],
+        }
+
+    def note_layout():
+        dialog = notes.ProfileNoteDialog(W())
+        strip = dialog.pictures
+        W()._v190["layout"] = {
+            "order": layout_order(dialog),
+            "buttons": [it.obj.text() if it.kind == "w" else it.kind for it in strip.button_row._items],
+            "checks": [c.text() for c in dialog.findChildren(fakeqt.QCheckBox)],
+            "panel": panel_probe(dialog),
+            "where": dialog.where.text(),
             "fonts": fonts_of(dialog),
             "dropdown": dropdown_size(),
-            "title": dialog.windowTitle(),
-            "screens": [dialog.screen_combo.itemText(i) for i in range(dialog.screen_combo.count())],
-            "chosen": dialog.chosen_screen(),
-            "why": dialog.why.text(),
-            "file": dialog.file_edit.text().replace(SBX, "<SBX>"),
-            "portable": dialog.settings.get("settings_file", ""),
-            "mode": dialog.mode_label.text().replace(SBX, "<SBX>"),
-            "amber": dialog.mode_label.styleSheet(),
-            "borderless": [dialog.borderless_chk.isVisible(), dialog.borderless_chk.isEnabled()],
-            # v108.196: one button starts capture mode; the keys, half size, the profile's line.
-            "default": [dialog.start_btn.isDefault(), dialog.start_btn.text(), dialog.close_btn.text()],
-            "buttons": sorted(b.text() for b in dialog.findChildren(QPushButton)),
-            "checks": [c.text() for c in dialog.findChildren(fakeqt.QCheckBox)],
-            "keys": dialog.keys_label.text(),
-            "info": dialog.info_label.text(),
+            "empty": strip.empty.text(),
         }
-
-    def prompt():
-        dialog = capture.CaptureDialog(W())
-        W()._v190["prompt"] = prompt_probe(dialog)
+        dialog.fit_to_app()
+        W()._v190["layout"]["width"] = [dialog.width(), W().width(), dialog.x(), W().frameGeometry().x()]
         fakeqt.QFileDialog.ANSWERS = [mw4]
-        dialog.browse()
-        W()._v190["prompt, file chosen"] = prompt_probe(dialog)
+        dialog.capture_panel.browse()
+        W()._v190["layout"]["file chosen"] = panel_probe(dialog)
+        W()._v190["layout"]["capture in the file"] = read(game).get("capture")
+        dialog.reject()
 
-    step("camera: the prompt", prompt)
+    step("note window: capture settings, Image Capture…, Select All", note_layout)
 
-    def capture_with(setup):
-        dialogs = capture.CaptureDialog
-        saved = dialogs.exec_
+    def put(width, height, colour=None):
+        """Print Screen, in the game: Windows puts a picture on the clipboard."""
+        image = fakeqt.QImage(width, height)
+        if colour is not None:
+            image._c = colour
+        fakeqt.CLIPBOARD.put_from_windows(image)
+        env.advance(300)  # the Mapper reads the clipboard 150 ms after it changes
+        return image
 
-        def run(dialog):
-            setup(dialog)
-            return 1 if dialog.result() else 0
+    def typed(text, run):
+        """`run()` opens the caption window: `text` is typed in it, then OK."""
+        saved = fakeqt.QDialog.exec_
 
-        dialogs.exec_ = run
+        def ok(dialog):
+            prompt, box = W()._caption_prompt
+            if prompt is dialog:
+                box.setText(text)
+                return 1
+            return saved(dialog)
+
+        fakeqt.QDialog.exec_ = ok
         try:
-            capture.open_capture(W())
+            return run()
         finally:
-            dialogs.exec_ = saved
+            fakeqt.QDialog.exec_ = saved
 
-    import ctypes
-    from ctypes import wintypes
-
-    modes = importlib.import_module("spnav_mapper.ui.capture_mode")
-
-    def hot(ident, settle=300):
-        """A capture-mode key pressed in the game: Windows posts WM_HOTKEY to the Mapper's window."""
-        msg = wintypes.MSG()
-        msg.message = 0x0312
-        msg.wParam = ident
-        handled = W().nativeEvent(b"windows_generic_MSG", ctypes.addressof(msg))
-        env.advance(settle)
-        return list(handled) if isinstance(handled, tuple) else handled
-
-    def first(dialog):
-        fakeqt.QFileDialog.ANSWERS = [mw4]
-        dialog.browse()
-        dialog.borderless_chk.setChecked(True)
-        dialog.caption_edit.setText("Movement   tab ")
-        dialog.start()  # v108.196: capture mode on, the game in front
+    def prompt_probe(prompt):
+        return {
+            "title": prompt.windowTitle(),
+            "text": prompt.text.text(),
+            "count": prompt.count.text(),
+            "checks": [c.text() for c in prompt.findChildren(fakeqt.QCheckBox)],
+            "buttons": sorted(b.text() for b in prompt.findChildren(QPushButton)),
+            "backup": prompt.game_backup.label.text(),
+            "fonts": fonts_of(prompt),
+            "modality": repr(prompt.windowModality()),
+            "visible": prompt.isVisible(),
+        }
 
     def captured():
-        capture_with(first)
-        on = modes.capture_mode_on(W())
-        taken = dict(env.win32.hotkeys)
-        started = W().statusBar().currentMessage()
-        handled = hot(modes.HK_PRINT)  # Print Screen in the game: the screenshot, saved at once
-        after_print = [modes.capture_mode_on(W()), W()._capture_dialog.status.text()]
-        hot(modes.HK_END)  # Shift+Alt+Z: back to the Mapper
+        dialog = notes.ProfileNoteDialog(W())
+        session = dialog.start_capture()  # Image Capture…
+        prompt = session["prompt"]
+        probe = {"prompt": prompt_probe(prompt), "watching": capture.capture_on(W())}
+        put(2560 + 3840, 2160)  # Print Screen: the whole desktop, both monitors
+        probe["after print"] = [prompt.count.text(), prompt.status.text(), list(W()._tones)]
+        probe["in the file"] = [(i["width"], i["height"]) for i in note_of(game).get("images", [])]
+        probe["thumbnails"] = len(dialog.pictures.tiles)
+        prompt.end_btn.click()  # End Capture
+        probe["ended"] = [capture.capture_on(W()), prompt.isVisible(), dialog.pictures.message.text()]
+        put(1920, 1080)  # after End Capture: not saved
+        probe["after end"] = len(note_of(game).get("images", []))
+        tile = dialog.pictures.tiles[0]
+        typed("Movement   tab ", lambda: tile.caption.mouseDoubleClickEvent(None))  # a double-click: type it
+        probe["caption window"] = [
+            W()._caption_prompt[0].windowTitle(),
+            W()._caption_prompt[1].maxLength(),
+            tile.caption.text(),
+        ]
+        dialog.save()
         saved = read(game)
-        W()._v190["captured"] = {
-            "choice": {k: v for k, v in W()._capture_choice.items() if k != "files"},
-            "images": [(i["format"], i["width"], i["height"], i["caption"]) for i in saved["note"]["images"]],
-            "text": saved["note"]["text"],
-            "capture": saved.get("capture"),
-            "last_config has them": "images" in (read(SBX + "/configs/last_config.json").get("note") or {}),
-            "pending": read(SBX + "/configs/ui_preferences.json").get("pending_borderless"),
-            "in memory": len(W().profile_note_images),
-            # v108.194: the window is on the first monitor, the game on the second: it stayed open.
-            "window": {
-                "captures": W()._capture_dialog.captures,
-                "cancel": W()._capture_dialog.cancel_btn.text(),
-                "stay": W()._capture_dialog.stay_label.text(),
-                "status": W()._capture_dialog.status.text(),
-                "closed": W()._capture_dialog._closed,
-            },
-            "tip": W().profile_display.toolTip(),
-            "mode": {
-                "on": on,
-                "keys": sorted(v for v in taken.values()),
-                "started": started,
-                "handled": handled,
-                "after print": after_print,
-                "on after end": modes.capture_mode_on(W()),
-                "keys after end": dict(env.win32.hotkeys),
-                "info": W()._capture_dialog.info_label.text(),
-            },
+        probe["images"] = [
+            (i["format"], i["width"], i["height"], i["caption"]) for i in saved["note"]["images"]
+        ]
+        probe["text"] = saved["note"]["text"]
+        probe["capture"] = saved.get("capture")
+        probe["last_config has them"] = "images" in (
+            read(SBX + "/configs/last_config.json").get("note") or {}
+        )
+        probe["tip"] = W().profile_display.toolTip()
+        W()._v190["captured"] = probe
+
+    step("image capture: Print Screen saved, cut to the game's monitor", captured, 400)
+
+    def ignored():
+        dialog = notes.ProfileNoteDialog(W())
+        session = dialog.start_capture()
+        prompt = session["prompt"]
+        before = len(note_of(game).get("images", []))
+        W()._tones.clear()
+        put(2560 + 3840, 2160, 0xFF000000)  # exclusive fullscreen: black
+        black = [prompt.status.text(), list(W()._tones)]
+        fakeqt.CLIPBOARD.setText("some text")  # text copied meanwhile
+        pictures.copy_to_clipboard(dialog.images[:1])  # the note window's own Copy
+        dialog.reject()  # closing the window ends the capture
+        W()._v190["ignored"] = {
+            "black": black,
+            "added": len(note_of(game).get("images", [])) - before,
+            "tones": list(W()._tones),
+            "watching": capture.capture_on(W()),
+            "ended": W()._last_image_capture,
         }
 
-    step("camera: captured into the note", captured, 800)
+    step("image capture: black not saved; text and the Mapper's own copy ignored", ignored, 400)
 
-    def game_still_running():
-        env.advance(7000)
-        with open(mw4, "rb") as stream:
-            W()._v190["while running"] = stream.read().decode("utf-8")
-
-    def window_gone_process_left():
-        # Exiting, the game has no window left but its process is still writing its file.
-        env.win32.processes = ["System", "explorer.exe", "GAME.EXE"]
-        env.win32.windows = [w for w in env.win32.windows if w[0] != 0x5001]
-        env.advance(7000)
-        with open(mw4, "rb") as stream:
-            W()._v190["process left"] = stream.read().decode("utf-8")
-
-    step("borderless: waits while the game runs", game_still_running)
-    step("borderless: waits while its process exits", window_gone_process_left)
-
-    def game_closed():
-        env.win32.processes = ["System", "explorer.exe"]
-        env.advance(7000)
-        with open(mw4, "rb") as stream:
-            after = stream.read()
-        backups = SBX + "/configs/backups/game_settings"
-        W()._v190["closed"] = {
-            "file": after.decode("utf-8"),
-            "crlf kept": after.count(b"\r\n") == MW4_SETTINGS.count("\r\n"),
-            "backups": sorted(os.listdir(backups)) if os.path.isdir(backups) else [],
-            "pending": read(SBX + "/configs/ui_preferences.json").get("pending_borderless"),
+    def by_hand():
+        dialog = notes.ProfileNoteDialog(W())
+        dialog.capture_panel.screen_combo.setCurrentIndex(0)  # the first monitor, by hand
+        dialog.start_capture()
+        put(2560 + 3840, 2160)
+        index = len(dialog.images) - 1
+        window = dialog.pictures.view(index)  # View: the caption is typed in the viewer's top row
+        window.caption_edit.setText("Combat tab")
+        window.caption_edit.textEdited.emit("Combat tab")
+        long_caption = "Combat tab: Aim assist Precision, ADS Hold"
+        probe = {
+            "viewer caption": [
+                window.caption_edit.maxLength(),
+                window.caption_edit.placeholderText(),
+                dialog.pictures.tiles[index].caption.text(),
+            ],
+            "bar": [type(it.obj).__name__ for it in window.layout()._items[0].obj._items if it.kind == "w"],
         }
-        env.win32.windows.insert(0, (0x5001, "My Game", 777, "C:/Games/MyGame/game.exe"))
-        env.win32.processes = None
-
-    step("borderless: set once the game has closed", game_closed)
-
-    def black():
-        env.win32.screen_colours[D2] = 0xFF000000
-        capture_with(lambda d: d.start())
-        hot(modes.HK_PRINT)
-        not_saved = W()._capture_dialog.status.text()
-        env.advance(modes.IDLE_S * 1000)  # ten seconds without a key: capture mode ends by itself
-        env.win32.screen_colours.pop(D2)
-        W()._v190["black"] = len(note_of(game).get("images", []))
-        W()._v190["black mode"] = [not_saved, modes.capture_mode_on(W()), W()._last_capture_mode["line"]]
-
-    step("camera: a black screenshot is not added", black, 800)
-
-    def by_hand(dialog):
-        dialog.screen_combo.setCurrentIndex(0)  # the first monitor, by hand
-        dialog.caption_edit.setText("Combat tab")
-        dialog.start()
-
-    def keyboard_hook():
-        # v108.196: Windows keeps Print Screen (Windows 11's Snipping Tool setting): first no hook
-        # either, so capture mode does not start; then the hook takes the key.
-        env.win32.refused_keys = {0x2C}
-        env.win32.refuse_hooks = True
-        capture_with(by_hand)
-        refused = [modes.capture_mode_on(W()), W()._last_capture_mode["line"], dict(env.win32.hotkeys)]
-        env.win32.refuse_hooks = False
-        capture_with(by_hand)
-        hook = env.win32.hook
-        win32 = importlib.import_module("spnav_mapper.win32")
-        key = win32.KBDLLHOOKSTRUCT()
-        key.vkCode = 0x2C
-        answers = [hook(0, 0x0100, ctypes.addressof(key))]  # Print Screen down: kept from everyone
-        answers.append(hook(0, 0x0100, ctypes.addressof(key)))  # its repeat: no second press
-        answers.append(hook(0, 0x0101, ctypes.addressof(key)))  # up
-        other = win32.KBDLLHOOKSTRUCT()
-        other.vkCode = 0x41
-        answers.append(hook(0, 0x0100, ctypes.addressof(other)))  # another key: passed on
-        hot(modes.HK_PRINT)  # what the hook posted, as Windows delivers it
+        tile_box = dialog.pictures.tiles[index].caption
+        probe["short scrolls"] = tile_box.scrolls()
+        tile_box.setText(long_caption)
+        probe["long scrolls"] = [tile_box.scrolls(), tile_box.timer.isActive()]
+        for _ in range(60):
+            tile_box._tick()
+        probe["ticker"] = [tile_box.ticker.offset, tile_box.ticker.pause]
+        tile_box.setText("Combat tab")
+        window.caption_edit.setFixedWidth(160)  # a narrow viewer
+        window.caption_edit.setText(long_caption)
+        window.caption_edit.clearFocus()
+        window.caption_edit._running()
+        probe["viewer long"] = [window.caption_edit.scrolls(), window.caption_edit.styleSheet()]
+        window.caption_edit.setFocus()
+        window.caption_edit._running()
+        probe["viewer typing"] = [window.caption_edit.scrolls(), window.caption_edit.styleSheet()]
+        window.caption_edit.setText("Combat tab")
+        window.close()
+        dialog.save()  # Save Note: the caption, and the capture ends
         saved = read(game)
-        waited = [modes.capture_mode_on(W())]
-        env.advance(9000)
-        waited.append(modes.capture_mode_on(W()))  # 9 s after the capture: still on
-        env.advance(1500)
-        waited.append(modes.capture_mode_on(W()))  # 10 s: ended, the Mapper in front
-        env.win32.refused_keys = set()
-        W()._v190["hook"] = {
-            "refused": refused,
-            "answers": answers,
-            "images": [(i["width"], i["height"], i["caption"]) for i in saved["note"]["images"]],
-            "capture": saved.get("capture"),
-            "waited": waited,
-            "hook after": env.win32.hook is None,
-            "ended": W()._last_capture_mode["line"],
-            "half": read(SBX + "/configs/ui_preferences.json").get("note_images_half"),
-        }
+        probe["images"] = [(i["width"], i["height"], i["caption"]) for i in saved["note"]["images"]]
+        probe["screen"] = saved.get("capture", {}).get("screen")
+        probe["ended"] = W()._last_image_capture["why"]
+        W()._v190["by hand"] = probe
 
-    step("capture mode: Windows keeps Print Screen, a hook takes it; 10 s end it", keyboard_hook, 400)
+    step("image capture: the first monitor by hand, a caption typed in the viewer", by_hand, 400)
 
     def dialog_probe(dialog):
         strip = dialog.pictures
         return {
             "tiles": [(t.taken.text() != "", t.caption.text()) for t in strip.tiles],
-            "summary": strip.summary.text(),
+            "where": dialog.where.text(),
             "modality": repr(dialog.windowModality()),
             "fonts": sorted({round(w.font().pointSizeF(), 2) for w in dialog.findChildren(fakeqt.QWidget)}),
             "buttons": {b.text(): b.isEnabled() for b in dialog.findChildren(QPushButton)},
@@ -995,6 +988,7 @@ def v190(W):
             round(dialog.pictures._last_menu.font().pointSizeF(), 2),
             dropdown_size(),
         ]
+        W()._v190["thumbnail menu items"] = [a.text() for a in dialog.pictures._last_menu._actions]
 
     step("note: the window shows the screenshots", note_window)
 
@@ -1014,8 +1008,7 @@ def v190(W):
             "message": dialog.pictures.message.text(),
             "can paste a picture": dialog.text_edit.canInsertFromMimeData(mime),
         }
-        dialog.pictures.tiles[2].caption.setText("Pasted one")
-        dialog.pictures.tiles[2]._caption_edited("Pasted one")
+        dialog.pictures.set_caption(2, "Pasted one")
         dialog.save()
         W()._v190["saved"] = [(i["width"], i["caption"]) for i in note_of(game)["images"]]
 
@@ -1140,13 +1133,7 @@ def v190(W):
 
     def header_fonts():
         win = W()
-        controls = [
-            win.target_btn,
-            *win._profile_buttons.buttons,
-            win._camera_btn,
-            win.key1_btn,
-            win.key2_btn,
-        ]
+        controls = [win.target_btn, *win._profile_buttons.buttons, win.key1_btn, win.key2_btn]
         controls.append(win.auto_chk)
         W()._v190["header fonts"] = {
             "sizes": sorted({round(c.font().pointSizeF(), 2) for c in controls}),
@@ -1160,7 +1147,8 @@ def v190(W):
 
     step("header: the drop-downs' font", header_fonts)
 
-    # --- v108.194: the game's settings folder, zipped into the profile ---
+    # --- v108.194: the game's settings folder, zipped into the profile (v108.197: in the Image
+    # Capture window) ---
     def game_backup():
         import base64
         import io
@@ -1177,15 +1165,17 @@ def v190(W):
         W().target_exe_path = (
             "C:/Games/MyGame/game.exe"  # the profile's target (reloading game.json cleared it)
         )
-        dialog = capture.CaptureDialog(W())
-        acts = dialog.backup_actions
+        note = notes.ProfileNoteDialog(W())
+        prompt = note.start_capture()["prompt"]
+        backup = prompt.game_backup
+        acts = backup.actions
         probe = {
-            "placeholder": dialog.file_edit.placeholderText(),
-            "label before": dialog.backup_label.text(),
+            "placeholder": note.capture_panel.file_edit.placeholderText(),
+            "label before": backup.label.text(),
             "enabled before": {k: a.isEnabled() for k, a in acts.items()},
-            "menu font": [round(dialog.backup_menu.font().pointSizeF(), 2), dropdown_size()],
+            "menu font": [round(backup.menu.font().pointSizeF(), 2), dropdown_size()],
         }
-        dialog.backup()
+        backup.backup()
         entry = read(game)["game_files"]
         names = zipfile.ZipFile(io.BytesIO(base64.b64decode(entry["data"]))).namelist()
         probe["backup"] = {
@@ -1194,8 +1184,8 @@ def v190(W):
             "files": entry["files"],
             "names": names,
             "last_config has it": "game_files" in read(SBX + "/configs/last_config.json"),
-            "label": dialog.backup_label.text(),
-            "status": dialog.status.text(),
+            "label": backup.label.text(),
+            "status": prompt.status.text(),
             "enabled": {k: a.isEnabled() for k, a in acts.items()},
         }
         with open(mw4, "rb") as stream:
@@ -1204,12 +1194,12 @@ def v190(W):
             stream.write(original.replace(b"ASUS VG32VQR", b"DELL U2723QE"))
         with open(account + "/new.txt", "w", encoding="utf-8") as stream:
             stream.write("x\n")
-        probe["compare"] = dialog.compare().replace(SBX, "<SBX>").splitlines()
+        probe["compare"] = backup.compare().replace(SBX, "<SBX>").splitlines()
         fakeqt.QMessageBox.ANSWER = None
-        probe["restore while open"] = [dialog.restore(), dialog.status.text()]
+        probe["restore while open"] = [backup.restore(), prompt.status.text()]
         env.win32.processes = ["System", "explorer.exe"]  # the game has closed
         fakeqt.QMessageBox.ANSWER = fakeqt.QMessageBox.Yes
-        probe["restored"] = [dialog.restore(), dialog.status.text().replace(SBX, "<SBX>")]
+        probe["restored"] = [backup.restore(), prompt.status.text().replace(SBX, "<SBX>")]
         with open(mw4, "rb") as stream:
             probe["file back"] = stream.read() == original
         probe["new file kept"] = os.path.isfile(account + "/new.txt")
@@ -1219,43 +1209,39 @@ def v190(W):
         with zipfile.ZipFile(kept + "/" + befores[-1]) as archive, archive.open("s.1.0.cod26.txt") as member:
             probe["before has the changed file"] = b"DELL U2723QE" in member.read()
         fakeqt.QFileDialog.ANSWERS = [SBX + "/logs/exported"]
-        exported = dialog.export_zip()
+        exported = backup.export_zip()
         probe["export"] = [os.path.basename(exported), len(zipfile.ZipFile(exported).namelist())]
         fakeqt.QFileDialog.ANSWERS = [SBX + "/logs/game for sharing.json"]
-        shared = read(dialog.share_copy())
+        shared = read(backup.share_copy())
         probe["share"] = ["game_files" in shared, "images" in (shared.get("note") or {})]
         W().game_files = dict(W().game_files, pc="000000000000")
-        probe["other pc"] = [dialog.restore(), dialog.status.text()]
-        probe["removed"] = [dialog.remove_backup(), "game_files" in read(game), dialog.backup_label.text()]
+        probe["other pc"] = [backup.restore(), prompt.status.text()]
+        probe["removed"] = [backup.remove_backup(), "game_files" in read(game), backup.label.text()]
         fakeqt.QMessageBox.ANSWER = None
         env.win32.processes = None
+        note.reject()
         W()._v190["game backup"] = probe
 
     step("game settings: backup, compare, restore, export, share", game_backup)
 
-    # --- v108.195: the Profile Note window: its backup, check marks, layout and saved date ---
+    # --- v108.195, v108.197: the Profile Note window's check marks, Select All, saved date ---
     def note_window_195():
-        env.win32.processes = ["System", "explorer.exe"]  # the game is closed
-        fakeqt.QMessageBox.ANSWER = fakeqt.QMessageBox.Yes
         S_ = importlib.import_module("spnav_mapper.ui.scaling").S
         dialog = notes.ProfileNoteDialog(W())
-        strip, backup = dialog.pictures, dialog.game_backup
+        strip = dialog.pictures
         probe = {
             "intro": dialog.findChildren(fakeqt.QLabel)[0].text(),
-            "title": strip.title.text(),
             "where": dialog.where.text(),
             "save tip": dialog.save_btn.toolTip(),
-            "backup before": backup.label.text(),
-            "backup menu": [a.text() for a in backup.menu.actions() if a.text()],
-            "menu font": [round(backup.menu.font().pointSizeF(), 2), dropdown_size()],
             "note box": [
                 dialog.text_edit.minimumHeight(),
                 dialog.text_edit.sizeHint().height(),
-                S_(220),  # its least height before
+                S_(220),  # its least height before v108.195
                 dialog.text_edit.lines_height(1) - dialog.text_edit.lines_height(0),
             ],
-            "row": [it.obj.text() if it.kind == "w" else it.kind for it in strip.button_row._items],
-            "heights": [strip.scroll.maximumHeight(), strip.tile_height(), S_(117 + 130)],
+            "heights": [strip.scroll.maximumHeight(), strip.tile_height()],
+            "tile order": [type(it.obj).__name__ for it in strip.tiles[0].layout()._items if it.kind == "w"],
+            "caption width": [strip.tiles[0].caption.maximumWidth(), S_(208)],
         }
         tile = strip.tiles[0]
         check = tile.select
@@ -1271,7 +1257,7 @@ def v190(W):
         frames = [tile.styleSheet()]
         tile.picture.mousePressEvent(None)  # a click on the picture ticks it
         frames.append(tile.styleSheet())
-        probe["clicked"] = [check.isChecked(), strip.selected(), dialog.pictures.remove_btn.isEnabled()]
+        probe["clicked"] = [check.isChecked(), strip.selected(), strip.remove_btn.isEnabled()]
         before = len(getattr(W(), "_note_viewers", []))
         tile.picture.mouseDoubleClickEvent(None)  # its second click opens it; the tick is taken back
         opened = len(getattr(W(), "_note_viewers", [])) - before
@@ -1279,17 +1265,20 @@ def v190(W):
         if opened:
             W()._note_viewers[-1].close()
         probe["frames"] = ["#16a34a" in f for f in frames]
-        made = backup.backup()
-        gf = importlib.import_module("spnav_mapper.game_files")
-        probe["backed up"] = [bool(made), backup.label.text() == gf.summary(read(game)["game_files"])]
-        probe["message"] = strip.message.text()
-        probe["compare"] = bool(backup.compare())
+        # v108.197: Select All, then (all selected) Select None.
+        names = [strip.select_btn.text()]
+        strip.select_btn.click()
+        names.append(strip.select_btn.text())
+        all_selected = strip.selected()
+        strip.select_btn.click()
+        names.append(strip.select_btn.text())
+        probe["select all"] = [names, all_selected, strip.selected()]
         dialog.text_edit.setPlainText(dialog.text_edit.toPlainText())
         dialog.save()
         saved = read(game)["note"].get("saved", "")
         again = notes.ProfileNoteDialog(W())
         probe["saved"] = [saved, again.where.text(), W().profile_note_saved == saved]
-        probe["removed"] = [again.game_backup.remove_backup(), "game_files" in read(game)]
+        again.reject()
         probe["pressed"] = {
             "main": [
                 rule
@@ -1304,13 +1293,11 @@ def v190(W):
             ],
             "viewer": "QPushButton:pressed" in viewer.DARK_SHEET,
         }
-        fakeqt.QMessageBox.ANSWER = None
-        env.win32.processes = None
         W()._v190["note 195"] = probe
 
-    step("note window: backup, check marks, saved date (v108.195)", note_window_195)
+    step("note window: check marks, Select All, saved date", note_window_195)
 
-    # --- v108.191: the settings, captured page after page as one set ---
+    # --- v108.191, v108.197: the settings captured page after page as one set ---
     def press(mask):
         env.hid.push_buttons(mask)
         env.advance(100)
@@ -1321,69 +1308,60 @@ def v190(W):
         return note_of(game).get("images", [])
 
     def series_pages():
-        def setup(dialog):
-            dialog.caption_edit.setText("Gameplay tab")
-            dialog.screen_combo.setCurrentIndex(
-                1
-            )  # the game's monitor again: the hand-picked one is forgotten
-            dialog.half_chk.setChecked(True)  # v108.196: half size
-            dialog.start()
-
-        env.win32.foreground = 0x5001  # the game in front
-        env.win32.screen_colours[D2] = 0xFF101820
+        dialog = notes.ProfileNoteDialog(W())
+        dialog.capture_panel.screen_combo.setCurrentIndex(
+            1
+        )  # the game's monitor again: the hand-picked one forgotten
+        prompt = dialog.start_capture()["prompt"]
+        prompt.half_chk.setChecked(True)  # half size
+        W()._tones.clear()
         before = len(images_in_file())
-        capture_with(setup)
-        hot(modes.HK_PRINT)  # page 1 (a picture of its own until Shift+Alt+A)
-        probe = {"page 1 in the file": len(images_in_file()) - before}
-        env.advance(9000)  # 9 s: still on, counted from the last capture
-        probe["on after 9 s"] = modes.capture_mode_on(W())
-        hot(modes.HK_NEXT)
-        probe["armed"] = W().statusBar().currentMessage()
-        env.win32.screen_colours[D2] = 0xFF203040  # scrolled
-        hot(modes.HK_PRINT)  # page 2
-        probe["page 2 in the file"] = len(images_in_file()) - before
-        hot(modes.HK_NEXT)
-        hot(modes.HK_PRINT)  # not scrolled: the same picture
-        probe["same page"] = W().statusBar().currentMessage()
-        env.win32.screen_colours[D2] = 0xFF304050
-        hot(modes.HK_PRINT)  # scrolled now: still the next page (Shift+Alt+A holds until a page is saved)
-        press(1)  # the puck's Button 1 sends its keys in capture mode
-        hot(modes.HK_END)
+        put(2560 + 3840, 2160, 0xFF101820)  # page 1 (alone, a picture of its own)
+        probe = {"one in the file": [len(images_in_file()) - before, images_in_file()[-1].get("set")]}
+        put(2560 + 3840, 2160, 0xFF203040)  # scrolled: page 2; page 1 joins the set
+        probe["two"] = [i.get("page") for i in images_in_file()[before:]]
+        fakeqt.CLIPBOARD.put_from_windows(fakeqt.CLIPBOARD.image())  # the same, told twice at once
+        env.advance(300)
+        probe["echo"] = [prompt.status.text(), list(W()._tones)]
+        env.advance(2000)
+        put(2560 + 3840, 2160, 0xFF203040)  # Print Screen again, not scrolled: the same picture
+        probe["same"] = prompt.status.text()
+        put(1600, 900, 0xFF304050)  # Alt+Print Screen: the game's window only, kept as it is
+        press(1)  # the puck's Button 1 sends its keys while capturing
+        probe["count"] = prompt.count.text()
+        prompt.end_btn.click()
         pages = images_in_file()[before:]
-        probe["pages"] = [
-            (i["caption"], i.get("page"), i.get("set") == pages[0].get("set"), i["width"]) for i in pages
-        ]
-        probe["ended"] = W()._last_capture_mode["line"]
-        probe["on after"] = modes.capture_mode_on(W())
+        probe["pages"] = [(i.get("page"), i.get("set") == pages[0].get("set"), i["width"]) for i in pages]
+        probe["tones"] = list(W()._tones)
+        probe["ended"] = W()._last_image_capture["line"]
         probe["screen"] = read(game).get("capture", {}).get("screen")
         probe["half"] = read(SBX + "/configs/ui_preferences.json").get("note_images_half")
+        dialog.reject()
         W()._v190["series"] = probe
-        env.win32.screen_colours.pop(D2)
 
-    step("capture mode: Shift+Alt+A for each next page, Shift+Alt+Z ends", series_pages)
+    step("image capture: pages of one set, at half size", series_pages)
 
     def series_in_the_note():
         dialog = notes.ProfileNoteDialog(W())
         strip = dialog.pictures
-        index = next(n for n, i in enumerate(dialog.images) if i["caption"] == "Gameplay tab")
-        labels = [
-            t.taken.text().split(" · ")[-1] for t in strip.tiles if t.image["caption"] == "Gameplay tab"
-        ]
+        index = next(n for n, i in enumerate(dialog.images) if i.get("page") == 1)
+        labels = [t.taken.text().split(" · ")[-1] for t in strip.tiles[index : index + 3]]
         strip.tiles[index].select.setChecked(True)
-        selected = [dialog.images[n]["caption"] for n in strip.selected()]
-        strip.tiles[index + 1].caption.setText("Gameplay")
-        strip.tiles[index + 1]._caption_edited("Gameplay")
+        selected = strip.selected()
+        typed("Gameplay", lambda: strip.edit_caption(index + 1))  # one page's caption, its own
         captions = [i["caption"] for i in dialog.images[index : index + 3]]
-        viewer_window = viewer.open_viewer(W(), dialog.images, index + 1)
+        viewer_window = viewer.open_viewer(W(), dialog.images, index + 1, dialog)
         W()._v190["series note"] = {
             "labels": labels,
-            "selected": selected,
+            "selected": [n - index for n in selected],
             "captions": captions,
             "viewer": viewer_window.caption.text().split("   ·   ")[0].split(" — ", 1)[1],
+            "viewer box": viewer_window.caption_edit.text(),
         }
         viewer_window.close()
+        dialog.reject()
 
-    step("capture mode: the set in the note", series_in_the_note)
+    step("image capture: the set in the note", series_in_the_note)
     step("exit", lambda: find_action(W(), "Options", "Exit SpaceNavigator Mapper").trigger(), 500)
 
 

@@ -153,52 +153,32 @@ BF4 = "GstRender.FullscreenEnabled 1\nGstRender.FullscreenMode 0\nGstRender.Full
 
 
 @pytest.mark.parametrize(
-    "text, fmt, mode, value, monitor, editable",
+    "text, fmt, mode, value, monitor",
     [
-        (MW4, "cod", gs.EXCLUSIVE, "Fullscreen", "ASUS VG32VQR", True),
+        (MW4, "cod", gs.EXCLUSIVE, "Fullscreen", "ASUS VG32VQR"),
         (
             MW4.replace("= Fullscreen //", "= Fullscreen borderless window //"),
             "cod",
             gs.BORDERLESS,
             "Fullscreen borderless window",
             "ASUS VG32VQR",
-            True,
         ),
-        (MWIII, "cod_cst", gs.EXCLUSIVE, "Fullscreen", "", True),
-        (COLD_WAR, "cold_war", gs.EXCLUSIVE, "1", "", True),
-        (COLD_WAR.replace('"1"', '"2"'), "cold_war", gs.BORDERLESS, "2", "", True),
-        (VANGUARD, "vanguard", gs.EXCLUSIVE, "Fullscreen", "", False),
-        (MW2019, "mw2019", gs.EXCLUSIVE, "Fullscreen", "", False),
-        (BF4, "battlefield", gs.FULLSCREEN, "1", "", False),
-        ("GstRender.FullscreenEnabled 0\n", "battlefield", gs.WINDOWED, "0", "", False),
-        ("nothing here", "", gs.UNKNOWN, "", "", False),
+        (MWIII, "cod_cst", gs.EXCLUSIVE, "Fullscreen", ""),
+        (COLD_WAR, "cold_war", gs.EXCLUSIVE, "1", ""),
+        (COLD_WAR.replace('"1"', '"2"'), "cold_war", gs.BORDERLESS, "2", ""),
+        (VANGUARD, "vanguard", gs.EXCLUSIVE, "Fullscreen", ""),
+        (MW2019, "mw2019", gs.EXCLUSIVE, "Fullscreen", ""),
+        (BF4, "battlefield", gs.FULLSCREEN, "1", ""),
+        ("GstRender.FullscreenEnabled 0\n", "battlefield", gs.WINDOWED, "0", ""),
+        ("nothing here", "", gs.UNKNOWN, "", ""),
     ],
 )
-def test_the_display_mode_is_read_from_each_format(text, fmt, mode, value, monitor, editable):
+def test_the_display_mode_is_read_from_each_format(text, fmt, mode, value, monitor):
     info = gs.read_text(text)
-    assert (info["format"], info["mode"], info["value"], info["monitor"], info["editable"]) == (
-        fmt,
-        mode,
-        value,
-        monitor,
-        editable,
-    )
+    assert (info["format"], info["mode"], info["value"], info["monitor"]) == (fmt, mode, value, monitor)
 
 
-def test_borderless_changes_only_the_values():
-    text, changed = gs.borderless_text(MW4, gs.find_format(MW4))
-    assert changed == 1  # PreferredDisplayMode was Borderless already
-    assert text == MW4.replace("= Fullscreen //", "= Fullscreen borderless window //", 1)
-    assert "\r\n" in text and text.count("\r\n") == MW4.count("\r\n")
-    text, changed = gs.borderless_text(MWIII, gs.find_format(MWIII))
-    assert changed == 1 and 'DisplayMode:0.0 = "Fullscreen borderless window" // one of [Windowed' in text
-    text, changed = gs.borderless_text(COLD_WAR, gs.find_format(COLD_WAR))
-    assert text == COLD_WAR.replace('"1"', '"2"') and changed == 1
-    for read_only in (VANGUARD, MW2019, BF4):
-        assert gs.borderless_text(read_only, gs.find_format(read_only)) is None
-
-
-def test_bo6s_two_copies_are_read_and_switched_together(tmp_path):
+def test_bo6s_two_copies_are_read_the_last_saved_first(tmp_path):
     first, second = tmp_path / "s.1.0.cod24.txt0", tmp_path / "s.1.0.cod24.txt1"
     first.write_bytes(MW4.encode())
     second.write_bytes(MW4.replace("Fullscreen //", "Windowed //", 1).encode())
@@ -206,38 +186,8 @@ def test_bo6s_two_copies_are_read_and_switched_together(tmp_path):
     os.utime(second, (2_000_000, 2_000_000))  # saved last: read
     info = gs.read_settings(str(first))
     assert info["files"] == [str(second), str(first)] and info["mode"] == gs.WINDOWED
-    result = gs.switch_to_borderless(info["files"], str(tmp_path / "backups"))
-    assert result["ok"] and result["changed"] == 2 and len(result["backups"]) == 2
-    for path in (first, second):
-        assert gs.read_text(path.read_bytes().decode())["mode"] == gs.BORDERLESS
-    backed = sorted(p.name for p in (tmp_path / "backups").iterdir())
-    assert backed[0].startswith("s.1.0.cod24.txt0_") and backed[0].endswith(".bak")
-    assert (tmp_path / "backups" / backed[0]).read_bytes() == MW4.encode()  # the bytes before
-    again = gs.switch_to_borderless(info["files"], str(tmp_path / "backups"))
-    assert again["ok"] and again["changed"] == 0 and not again["backups"]
-
-
-def test_nothing_is_changed_when_one_copy_cannot_be(tmp_path):
-    first, second = tmp_path / "s.1.0.cod24.txt0", tmp_path / "s.1.0.cod24.txt1"
-    first.write_bytes(MW4.encode())
-    second.write_bytes(b"no display line\n")
-    result = gs.switch_to_borderless([str(first), str(second)], str(tmp_path / "b"))
-    assert not result["ok"] and "was not found" in result["message"]
-    assert first.read_bytes() == MW4.encode() and not (tmp_path / "b").exists()
-
-
-def test_a_read_only_file_is_left_alone(tmp_path, monkeypatch):
-    path = tmp_path / "s.1.0.cod26.txt"
-    path.write_bytes(MW4.encode())
-    monkeypatch.setattr(gs, "writable", lambda p: False)
-    result = gs.switch_to_borderless([str(path)], str(tmp_path / "b"))
-    assert not result["ok"] and "read-only" in result["message"] and path.read_bytes() == MW4.encode()
-
-
-def test_odd_bytes_come_back_as_they_were():
-    raw = b"\xef\xbb\xbfDisplayMode@0;1;2 = Fullscreen // x\r\nOdd \xff\xfe bytes\r\n"
-    text, _ = gs.borderless_text(gs.decode(raw), gs.FORMATS_BY_ID["cod"])
-    assert gs.encode(text) == raw.replace(b"= Fullscreen //", b"= Fullscreen borderless window //")
+    # v108.197: the Mapper only reads them (the switch to Borderless is gone).
+    assert not hasattr(gs, "switch_to_borderless") and first.read_bytes() == MW4.encode()
 
 
 def test_paths_under_any_user_name():
@@ -278,15 +228,7 @@ def test_the_monitor_is_chosen_in_order():
     assert gs.choose_screen([]) == ("", "")
 
 
-def test_waiting_switches_are_kept_once_per_file():
-    stored = gs.with_pending([], ["/a/s.txt0", "/a/s.txt1"], "cod.exe", "BO6")
-    stored = gs.with_pending(stored, ["/a/s.txt1"], "cod.exe", "BO6")
-    assert stored == [{"files": ["/a/s.txt1"], "exe": "cod.exe", "game": "BO6"}]
-    assert gs.is_pending(stored, ["/a/s.txt1"]) and not gs.is_pending(stored, ["/b/x"])
-    assert gs.without_pending(stored, ["/a/s.txt1"]) == []
-    assert gs.clean_pending([{"files": []}, "x", {"files": ["/f"], "exe": 3}]) == [
-        {"files": ["/f"], "exe": "", "game": ""}
-    ]
+def test_the_capture_settings_are_cleaned():
     assert gs.clean_capture({"settings_file": " %DOCUMENTS%\\x ", "screen": "", "other": 1}) == {
         "settings_file": "%DOCUMENTS%\\x"
     }
@@ -478,3 +420,35 @@ def test_the_note_keeps_when_it_was_saved(tmp_path):
     image = ni.new_image(b"\x89PNG\r\n\x1a\nzz", "Movement tab", 4, 3)
     profile_note.copy_images_to_profile(str(path), [image], str(tmp_path / "b"))
     assert json.loads(path.read_text())["note"]["saved"] != when  # its note changed now
+
+
+# --- v108.197: Image Capture's cut, and the captions' ticker ---------------------------------
+def test_a_print_screen_of_the_whole_desktop_is_cut_to_the_chosen_monitor():
+    rects = [(0, 0, 2560, 1440), (2560, 0, 3840, 2160)]
+    # The whole desktop (both monitors, 6400 × 2160): the second monitor's part.
+    assert ni.desktop_part(6400, 2160, rects, rects[1]) == (2560, 0, 3840, 2160)
+    assert ni.desktop_part(6400, 2160, rects, rects[0]) == (0, 0, 2560, 1440)
+    # A monitor to the left (negative x): measured from the desktop's own corner.
+    left = [(-1920, 0, 1920, 1080), (0, 0, 2560, 1440)]
+    assert ni.desktop_part(4480, 1440, left, left[0]) == (0, 0, 1920, 1080)
+    # Device pixels at 150%: the same parts, scaled.
+    assert ni.desktop_part(9600, 3240, rects, rects[1], (1.0, 1.5)) == (3840, 0, 5760, 3240)
+    # A window (Alt+Print Screen) or a region, or one monitor alone: kept as it is.
+    assert ni.desktop_part(1600, 900, rects, rects[1]) is None
+    assert ni.desktop_part(2560, 1440, rects[:1], rects[0]) is None
+
+
+def test_a_long_caption_waits_then_moves_and_comes_round_again():
+    ticker = ni.Ticker()
+    for _ in range(ni.PAUSE_MS // ni.TICK_MS):  # it waits at its start
+        assert ticker.step(100) == 0
+    assert [ticker.step(100) for _ in range(3)] == [1, 2, 3]
+    for _ in range(97):  # to 100: one text and its gap
+        ticker.step(100)
+    assert (ticker.offset, ticker.pause) == (0, ni.PAUSE_MS)  # round again: at its start, waiting
+
+
+def test_captions_are_typed_up_to_40_characters_and_older_ones_kept():
+    assert ni.CAPTION_TYPED == 40 and ni.CAPTION_MAX == 80
+    long = "x" * 60
+    assert ni.clean_caption(long) == long  # one kept from before v108.197 is not cut

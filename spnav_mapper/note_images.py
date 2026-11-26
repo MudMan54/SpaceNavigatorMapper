@@ -33,7 +33,8 @@ MAX_IMAGES = 64  # per note: more are not added
 MAX_PAGES = 40  # pages in one set: a walk through a game's settings, tab after tab
 SET_ID = re.compile(r"^[0-9a-f]{4,32}$")
 MAX_IMAGE_BYTES = 16 * 1024 * 1024  # one picture, decoded; a 4K PNG of a settings menu is 2-5 MB
-CAPTION_MAX = 80
+CAPTION_MAX = 80  # a caption as kept (those typed before v108.197 may be this long)
+CAPTION_TYPED = 40  # v108.197: a caption as typed now, at most (Don)
 HALF_PREFERENCE = "note_images_half"  # v108.196: ui_preferences.json: True to save new pictures at half size
 CLIP_MIME = "application/x-spnav-note-image"  # the clipboard's copy, with caption and date
 TAKEN_FORMAT = "%Y-%m-%d %H:%M"
@@ -340,3 +341,59 @@ def profiles_for_copy(config_dir, current="", exe=""):
             continue
         found.append((path, os.path.splitext(name)[0], same(cfg.get("target_exe") or "", exe)))
     return sorted(found, key=lambda item: (not item[2], item[1].casefold()))
+
+
+# --- v108.197: Image Capture's cut, and a caption's ticker (no Qt) ------------------------
+
+
+def desktop_part(width, height, rects, chosen, ratios=(1.0,)):
+    """(x, y, w, h) of monitor `chosen` in a picture `width` × `height` of the whole desktop, else None.
+
+    `rects` are the monitors' (x, y, w, h) on the desktop; a picture of the
+    whole desktop (Print Screen) is as large as all of them together (times
+    a ratio of device pixels). A smaller picture (a window, a region) is not
+    one: None, it is kept as it is. One monitor alone: None too.
+    """
+    if not rects or chosen is None or len(rects) < 2:
+        return None
+    left = min(r[0] for r in rects)
+    top = min(r[1] for r in rects)
+    right = max(r[0] + r[2] for r in rects)
+    bottom = max(r[1] + r[3] for r in rects)
+    for ratio in ratios:
+        if abs(width - (right - left) * ratio) <= 1 and abs(height - (bottom - top) * ratio) <= 1:
+            x, y, w, h = chosen
+            return (
+                round((x - left) * ratio),
+                round((y - top) * ratio),
+                round(w * ratio),
+                round(h * ratio),
+            )
+    return None
+
+
+TICK_MS = 30  # a caption too long for its box moves one step this often
+STEP_PX = 1  # this many pixels a step
+PAUSE_MS = 1500  # at its start, the caption waits this long
+
+
+class Ticker:
+    """Where a scrolling text is: its offset, and the pause at its start (no Qt; one per box)."""
+
+    def __init__(self):
+        """At its start, about to wait."""
+        self.offset, self.pause = 0, PAUSE_MS
+
+    def reset(self):
+        """Back at the start (the text changed, or it stopped scrolling)."""
+        self.offset, self.pause = 0, PAUSE_MS
+
+    def step(self, cycle):
+        """One tick, for a text whose width and gap together are `cycle` pixels. Returns the offset."""
+        if self.pause > 0:
+            self.pause -= TICK_MS
+            return self.offset
+        self.offset += STEP_PX
+        if cycle > 0 and self.offset >= cycle:
+            self.reset()
+        return self.offset

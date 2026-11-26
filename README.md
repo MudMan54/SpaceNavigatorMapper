@@ -55,24 +55,21 @@ choose. Logic by Don Muddiman; code by Don Muddiman, ChatGPT and Claude.
   when the profile is loaded, until the note has been opened once on this
   PC; then the name stays red, at the next starts too. For profiles you
   share.
-- **Screenshots in the note.** The camera button after *Load* opens the
-  screenshot window: it previews the monitor (found from the game's window,
-  or the `Monitor` line of the game's own settings file), reads the game's
-  Display Mode from that file and warns about exclusive fullscreen; for Call
-  of Duty's MW4, BO6, MWIII and Cold War files it can switch the game to
-  Borderless once it has closed. *Start Capture* brings the game to the
-  front; there, Print Screen saves a screenshot into the profile's note,
-  Shift+Alt+A then Print Screen saves the next page of the same settings,
-  and Shift+Alt+Z (or 10 seconds without a key) brings the Mapper back. In
-  the note: thumbnails with captions and check marks, Ctrl+V to paste a
-  screenshot, a viewer with zoom and a side-by-side compare, and *Copy to
-  Profiles…* for profiles of the same game. The pictures are kept in the
-  profile file, at full or half size.
-- **Game settings backup.** In the screenshot window and the Profile Note
-  window, the game's players folder can be zipped into the profile (named
-  after the profile and the day), compared with the files now, restored on
-  the same PC with the game closed, exported, or left out of a copy for
-  sharing.
+- **Screenshots in the note.** In the Profile Note window, *Image
+  Capture…* opens a small window: Alt+Tab to the game, and each Print
+  Screen is saved into the profile's note (the whole desktop cut to the
+  chosen monitor), the pictures of one capture as one set of pages, with a
+  double beep; End Capture when done. The window also chooses the monitor
+  (with a preview) and the game's own settings file, whose display mode it
+  reads. The note shows thumbnails with check marks and scrolling captions
+  (40 characters, typed in the viewer or a small window), Select All, Ctrl+V
+  to paste a screenshot, a viewer with zoom and a side-by-side compare, and
+  *Copy to Profiles…* for profiles of the same game. The pictures are kept
+  in the profile file, at full or half size.
+- **Game settings backup.** In the Image Capture window, the game's
+  players folder can be zipped into the profile (named after the profile
+  and the day), compared with the files now, restored on the same PC with
+  the game closed, exported, or left out of a copy for sharing.
 - **Axis History beside the editor.** *Options > Axis History* moves the
   editor to the top left of its monitor and opens a window over the rest of
   it (closing it puts the editor back): the last 5 of 10 seconds of any axes as
@@ -248,7 +245,7 @@ spnav_mapper/
   axis_history_report.py    the Axis History export's chart report: one HTML page with SVG graphs (no Qt)
   profile_note.py           a profile's note: its place in the file, the name's flash states (no Qt)
   note_images.py            the note's screenshots: kept as base64, merged, copied (no Qt)
-  game_settings.py          a game's settings file: display mode, monitor, Borderless; portable paths (no Qt)
+  game_settings.py          a game's settings file: display mode and monitor, read only; portable paths (no Qt)
   game_files.py             the game's settings folder as a ZIP: back up, compare, restore (no Qt)
   image_zoom.py             the viewer's zoom and pan (no Qt)
   win32.py                  windows, processes, program names, target filter
@@ -268,9 +265,9 @@ spnav_mapper/
     profile_note_dialog.py  the profile's note: its dialog, the profile name's flash, Options > Profile Note…
     note_pictures.py        the note's thumbnails, clipboard, Add Image…, Copy to Profiles…
     image_viewer.py         the screenshot viewer and Compare
-    capture_dialog.py       the camera button, the screenshot window, Borderless once the game has closed
-    capture_mode.py         capture mode: Print Screen, Shift+Alt+A and Shift+Alt+Z in the game
-    game_backup.py          the game settings backup's Backup ▾ menu, in the screenshot and note windows
+    image_capture.py        Image Capture: the capture settings, its window, each Print Screen saved
+    ticker.py               captions that scroll when they are longer than their box
+    game_backup.py          the game settings backup's Backup ▾ menu, in the Image Capture window
     auto_profiles_menu.py   Auto-Profiles menu, timer, status label
     window_chrome.py        icon, title, tray, close-to-tray, Options and Display menus, closing
     placement.py            Display > Positions Saved; the editor's position per monitor

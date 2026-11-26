@@ -1032,174 +1032,136 @@ def _v190(v190, label):
     return v190[label]["attrs"]["v190"]
 
 
-def test_the_camera_button_follows_load(v190):
-    button = _v190(v190, "camera: beside Load")["button"]
-    # v108.193: in Target's row after Load, under the Auto Load selector (1360 to 1560, the row
-    # starting at 24), so the row ends where the Profile row ends.
-    assert button["row"] == ["Target: MANUAL ON", "Save/Reload", "Save as", "Load", ""]
-    # v108.195: the camera one and a half times as wide as it is tall, ending where the selector ends.
-    x, width, height, load_height = button["camera"]
-    assert (
-        x + width == 1560 - 24 and width == round(height * 1.5) and height == load_height
-    )  # as tall as Load
-    assert button["load right"] == x - button["spacing"]
-    assert button["camera is extra"] and button["name"] == "CameraButton"
-    assert button["tip"].startswith("Screenshots for the profile's note: Start Capture brings the game")
-    # As tall as Load (the snapshot's button sizes).
-    sizes = {}
-
-    def walk(node):
-        if isinstance(node, dict):
-            if node.get("cls") == "ScaledHeaderButton":
-                sizes[node.get("text") or node.get("name")] = (node.get("min"), node.get("max"))
-            for value in node.values():
-                walk(value)
-        elif isinstance(node, list):
-            for value in node:
-                walk(value)
-
-    walk(v190["camera: beside Load"]["snapshot"]["central"])
-    assert sizes["CameraButton"] == sizes["Load"]
+def test_targets_row_has_no_camera_button(v190):
+    button = _v190(v190, "header: Target's row without a camera button")["button"]
+    # v108.197: the camera button is gone; Save/Reload, Save as and Load end where the Auto Load
+    # selector ends (1560, the row starting at 24), each at least its text's width.
+    assert button["row"] == ["Target: MANUAL ON", "Save/Reload", "Save as", "Load"]
+    assert button["load right"] == 1560 - 24 and button["camera"] is False
+    assert all(w >= h for w, h in zip(button["widths"], button["hints"]))
 
 
-def test_the_prompt_finds_the_games_monitor_and_reads_its_settings_file(v190):
-    probe = _v190(v190, "camera: the prompt")
-    prompt, chosen = probe["prompt"], probe["prompt, file chosen"]
-    assert prompt["title"] == "Screenshot for the Profile Note — game"
-    # The monitors by the names Windows gives them; the game's is chosen, and says so.
-    assert prompt["screens"] == [
+def test_the_note_window_holds_the_capture_settings(v190):
+    layout = _v190(v190, "note window: capture settings, Image Capture…, Select All")["layout"]
+    # Don's order: the text above, Important, the note box, the pictures, the capture settings,
+    # then the bottom line with Save Note and Close.
+    assert layout["order"] == [
+        "QLabel: Profile notes: Requireme",
+        "QCheckBox: Important: the profile n",
+        "NoteTextEdit",
+        "NoteThumbStrip",
+        "CaptureSettingsPanel",
+        "row: QLabel, QPushButton, QPushButton",
+    ]
+    assert layout["buttons"][::2] == [
+        "Image Capture…",
+        "Add Image…",
+        "Paste",
+        "View",
+        "Compare",
+        "Copy",
+        "Copy to Profiles…",
+        "Select All",
+        "Remove",
+    ]
+    assert set(layout["buttons"][1::2]) == {"stretch"}  # spread evenly
+    # No Borderless switch, no half size here (it is in the Image Capture window).
+    assert layout["checks"] == ["Important: the profile needs this to work (its name flashes)"]
+    panel = layout["panel"]
+    assert panel["screens"] == [
         "Monitor 1 – DELL U2723QE – 2560 × 1440",
         "Monitor 2 – ASUS VG32VQR – 3840 × 2160  (the game is here)",
     ]
-    assert prompt["chosen"] == "\\\\.\\DISPLAY2" and prompt["why"] == "Chosen because the game is on it."
-    assert prompt["mode"].startswith("No game settings file chosen")
-    # v108.196: one button, Start Capture, starts capture mode; the keys are spelled out; half
-    # size replaces "Keep it at most 2560 pixels wide"; no Capture in 5 s, no Several pages.
-    assert prompt["default"] == [True, "Start Capture", "Close"]
-    assert prompt["buttons"] == ["Backup ▾", "Browse…", "Clear", "Close", "Start Capture"]
-    assert prompt["checks"] == ["Switch to Borderless at next launch", "Save the image at half size"]
-    assert prompt["keys"] == (
-        "In the game: Print Screen saves a screenshot · Shift+Alt+A, then Print Screen: the next page "
-        "of the same settings · Shift+Alt+Z: back to the Mapper (also 10 s without a key)."
-    )
-    assert prompt["info"] == "Profile: game   ·   no pictures in the note yet"
-    # The MW4 file, kept under %LOCALAPPDATA% so it is found under any user name; in exclusive
-    # fullscreen the prompt warns (amber) and offers Borderless.
-    assert chosen["portable"] == "%LOCALAPPDATA%/Activision/Call of Duty/players/s.1.0.cod26.txt"
+    assert panel["chosen"] == "\\\\.\\DISPLAY2" and "the game is on it" in panel["why"]
+    assert panel["placeholder"] == "none: Browse... example: *.txt and *.txt0; see browse button hint"
+    warning = "Some game screenshots may result in a black screen if the game is set to full screen."
+    assert panel["warning"] == warning and panel["amber"] == ""
+    chosen = layout["file chosen"]
     assert chosen["file"] == "<SBX>/logs/Activision/Call of Duty/players/s.1.0.cod26.txt"
-    assert chosen["mode"].startswith(
-        "⚠ Call of Duty (MW4, BO6, Call of Duty HQ): Display Mode Fullscreen (exclusive), saved "
+    assert (
+        chosen["warning"] == warning and chosen["amber"] == "QLabel { color:#fbbf24; }"
+    )  # MW4 in fullscreen
+    assert chosen["tip"].startswith(
+        "Call of Duty (MW4, BO6, Call of Duty HQ): Display Mode Fullscreen (exclusive)"
     )
-    assert "monitor ASUS VG32VQR" in chosen["mode"] and "a screenshot comes out black" in chosen["mode"]
-    assert "Capture in" not in chosen["mode"]
-    assert chosen["amber"] == "QLabel { color:#fbbf24; }"
-    assert chosen["borderless"][1] is True and chosen["default"][0] is True
-
-
-def test_a_capture_goes_into_the_note_and_the_profile_file(v190):
-    step = v190["camera: captured into the note"]
-    probe = step["attrs"]["v190"]["captured"]
-    effects = [e[1:] for e in step["effects"]]
-    # The game's window comes to the front before its monitor is captured.
-    grabs = [n for n, e in enumerate(effects) if e[0] == "screen-grab"]
-    front = effects.index(["SetForegroundWindow", 0x5001])
-    assert grabs[-1] > front and effects[grabs[-1]] == ["screen-grab", "\\\\.\\DISPLAY2"]
-    assert probe["images"] == [["png", 3840, 2160, "Movement tab"]] and probe["text"] == ""
-    assert probe["capture"] == {
+    assert layout["capture in the file"] == {
         "settings_file": "%LOCALAPPDATA%/Activision/Call of Duty/players/s.1.0.cod26.txt"
     }
+    # As wide as the Mapper's window, lined up with it; every text in the drop-downs' font.
+    width, app_width, x, app_x = layout["width"]
+    assert width == app_width and x == app_x
+    assert layout["fonts"] == {
+        "sizes": [layout["dropdown"]],
+        "sheet": f"font-size:{layout['dropdown']:.1f}pt",
+    }
+    assert layout["where"] == "Profile: game   ·   Note not saved yet"
+
+
+def test_image_capture_saves_each_print_screen(v190):
+    probe = _v190(v190, "image capture: Print Screen saved, cut to the game's monitor")["captured"]
+    prompt = probe["prompt"]
+    assert prompt["title"] == "Image Capture" and prompt["modality"] == "Qt.NonModal" and prompt["visible"]
+    assert prompt["text"] == (
+        "Press ALT+TAB to bring the game to the foreground. Each time Print Screen is pressed, the app "
+        "will capture the next Print Screen and save it. Pressing ALT+TAB again will allow you to select "
+        "and return to the editor."
+    )
+    assert prompt["checks"] == ["Save the image at half size"]
+    assert prompt["buttons"] == ["Backup ▾", "End Capture"] and prompt["backup"] == "none in this profile"
+    assert len(prompt["fonts"]["sizes"]) == 1 and probe["watching"]
+    # Print Screen: the whole desktop (6400 × 2160) is cut to the game's monitor and saved at once.
+    count, status, tones = probe["after print"]
+    assert count == "1 picture saved." and status == "✔ Picture saved in game.json" and tones == ["saved"]
+    assert probe["in the file"] == [[3840, 2160]] and probe["thumbnails"] == 1
+    # End Capture: the clipboard is no longer watched.
+    assert probe["ended"] == [False, False, "Image Capture ended: 1 picture saved."]
+    assert probe["after end"] == 1
+    # A double-click on the caption: a small window to type it, at most 40 characters.
+    assert probe["caption window"] == ["Caption", 40, "Movement tab"]
+    assert probe["images"] == [["png", 3840, 2160, "Movement tab"]] and probe["text"] == ""
     assert probe["last_config has them"] is False  # the profile file has them
     assert probe["tip"].startswith("Note: 1 screenshot")
-    assert step["snapshot"]["status"] == "Capture mode ended (Shift+Alt+Z): 1 picture saved."
 
 
-def test_capture_mode_takes_print_screen_and_gives_the_keys_back(v190):
-    # v108.196: Start Capture takes Print Screen, Shift+Alt+A and Shift+Alt+Z from Windows
-    # (no repeats), for the Mapper's window; the game comes to the front.
-    mode = _v190(v190, "camera: captured into the note")["captured"]["mode"]
-    assert mode["on"] and mode["keys"] == [[0x4000, 0x2C], [0x4000 | 5, ord("A")], [0x4000 | 5, ord("Z")]]
-    assert mode["started"].startswith("📷 Capture mode on (Monitor 2). In the game: Print Screen saves")
-    # Print Screen: saved at once, capture mode still on; Shift+Alt+Z ends it and gives the keys back.
-    assert mode["handled"] == [True, 0]
-    assert mode["after print"] == [
-        True,
-        "✔ Screenshot saved in game.json. Shift+Alt+A, then Print Screen: the next page; "
-        "Shift+Alt+Z: back to the Mapper.",
-    ]
-    assert mode["on after end"] is False and mode["keys after end"] == {}
-    # The window's line: the profile, its pictures and when the last was taken.
-    assert re.fullmatch(
-        r"Profile: game   ·   1 picture in the note   ·   last captured \d{4}-\d\d-\d\d \d\d:\d\d",
-        mode["info"],
+def test_a_black_picture_text_and_the_mappers_own_copy_are_not_saved(v190):
+    probe = _v190(v190, "image capture: black not saved; text and the Mapper's own copy ignored")["ignored"]
+    status, tones = probe["black"]
+    assert status == (
+        "✖ Not saved: black. Some game screenshots may result in a black screen if the game is set to "
+        "full screen."
     )
-    effects = [e[1] for e in v190["camera: captured into the note"]["effects"]]
-    assert effects.count("UnregisterHotKey") == 3
+    assert tones == ["not saved"] and probe["tones"] == ["not saved"]  # text and the copy: no tone
+    assert probe["added"] == 0 and probe["watching"] is False  # closing the window ended the capture
+    assert probe["ended"]["line"] == "Image Capture ended: 0 pictures saved, 1 not saved (black)."
+    assert probe["ended"]["why"] == "the Profile Note window was closed"
 
 
-def test_borderless_is_set_once_the_game_has_closed(v190):
-    probe = _v190(v190, "borderless: set once the game has closed")
-    pending = _v190(v190, "camera: captured into the note")["captured"]["pending"]
-    assert pending == [
-        {
-            "files": ["<SBX>/logs/Activision/Call of Duty/players/s.1.0.cod26.txt"],
-            "exe": "C:/Games/MyGame/game.exe",
-            "game": "Call of Duty (MW4, BO6, Call of Duty HQ)",
-        }
-    ]
-    assert "DisplayMode@0;22564;43096 = Fullscreen //" in probe["while running"]  # not while it runs
-    # Nor while its process is still there with no window left (it writes its file as it exits).
-    left = _v190(v190, "borderless: waits while its process exits")["process left"]
-    assert "DisplayMode@0;22564;43096 = Fullscreen //" in left
-    closed = probe["closed"]
-    assert "DisplayMode@0;22564;43096 = Fullscreen borderless window // one of Windowed" in closed["file"]
-    assert "PreferredDisplayMode@0;15994;11445 = Fullscreen borderless window // one of" in closed["file"]
-    assert closed["crlf kept"] and closed["pending"] == []
-    assert len(closed["backups"]) == 1 and closed["backups"][0].startswith("s.1.0.cod26.txt_")
-    status = v190["borderless: set once the game has closed"]["snapshot"]["status"]
-    assert status.startswith("✔ Borderless set in s.1.0.cod26.txt")
-
-
-def test_a_black_screenshot_is_not_added(v190):
-    step = v190["camera: a black screenshot is not added"]
-    assert step["attrs"]["v190"]["black"] == 1
-    status, on, ended = step["attrs"]["v190"]["black mode"]
-    assert status == "✖ Not saved: came out black (the game in exclusive fullscreen?)."
-    # Ten seconds without a key end capture mode; the Mapper, in front again, says why.
-    assert (
-        not on
-        and ended
-        == "Capture mode ended (10 s without a key): 0 pictures saved, 1 not saved (came out black)."
-    )
-    assert any(e[1] == "message-box" and "came out black" in e[4] for e in step["effects"])
-
-
-def test_a_keyboard_hook_takes_print_screen_when_windows_keeps_it(v190):
-    step = v190["capture mode: Windows keeps Print Screen, a hook takes it; 10 s end it"]
-    probe = step["attrs"]["v190"]["hook"]
-    # Neither the key nor a hook: capture mode does not start, says what to change, takes nothing.
-    on, line, keys = probe["refused"]
-    assert not on and keys == {}
-    assert line.startswith("✖ Capture mode not started: Print Screen could not be taken from Windows.")
-    assert "Use the Print screen key to open screen capture" in line
-    # The hook keeps Print Screen from everyone (down, its repeat, up), passes other keys on, and
-    # posts one press to the Mapper's window, as a hotkey would.
-    assert probe["answers"] == [1, 1, 1, 0]
-    posted = [e for e in step["effects"] if e[1] == "PostMessage" and e[3] == 0x0312]
-    assert len(posted) == 1 and posted[0][4] == 0x5350
-    assert probe["images"][-1] == [2560, 1440, "Combat tab"]  # the screen's own size
-    assert probe["capture"]["screen"] == "\\\\.\\DISPLAY1"  # chosen by hand: remembered
-    # 9 s after the capture still on; at 10 s it ends by itself, and the hook is removed.
-    assert probe["waited"] == [True, True, False] and probe["hook after"] is True
-    assert probe["ended"] == "Capture mode ended (10 s without a key): 1 picture saved."
-    assert probe["half"] is False
+def test_a_monitor_by_hand_and_a_caption_in_the_viewer(v190):
+    probe = _v190(v190, "image capture: the first monitor by hand, a caption typed in the viewer")["by hand"]
+    # The first monitor chosen by hand: remembered for the profile; the desktop cut to it.
+    assert probe["screen"] == "\\\\.\\DISPLAY1"
+    assert probe["images"] == [[3840, 2160, "Movement tab"], [2560, 1440, "Combat tab"]]
+    # The viewer's top row: the zoom buttons, then the caption box, then Open in Windows and Close.
+    assert probe["bar"] == ["QPushButton"] * 6 + ["QLabel", "CaptionEdit", "QPushButton", "QPushButton"]
+    assert probe["viewer caption"] == [40, "Caption (at most 40 characters)", "Combat tab"]
+    # A caption longer than its box scrolls (a ticker): it waits 1.5 s at its start, then moves.
+    assert probe["short scrolls"] is False and probe["long scrolls"][0] is True
+    assert probe["ticker"] == [10, 0]
+    assert probe["viewer long"] == [True, "QLineEdit { color: transparent; }"]  # the overlay draws it moving
+    assert probe["ended"] == "the Profile Note window was closed"
 
 
 def test_the_note_window_shows_pastes_and_saves_the_pictures(v190):
     dialog = _v190(v190, "note: the window shows the screenshots")["dialog"]
     assert [c for _t, c in dialog["tiles"]] == ["Movement tab", "Combat tab"]
-    assert dialog["summary"].startswith("2 of 64 · ") and dialog["modality"] == "Qt.WindowModal"
-    assert len(dialog["fonts"]) == 1  # all in the note's font
+    assert re.fullmatch(
+        r"Profile: game   ·   Note saved \S+ \S+   ·   2 pictures \(1 KB\), last captured \S+ \S+",
+        dialog["where"],
+    )
+    assert dialog["modality"] == "Qt.WindowModal" and len(dialog["fonts"]) == 1  # all in the note's font
     assert dialog["buttons"]["Remove"] is False and dialog["buttons"]["Compare"] is True
+    menu = _v190(v190, "note: the window shows the screenshots")["thumbnail menu items"]
+    assert menu[:2] == ["Open", "Caption…"]  # right-click as before, and the caption
     pasted = _v190(v190, "note: pasted pictures, then Save Note")
     assert pasted["paste"]["count"] == 4 and pasted["paste"]["can paste a picture"]
     assert pasted["saved"] == [[3840, "Movement tab"], [2560, "Combat tab"], [1920, "Pasted one"], [1280, ""]]
@@ -1227,45 +1189,45 @@ def test_pictures_go_into_other_profiles(v190):
     assert _v190(v190, "note: a picture removed")["removed"] == ["Combat tab", "Pasted one", ""]
 
 
-# v108.191 -------------------------------------------------------------------
-def test_shift_alt_a_takes_the_next_pages_as_one_set(v190):
-    step = v190["capture mode: Shift+Alt+A for each next page, Shift+Alt+Z ends"]
+# v108.191, v108.197 -----------------------------------------------------------
+def test_one_capture_is_one_set_of_pages(v190):
+    step = v190["image capture: pages of one set, at half size"]
     probe = step["attrs"]["v190"]["series"]
-    # v108.196: each picture is saved at once; 9 s later capture mode is still on (counted from
-    # the last capture); Shift+Alt+A, then Print Screen, is the next page.
-    assert probe["page 1 in the file"] == 1 and probe["on after 9 s"] is True
-    assert probe["armed"] == "📷 Next page: scroll or go to the next tab, then Print Screen (page 2)."
-    assert probe["page 2 in the file"] == 2
-    # Not scrolled: the same picture is not kept; scrolled, the next Print Screen is still the next page.
-    assert (
-        probe["same page"] == "✖ Not saved: the same as the page before: page 2 (scroll or change tab first)."
-    )
-    assert probe["pages"] == [["Gameplay tab", n, True, 1920] for n in (1, 2, 3)]  # half of 3840
+    # The first picture alone is a picture of its own; with the second, both are pages of one set.
+    assert probe["one in the file"] == [1, None] and probe["two"] == [1, 2]
+    # The same picture told twice at once (a program setting the clipboard twice): nothing, no tone.
+    assert probe["echo"] == ["✔ Page 2 saved in game.json", ["saved", "saved"]]
+    assert probe["same"] == "✖ Not saved: the same as the picture before (scroll, or go to the next tab)."
+    # Half size: the monitor's 3840 to 1920; Alt+Print Screen's window (1600 wide) kept as it is, halved.
+    assert probe["pages"] == [[1, True, 1920], [2, True, 1920], [3, True, 800]]
+    assert probe["count"] == "3 pictures saved (pages 1 to 3 of one set)."
+    assert probe["tones"] == ["saved", "saved", "not saved", "saved"]  # a double beep each; a low tone
     assert probe["ended"] == (
-        "Capture mode ended (Shift+Alt+Z): 3 pictures saved, 1 not saved (the same as the page before)."
+        "Image Capture ended: 3 pictures saved (one set), 1 not saved (the same as the picture before)."
     )
-    assert probe["on after"] is False and probe["half"] is True
     assert probe["screen"] is None  # the game's monitor chosen again: the hand-picked one forgotten
-    # The puck's Button 1 sends its keys in capture mode (Ctrl+S): it takes no pages any more.
+    assert probe["half"] is True
+    # The puck's Button 1 sends its keys while capturing (Ctrl+S).
     keys = [e for e in step["effects"] if e[1] == "keys"]
     assert keys and keys[0][2] == [[29, "down", ""], [31, "down", ""]]
 
 
 def test_the_set_shows_in_the_note(v190):
-    note = _v190(v190, "capture mode: the set in the note")["series note"]
+    note = _v190(v190, "image capture: the set in the note")["series note"]
     assert note["labels"] == ["page 1 of 3", "page 2 of 3", "page 3 of 3"]
-    assert note["selected"] == ["Gameplay tab"] * 3  # one page ticked: the whole set
-    assert note["captions"] == ["Gameplay"] * 3  # a caption typed on one page: the set's
-    assert note["viewer"].startswith("Gameplay — page 2 of 3")
+    assert note["selected"] == [0, 1, 2]  # one page ticked: the whole set
+    assert note["captions"] == ["", "Gameplay", ""]  # v108.197: each page its own caption
+    assert note["viewer"].startswith("Gameplay — page 2 of 3") and note["viewer box"] == "Gameplay"
 
 
 # v108.192 -------------------------------------------------------------------
 def test_the_new_windows_use_the_dropdowns_font(v190):
-    """The screenshot prompt, Copy to Profiles, the viewer, Compare and the thumbnail's menu:
+    """The Image Capture window, Copy to Profiles, the viewer, Compare and the thumbnail's menu:
     all their text in the font of the menu bar's drop-downs, as the Profile Note window."""
-    prompt = _v190(v190, "camera: the prompt")["prompt"]
-    size = prompt["dropdown"]
+    layout = _v190(v190, "note window: capture settings, Image Capture…, Select All")["layout"]
+    size = layout["dropdown"]
     sheet = f"font-size:{size:.1f}pt"
+    prompt = _v190(v190, "image capture: Print Screen saved, cut to the game's monitor")["captured"]["prompt"]
     assert prompt["fonts"] == {"sizes": [size], "sheet": sheet}
     last = _v190(v190, "note: a picture removed")
     for key in ("copy fonts", "viewer fonts", "compare fonts"):
@@ -1293,8 +1255,8 @@ def test_the_profile_popup_lists_programs_by_name(v190):
 def test_the_header_buttons_have_the_dropdowns_font(v190):
     probe = _v190(v190, "header: the drop-downs' font")
     fonts = probe["header fonts"]
-    # Target, Save/Reload, Save as, Load, the camera, Button 1, Button 2 and Auto Load: one size,
-    # the drop-downs' (2 points above the app's text, which they had before).
+    # Target, Save/Reload, Save as, Load, Button 1, Button 2 and Auto Load: one size, the
+    # drop-downs' (2 points above the app's text, which they had before).
     assert fonts["sizes"] == [fonts["dropdown"]] and fonts["list"] == fonts["dropdown"]
     assert fonts["dropdown"] == fonts["app"] + 2
     assert probe["save reload fonts"] == {
@@ -1303,48 +1265,29 @@ def test_the_header_buttons_have_the_dropdowns_font(v190):
     }
 
 
-# v108.194 -------------------------------------------------------------------
-def test_the_screenshot_window_stays_open_on_another_monitor(v190):
-    window = _v190(v190, "camera: captured into the note")["captured"]["window"]
-    # The window on the first monitor, the game captured on the second: it stays in view, says
-    # why, and shows what capture mode did.
-    assert window["captures"] == 1 and not window["closed"] and window["cancel"] == "Close"
-    assert window["stay"] == "This window stays in view: it is on another monitor than the one captured."
-    assert window["status"] == "Capture mode ended (Shift+Alt+Z): 1 picture saved."
-
-
-def test_v195_profile_note_window(v190):
-    # v108.195: Don's wording above the note and over the pictures.
-    probe = _v190(v190, "note window: backup, check marks, saved date (v108.195)")["note 195"]
+# v108.195, v108.197 -----------------------------------------------------------
+def test_the_profile_note_window(v190):
+    probe = _v190(v190, "note window: check marks, Select All, saved date")["note 195"]
     assert probe["intro"] == (
         "Profile notes: Requirements for the SpaceNavigator Mapper to function with the game. "
         "Example: In-game configurations, such as binds and settings. "
         "The SpaceNavigator Mapper requires administrator privileges."
     )
-    assert probe["title"] == "Capture images of in-game settings"
-    # Beside Save Note: the profile's name and when its note was saved (what Save Note does is its tip).
-    assert re.fullmatch(r"Profile: game   ·   Note saved \d{4}-\d\d-\d\d \d\d:\d\d", probe["where"])
-    assert probe["save tip"].startswith("Write the note, with its screenshots, into game.json at once")
+    # The bottom line: the profile, when its note was saved, its pictures and the last one's date.
+    assert re.fullmatch(
+        r"Profile: game   ·   Note saved \S+ \S+   ·   3 pictures \(1 KB\), last captured \S+ \S+",
+        probe["where"],
+    )
+    assert probe["save tip"].startswith("Write the note, with its pictures and captions, into game.json")
     saved, where, kept = probe["saved"]
-    assert re.fullmatch(r"\d{4}-\d\d-\d\d \d\d:\d\d", saved) and where.endswith(saved) and kept
-    # The game's settings backup, as in the screenshot window, its menu in the drop-downs' font.
-    assert probe["backup before"] == "none in this profile"
-    menu = probe["backup menu"]
-    assert menu[0] == "Back up the game's settings into the profile" and len(menu) == 6
-    assert probe["menu font"][0] == probe["menu font"][1]
-    assert probe["backed up"] == [True, True] and probe["message"].startswith("✔ Backed up 3 files as game_")
-    assert probe["compare"] is True and probe["removed"] == [True, False]
-    # A shorter note box; the buttons spread evenly across the width.
+    assert re.fullmatch(r"\d{4}-\d\d-\d\d \d\d:\d\d", saved) and f"Note saved {saved}" in where and kept
     least, opens, before, line = probe["note box"]
     assert (least, opens) == (4 * line + 18, 5 * line + 18) and opens < before
-    row = probe["row"]
-    assert row[::2] == ["Add Image…", "Paste", "View", "Compare", "Copy", "Copy to Profiles…", "Remove"]
-    assert set(row[1::2]) == {"stretch"}
-    # The row of pictures is as tall as a tile in the window's font, scroll bar and all.
-    scroll, tile, _before = probe["heights"]
+    # A tile: the picture (its check mark on it), the caption box as wide as the picture, the date.
+    assert probe["tile order"] == ["QLabel", "TickerBox", "QLabel"]
+    assert probe["caption width"][0] == probe["caption width"][1]
+    scroll, tile = probe["heights"]
     assert scroll > tile
-    # The selection: a round check mark on the picture; a click on the picture ticks it, a
-    # double-click opens it and leaves it as it was; a ticked tile has a green frame.
     check = probe["check"]
     assert (check["class"], check["name"], check["text"], check["checkable"]) == (
         "QPushButton",
@@ -1356,6 +1299,8 @@ def test_v195_profile_note_window(v190):
     assert probe["clicked"] == [True, [0], True]
     assert probe["double-clicked"] == [False, [], 1]
     assert probe["frames"] == [False, True]
+    # Select All, then Select None once all are selected.
+    assert probe["select all"] == [["Select All", "Select None", "Select All"], [0, 1, 2], []]
     # Every button shows that it is pressed.
     assert len(probe["pressed"]["main"]) == 5 and probe["pressed"]["viewer"] is True
 

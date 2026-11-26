@@ -1,12 +1,12 @@
-"""The backup of the game's settings folder, in the screenshot and Profile Note windows (v108.194; v108.195).
+"""The backup of the game's settings folder (v108.194; v108.195; v108.197: in the Image Capture window).
 
 A "Backup ▾" button with its menu, and a line showing the profile's backup:
 back up the folder of the profile's game settings file into the profile as a
 ZIP (game_files.py), compare it with the game's files now, restore it (on
 this PC, never while the game is open), export it, remove it, or save a copy
-of the profile for sharing without it. The screenshot window and the
-Profile Note window each have one; the settings file is the one chosen in
-the screenshot window (Browse…), kept in the profile.
+of the profile for sharing without it. It is in the Image Capture window;
+the settings file is the one chosen in the Profile Note window (Browse…),
+kept in the profile.
 """
 
 import os
@@ -44,7 +44,7 @@ TIP = (
     "The folder of the game's settings file (its players folder, subfolders included), as a ZIP kept in "
     "the profile and named after the profile and the day: back it up, compare it with the game's files "
     "now, put it back (on this PC, with the game closed), export it, or save a copy of the profile for "
-    "sharing without it. The settings file is chosen in the screenshot window (Browse…)."
+    "sharing without it. The settings file is chosen in the Profile Note window (Browse…)."
 )
 
 
@@ -439,6 +439,3 @@ def show_report(parent, win, title, text):
     win._last_report = dialog
     dialog.exec_()
     return dialog
-
-
-# --- The camera button's work -----------------------------------------------------

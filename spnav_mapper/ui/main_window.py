@@ -46,8 +46,8 @@ from . import scaling as _ui_scaling
 from .auto_profiles_menu import AutoProfilesMixin
 from .axis_history_window import freeze_button_pressed
 from .axis_panel import AxisPanel
-from .capture_dialog import install_capture, make_camera_button
 from .editor_fit import fit_controls_to_text
+from .image_capture import install_capture
 from .keyboard_popup import KeyboardPopup
 from .profile_buttons import ButtonRow, TargetRow
 from .profile_marquee import ProfileDisplay, ScrollingLineEdit
@@ -131,8 +131,7 @@ def apply_header_fonts(win):
 
     font = note_font(win)
     row = win._profile_buttons
-    # The camera too, though it shows no text: its height follows the font, so it stays as tall as Load.
-    for widget in (win.target_btn, *row.buttons, row.camera, win.key1_btn, win.key2_btn, win.auto_chk):
+    for widget in (win.target_btn, *row.buttons, win.key1_btn, win.key2_btn, win.auto_chk):
         if widget is not None:
             widget.setFont(font)
     try:
@@ -311,8 +310,6 @@ class MainWindow(ProfilesMixin, TargetsMixin, AutoProfilesMixin, WindowChromeMix
             "Save the profile under a new .json name (a file dialog), and make it the loaded one."
         )
         loadb.setToolTip("Load a profile (.json) from a file dialog.")
-        # v108.190: the camera button beside Load: a screenshot of the game for the profile's note.
-        camera = make_camera_button(self)
         if _ui_scaling.UI_SIZE_FACTOR < 1.0:
             # Positive layout stretch otherwise turns tiny text into a wide
             # rectangular button. Maximum follows the styled text-size hint
@@ -323,14 +320,13 @@ class MainWindow(ProfilesMixin, TargetsMixin, AutoProfilesMixin, WindowChromeMix
         # v108.165: Save/Reload, Save as and Load share, equally, the room from
         # Target to where the profile name box ends; Target keeps its width.
         # v108.193: the row starts where Profile: starts and ends where the Auto
-        # Load selector ends, the camera under the selector, in every Display size.
+        # Load selector ends, in every Display size (v108.197: without the camera button).
         self._profile_buttons = TargetRow(
             lbl_profile,
             self.profile_display,
             self.auto_chk,
             self.target_btn,
             (save_btn, saveb, loadb),
-            camera,
             S(8),
             compact=_ui_scaling.UI_SIZE_FACTOR < 1.0,
         )

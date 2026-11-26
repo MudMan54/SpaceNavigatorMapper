@@ -33,9 +33,9 @@ from PyQt5.QtWidgets import (
 )
 
 from ..note_images import (
+    CAPTION_TYPED,
     CLIP_MIME,
     HALF_PREFERENCE,
-    MAX_IMAGES,
     clean_caption,
     clip_payload,
     half_size,
@@ -288,14 +288,21 @@ class NoteThumb(QFrame):
         )
         self.picture.setCursor(Qt.PointingHandCursor)
         layout.addWidget(self.picture)
+        # v108.197: the caption in a box as wide as the picture, scrolling when it is longer; a
+        # double-click on it opens a small window to type it. Then when it was taken, and its page.
+        from .ticker import TickerBox
+
+        self.caption = TickerBox(
+            image.get("caption") or "",
+            placeholder="Double-click: caption",
+            on_double_click=lambda: strip.edit_caption(self.index),
+        )
+        self.caption.setFixedWidth(S(THUMB_W))
+        self.caption.setToolTip("The caption. Double-click to type it (at most 40 characters).")
+        layout.addWidget(self.caption)
         page = page_text(image, strip.images)  # v108.191: "page 2 of 3" in a set
         self.taken = QLabel(" · ".join(p for p in (image.get("taken") or "", page) if p))
         layout.addWidget(self.taken)
-        self.caption = QLineEdit(image.get("caption") or "")
-        self.caption.setPlaceholderText("Caption, e.g. Movement tab")
-        self.caption.setMaxLength(80)
-        self.caption.textEdited.connect(self._caption_edited)
-        layout.addWidget(self.caption)
         # v108.195: the selection is a check mark on the picture (a click on the picture ticks it
         # too), and a selected tile has a green frame.
         self.select = QPushButton("✔", self.picture)
@@ -340,10 +347,6 @@ class NoteThumb(QFrame):
         self.setStyleSheet(f"QFrame#NoteThumb {{ border:{S(2)}px solid {colour}; border-radius:{S(6)}px; }}")
         self.select.setStyleSheet(check_sheet())
 
-    def _caption_edited(self, text):
-        """A caption typed: kept with the picture, and the other pages of its set (Save Note writes it)."""
-        self.strip.set_caption(self.index, text)
-
     def _remove_entries(self):
         """Remove: this picture; for a page of a set, this page or the whole set."""
         strip = self.strip
@@ -364,6 +367,7 @@ class NoteThumb(QFrame):
         menu.setFont(note_font(strip.dialog.win))  # v108.192: the drop-downs' font
         for label, action in (
             ("Open", lambda: strip.view(self.index)),
+            ("Caption…", lambda: strip.edit_caption(self.index)),
             ("Compare with…", lambda: strip.compare(first=self.index)),
             ("Open in Windows", lambda: open_in_windows(self.image)),
             ("Copy  (Ctrl+C)", lambda: copy_to_clipboard([self.image])),
@@ -393,13 +397,6 @@ class NoteThumbStrip(QWidget):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(S(6))
-        head = QHBoxLayout()
-        self.title = QLabel("Capture images of in-game settings")  # v108.195 (was "Screenshots")
-        head.addWidget(self.title)
-        head.addStretch(1)
-        self.summary = QLabel("")
-        head.addWidget(self.summary)
-        layout.addLayout(head)
         self.scroll = QScrollArea()
         self.scroll.setWidgetResizable(True)
         self.scroll.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
@@ -411,13 +408,19 @@ class NoteThumbStrip(QWidget):
         self.scroll.setWidget(self.row_widget)
         layout.addWidget(self.scroll)
         self.empty = QLabel(
-            "No screenshots yet. The camera button beside Load captures the game's screen; "
-            "Ctrl+V here pastes a screenshot (Win+Shift+S) or a picture copied from another note."
+            "No pictures yet. Image Capture… saves the game's settings as you take them with Print Screen; "
+            "Paste (Ctrl+V) adds a copied picture."
         )
         self.empty.setWordWrap(True)
         layout.addWidget(self.empty)
         buttons = self.button_row = QHBoxLayout()
         buttons.setSpacing(S(6))
+        self.capture_btn = QPushButton("Image Capture…")  # v108.197
+        self.capture_btn.setToolTip(
+            "Save the game's settings as pictures: ALT+TAB to the game, then each Print Screen is saved "
+            "into the note, the pictures of one capture as one set of pages. End Capture when done."
+        )
+        self.capture_btn.clicked.connect(lambda: self.dialog.start_capture())
         self.add_btn = QPushButton("Add Image…")
         self.add_btn.setToolTip("Add PNG or JPEG files to the note.")
         self.add_btn.clicked.connect(self.add_files)
@@ -445,28 +448,27 @@ class NoteThumbStrip(QWidget):
             "profiles for the same game need not each have their own screenshots."
         )
         self.copy_to_btn.clicked.connect(lambda: self.copy_to_profiles())
+        self.select_btn = QPushButton("Select All")  # v108.197: Select All / Select None
+        self.select_btn.setToolTip("Select every picture; once all are selected, Select None unticks them.")
+        self.select_btn.clicked.connect(self.select_all_or_none)
         self.remove_btn = QPushButton("Remove")
         self.remove_btn.setToolTip("Remove the selected pictures from the note (Save Note writes it).")
         self.remove_btn.clicked.connect(lambda: self.remove(self.selected()))
         for button in (
+            self.capture_btn,
             self.add_btn,
             self.paste_btn,
             self.view_btn,
             self.compare_btn,
             self.copy_btn,
             self.copy_to_btn,
+            self.select_btn,
             self.remove_btn,
         ):
             if buttons.count():
                 buttons.addStretch(1)  # v108.195: the same room between each, across the width
             buttons.addWidget(button)
         layout.addLayout(buttons)
-        # v108.196: full size, or half (it replaces "Keep new pictures at most 2560 pixels wide").
-        self.half_chk = QCheckBox(HALF_TEXT)
-        self.half_chk.setChecked(half_wanted())
-        self.half_chk.setToolTip(HALF_TIP)
-        self.half_chk.toggled.connect(set_half_wanted)
-        layout.addWidget(self.half_chk)
         self.message = QLabel("")
         self.message.setWordWrap(True)
         layout.addWidget(self.message)
@@ -490,7 +492,6 @@ class NoteThumbStrip(QWidget):
         has = bool(self.images)
         self.scroll.setVisible(has)
         self.empty.setVisible(not has)
-        self.summary.setText(self._summary())
         font = getattr(self.dialog, "note_font", None)
         if font is not None:
             for widget in [self] + self.findChildren(QWidget):
@@ -498,23 +499,20 @@ class NoteThumbStrip(QWidget):
             self.fit_height()  # v108.195: all of each tile shows
         self.selection_changed()
 
-    def _summary(self):
-        """'3 of 24 · 4.2 MB in the profile file'."""
+    def summary(self):
+        """'3 pictures (4.2 MB)', for the window's bottom line ("" when there are none)."""
         if not self.images:
             return ""
-        total = sum(image_size(i) for i in self.images)
         count = len(self.images)
-        return f"{count} of {MAX_IMAGES} · {size_text(total)} in the profile file"
+        return f"{count} picture{'s' if count != 1 else ''} ({size_text(sum(image_size(i) for i in self.images))})"
 
     def tile_height(self):
-        """A tile's height in the window's font: its picture, when it was taken and its caption (v108.195)."""
+        """A tile's height in the window's font: its picture, its caption and when it was taken (v108.195)."""
         from PyQt5.QtGui import QFontMetrics
-
-        from .scaling import input_padding
 
         font = getattr(self.dialog, "note_font", None) or self.font()
         line = QFontMetrics(font).height()
-        caption = line + 2 * input_padding()[0] + S(10)  # the box's padding, frame and own margins
+        caption = line + S(10)  # the caption box (ticker.TickerBox.sizeHint())
         height = 2 * S(6) + 2 * S(2) + S(THUMB_H) + 2 * S(4) + line + caption  # margins, frame
         for tile in self.tiles[:1]:
             try:
@@ -536,8 +534,11 @@ class NoteThumbStrip(QWidget):
         return height
 
     def changed(self):
-        """A caption was typed: Save Note writes it."""
-        self.summary.setText(self._summary())
+        """A picture or a caption changed: the window's bottom line (Save Note writes it)."""
+        try:
+            self.dialog.refresh_where()
+        except AttributeError:
+            pass
 
     def say(self, text):
         """A line under the buttons: what the last action did."""
@@ -550,6 +551,19 @@ class NoteThumbStrip(QWidget):
             button.setEnabled(has)
         self.compare_btn.setEnabled(len(self.images) >= 2)
         self.remove_btn.setEnabled(chosen > 0)
+        self.select_btn.setEnabled(has)
+        self.select_btn.setText("Select None" if has and chosen == len(self.images) else "Select All")
+
+    def select_all_or_none(self):
+        """Select All; when every picture is selected already, Select None (v108.197)."""
+        on = len(self.selected()) < len(self.tiles)
+        for tile in self.tiles:
+            tile.select.blockSignals(True)
+            tile.select.setChecked(on)
+            tile.select.blockSignals(False)
+            tile._show_selected(on)
+        self.selection_changed()
+        return on
 
     # --- choosing ---
     def members(self, index):
@@ -571,13 +585,24 @@ class NoteThumbStrip(QWidget):
         self.selection_changed()
 
     def set_caption(self, index, text):
-        """The caption of a picture, and of the other pages of its set."""
+        """The caption of one picture (v108.197: each its own; Save Note writes it)."""
+        if not 0 <= index < len(self.images):
+            return ""
         caption = clean_caption(text)
-        for n in self.members(index):
-            self.images[n]["caption"] = caption
-            if n != index and n < len(self.tiles):
-                self.tiles[n].caption.setText(caption)
+        self.images[index]["caption"] = caption
+        if index < len(self.tiles):
+            self.tiles[index].caption.setText(caption)
         self.changed()
+        return caption
+
+    def edit_caption(self, index):
+        """A double-click on a caption: a small window to type it. The caption, or None when cancelled."""
+        if not 0 <= index < len(self.images):
+            return None
+        text = caption_prompt(self.dialog, self.dialog.win, self.images[index].get("caption") or "")
+        if text is None:
+            return None
+        return self.set_caption(index, text)
 
     def selected(self):
         """The indexes of the selected pictures."""
@@ -702,6 +727,47 @@ class NoteThumbStrip(QWidget):
         if result:
             self.say(result)
         return result
+
+
+# --- A caption, typed ------------------------------------------------------------
+
+
+def caption_limit(caption):
+    """How long a caption may be typed: 40 characters, or as long as one kept from before (nothing is cut)."""
+    return max(CAPTION_TYPED, len(caption or ""))
+
+
+def caption_prompt(parent, win, caption):
+    """A small window to type a picture's caption: the text, or None when cancelled (v108.197)."""
+    dialog = QDialog(parent)
+    dialog.setWindowTitle("Caption")
+    try:
+        dialog.setWindowFlags(dialog.windowFlags() & ~Qt.WindowContextHelpButtonHint)
+    except (AttributeError, TypeError):
+        pass
+    layout = QVBoxLayout(dialog)
+    layout.addWidget(QLabel(f"The picture's caption (at most {CAPTION_TYPED} characters):"))
+    box = QLineEdit(caption)
+    box.setMaxLength(caption_limit(caption))
+    box.setMinimumWidth(S(420))
+    layout.addWidget(box)
+    buttons = QHBoxLayout()
+    buttons.addStretch(1)
+    ok = QPushButton("OK")
+    ok.setDefault(True)
+    ok.clicked.connect(dialog.accept)
+    cancel = QPushButton("Cancel")
+    cancel.clicked.connect(dialog.reject)
+    buttons.addWidget(ok)
+    buttons.addWidget(cancel)
+    layout.addLayout(buttons)
+    from .profile_note_dialog import use_dropdown_font
+
+    use_dropdown_font(dialog, win)
+    win._caption_prompt = (dialog, box)  # for the scripted sessions
+    if not dialog.exec_():
+        return None
+    return box.text()
 
 
 # --- Copy to Profiles ---------------------------------------------------------

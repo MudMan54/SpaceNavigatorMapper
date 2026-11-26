@@ -5,6 +5,51 @@ with every update since. The user's README is the PDF reference manual,
 `spnav_mapper/resources/SpaceNavigator_Mapper_README.pdf`: right-click the
 "SpaceNavigator Mapper" title in the app to open it.
 
+## v108.197 — Image Capture in the Profile Note window; captions in the viewer
+
+Don's design after v108.196, worked out over a mockup.
+
+- **Removed**: the camera button beside Load (Save/Reload, Save as and Load
+  now share the room up to where the Auto Load selector ends), the
+  screenshot window, the hotkeys of v108.196 (Start Capture, Shift+Alt+A,
+  Shift+Alt+Z, the 10 s timeout, the keyboard hook), and **Switch to
+  Borderless at next launch** with the code that changed the game's
+  settings file (the Mapper now only reads it).
+- **The Profile Note window**, as wide as the Mapper's and lined up with it:
+  the text above, then **Important**, then the note box; the pictures; their
+  buttons, spread evenly: **Image Capture…**, Add Image…, Paste, View,
+  Compare, Copy, Copy to Profiles…, **Select All** (Select None once all
+  are selected) and Remove; the **monitor** with a small preview and the
+  **game's settings file** (Browse… / Clear) with Don's line *Some game
+  screenshots may result in a black screen if the game is set to full
+  screen.* (amber when the file says fullscreen); and one bottom line: the
+  profile, when its note was saved, its pictures and when the last was
+  taken, with Save Note and Close.
+- **Image Capture…** opens a small window with Don's text (*Press ALT+TAB to
+  bring the game to the foreground. Each time Print Screen is pressed, the
+  app will capture the next Print Screen and save it. Pressing ALT+TAB again
+  will allow you to select and return to the editor.*), a count of the
+  pictures saved, **Save the image at half size**, the **game settings
+  backup** (Backup ▾) and **End Capture**. Until End Capture the Mapper
+  watches the clipboard (no keys taken from Windows, no time limit): each
+  Print Screen is saved into the note and the profile file at once, the
+  whole desktop cut to the chosen monitor, a window or a region kept as it
+  is; the pictures of one capture are one set of pages; a **double beep**
+  for each picture saved, a **single low tone** for one that is not (black,
+  or the same as the one before). Text and the Mapper's own copies are not
+  saved; a picture put on the clipboard twice at once is saved once.
+- **Thumbnails**: the picture with its check mark, then its **caption in a
+  box as wide as the picture**, scrolling as a ticker when it is longer
+  (`ticker.py`), then the date and page. A double-click on the caption
+  opens a small window to type it; a double-click on the picture opens the
+  viewer; the right-click menu has **Caption…** too.
+- **Captions**: one for each picture (no longer shared by a set's pages), at
+  most **40 characters** (longer ones from before are kept). The viewer has
+  a **caption box** in its top row, between the zoom buttons and Open in
+  Windows, scrolling too when the caption is longer than the box until it
+  is clicked. Save Note writes them.
+- Untested on Windows, like v108.178 to v108.196.
+
 ## v108.196 — Capture mode: Print Screen in the game; half size
 
 Don's design after v108.195: fewer steps to capture the game's settings.

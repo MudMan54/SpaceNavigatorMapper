@@ -14,8 +14,10 @@ v108.190: the note's screenshots are shown under its text (note_pictures.py):
 Ctrl+V pastes a picture, a double-click opens one in the viewer. The window
 is modal to the editor only, so the viewer it opens can be used beside it.
 
-v108.195: the window also has the game's settings backup (game_backup.py),
-and shows the profile's name and when its note was saved.
+v108.195: the window shows the profile's name and when its note was saved.
+v108.197: it also holds the capture settings and Image Capture…
+(image_capture.py); the game's settings backup moved to the Image Capture
+window.
 """
 
 import os
@@ -80,20 +82,31 @@ def profile_name(win):
     return os.path.basename(str(path)) if path else ""
 
 
-def where_text(win):
-    """The Profile Note window's line beside Save Note (v108.195): the profile's name and when its note was saved."""
+def where_text(win, images=None):
+    """The Profile Note window's line beside Save Note: the profile's name, when its note was saved
+    (v108.195), and its pictures, when the last was taken (v108.197)."""
     name = profile_name(win)
     saved = getattr(win, "profile_note_saved", "") or ""
+    if images is None:
+        images = list(getattr(win, "profile_note_images", []) or [])
     has_note = bool(getattr(win, "profile_note", "") or getattr(win, "profile_note_images", []))
     if saved:
         when = f"Note saved {saved}"
     elif has_note:
-        when = "Note saved: date not recorded (saved before v108.195)"
+        when = "Note saved: date not recorded"
     else:
         when = "Note not saved yet"
-    if name:
-        return f"Profile: {os.path.splitext(name)[0]}   ·   {when}"
-    return f"Profile: none loaded (Save as writes the note to a profile)   ·   {when}"
+    parts = [f"Profile: {os.path.splitext(name)[0]}" if name else "Profile: none loaded", when]
+    if images:
+        from ..note_images import image_size, size_text
+
+        count = len(images)
+        pictures = (
+            f"{count} picture{'s' if count != 1 else ''} ({size_text(sum(image_size(i) for i in images))})"
+        )
+        taken = sorted(str(i.get("taken") or "") for i in images if i.get("taken"))
+        parts.append(f"{pictures}, last captured {taken[-1]}" if taken else pictures)
+    return "   ·   ".join(parts)
 
 
 NOTE_POINTS = 2.0  # without the drop-downs' font: the app's text size and this, as theirs is
@@ -229,6 +242,11 @@ class ProfileNoteDialog(QDialog):
         intro = QLabel(INTRO)
         intro.setWordWrap(True)
         layout.addWidget(intro)
+        # v108.197: Important under the text above, then the note box.
+        self.important_chk = QCheckBox("Important: the profile needs this to work (its name flashes)")
+        self.important_chk.setChecked(bool(win.profile_note_important))
+        self.important_chk.setToolTip(IMPORTANT_TIP)
+        layout.addWidget(self.important_chk)
         self.text_edit = NoteTextEdit(self)
         self.text_edit.setPlainText(win.profile_note)
         self.text_edit.setPlaceholderText("Type the note here.")
@@ -237,11 +255,8 @@ class ProfileNoteDialog(QDialog):
         # its height in lines of its font, once the font is set (below).
         self.text_edit.setMinimumWidth(S(700))
         layout.addWidget(self.text_edit, 1)
-        self.important_chk = QCheckBox("Important: the profile needs this to work (its name flashes)")
-        self.important_chk.setChecked(bool(win.profile_note_important))
-        self.important_chk.setToolTip(IMPORTANT_TIP)
-        layout.addWidget(self.important_chk)
-        # v108.190: the note's screenshots, a copy changed here; Save Note writes them.
+        # v108.190: the note's pictures, a copy changed here; Save Note writes them.
+        from .image_capture import CaptureSettingsPanel
         from .note_pictures import NoteThumbStrip, copy_to_clipboard
 
         self.images = [dict(i) for i in getattr(win, "profile_note_images", [])]
@@ -254,25 +269,18 @@ class ProfileNoteDialog(QDialog):
         self._paste_key.activated.connect(self.pictures.paste)
         self._copy_key = QShortcut(QKeySequence(QKeySequence.Copy), self)
         self._copy_key.activated.connect(lambda: copy_to_clipboard(self.pictures.chosen()))
-        # v108.195: the game's settings backup, as in the screenshot window.
-        from .game_backup import GameBackup
-
-        self.game_backup = GameBackup(
-            win,
-            self,
-            say=self.pictures.say,
-            choose_hint="the screenshot window (camera button), Browse…",
-        )
-        layout.addLayout(self.game_backup.row())
-        # v108.195: the profile's name and when its note was saved, beside Save Note and Close.
+        # v108.197: the monitor and the game's settings file (the screenshot window is gone).
+        self.capture_panel = CaptureSettingsPanel(win, self)
+        layout.addWidget(self.capture_panel)
+        # The profile, when its note was saved, its pictures; Save Note and Close.
         bottom = QHBoxLayout()
-        self.where = QLabel(where_text(win))
+        self.where = QLabel("")
         self.where.setWordWrap(True)
         bottom.addWidget(self.where, 1)
         self.save_btn = QPushButton("Save Note")
         self.save_btn.setDefault(True)
         self.save_btn.setToolTip(
-            f"Write the note, with its screenshots, into {name} at once, and nothing else of the profile."
+            f"Write the note, with its pictures and captions, into {name} at once, and nothing else of the profile."
             if name
             else "No profile file is loaded: the note is kept with the settings. Save as writes it to a profile."
         )
@@ -282,6 +290,7 @@ class ProfileNoteDialog(QDialog):
         bottom.addWidget(self.save_btn)
         bottom.addWidget(close)
         layout.addLayout(bottom)
+        self.refresh_where()
         # v108.188: the whole window, the note's text included, in the font of
         # the Auto-Profiles drop-down. A style sheet keeps a parent's font from
         # reaching its children, so each control gets it and the style sheets
@@ -303,7 +312,42 @@ class ProfileNoteDialog(QDialog):
             pass
         self.text_edit.setMinimumHeight(self.text_edit.lines_height(NOTE_MIN_LINES))  # v108.195
         self.pictures.fit_height()  # v108.195: the tiles' height in this font
-        self.game_backup.refresh_backup()
+        self._fitted = False
+
+    def refresh_where(self):
+        """The bottom line again (a picture added or removed, a caption typed)."""
+        self.where.setText(where_text(self.win, self.images))
+        return self.where.text()
+
+    def fit_to_app(self):
+        """As wide as the Mapper's window and lined up with it (v108.197)."""
+        try:
+            app = self.win.frameGeometry()
+            width = max(self.minimumSizeHint().width(), self.win.width())
+            self.resize(width, max(self.height(), self.sizeHint().height()))
+            self.move(app.x(), self.frameGeometry().y())
+        except (AttributeError, RuntimeError):
+            pass
+        self._fitted = True
+
+    def showEvent(self, event):
+        """Shown the first time: as wide as the Mapper's window."""
+        super().showEvent(event)
+        if not getattr(self, "_fitted", True):
+            self.fit_to_app()
+
+    def start_capture(self):
+        """Image Capture… (v108.197): the prompt, and each Print Screen saved into the note."""
+        from .image_capture import start_image_capture
+
+        return start_image_capture(self)
+
+    def done(self, result):
+        """Closed (Save Note or Close): a capture still running ends (its pictures are saved)."""
+        from .image_capture import end_image_capture
+
+        end_image_capture(self.win, "the Profile Note window was closed")
+        super().done(result)
 
     def save(self):
         """Save Note: keep the text, Important and the screenshots, write them to the profile file, and close."""

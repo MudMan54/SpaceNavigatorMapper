@@ -263,7 +263,7 @@ class ProfilesMixin:
         # First: a bind without its own Tap Dwell gets the profile's (v108.166).
         self.tap_down_ms = int(cfg.get("tap_down_ms", self.tap_down_ms))
         take_note_from_profile(self, cfg)  # v108.187: its note, if it has one
-        self.capture_settings = clean_capture(cfg.get("capture"))  # v108.190: the screenshot prompt's
+        self.capture_settings = clean_capture(cfg.get("capture"))  # v108.190: the capture settings
         self.game_files = clean_backup(cfg.get("game_files"))  # v108.194: the game's settings, zipped
         for name in AXES:
             if name in cfg.get("axes", {}):

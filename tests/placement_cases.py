@@ -1714,11 +1714,11 @@ def profile_buttons_case():
     profile.setGeometry(24, 10, 120, 54)
     name.setGeometry(152, 10, 700, 54)
     selector.setGeometry(860, 10, 200, 54)
-    buttons = [fakeqt.QPushButton(t) for t in ("Target: MANUAL ON", "Save/Reload", "Save as", "Load", "")]
+    buttons = [fakeqt.QPushButton(t) for t in ("Target: MANUAL ON", "Save/Reload", "Save as", "Load")]
     for button in buttons:
         button.setFixedHeight(48)
     buttons[0].setFixedHeight(52)
-    row = TargetRow(profile, name, selector, buttons[0], buttons[1:4], buttons[4], 8)
+    row = TargetRow(profile, name, selector, buttons[0], buttons[1:4], 8)
     row.setGeometry(24, 70, 1036, 52)  # as wide as the Profile row, under it
     row.place()
     out["target row"] = [[b.geometry().x(), b.geometry().y(), b.geometry().width()] for b in buttons]
@@ -1731,25 +1731,19 @@ def profile_buttons_case():
     buttons[1].setText("Save/Reload")
     row.place()
     out["target row parents"] = all(b.parent() is row for b in buttons)
-    out["camera icon"] = buttons[4]._spnav_icon_side
-    # The selector grows (a larger font): the camera follows it, Load the name box.
+    # The selector grows (a larger font): Load still ends where it ends.
     name.setGeometry(152, 10, 660, 54)
     selector.setGeometry(820, 10, 240, 54)
     row.place()
     out["wider selector"] = [[b.geometry().x(), b.geometry().width()] for b in buttons]
     # Below 100%: Target keeps its text's width.
-    small = [fakeqt.QPushButton(t) for t in ("Target: OFF", "Save/Reload", "Save as", "Load", "")]
-    compact = TargetRow(profile, name, selector, small[0], small[1:4], small[4], 8, compact=True)
+    small = [fakeqt.QPushButton(t) for t in ("Target: OFF", "Save/Reload", "Save as", "Load")]
+    compact = TargetRow(profile, name, selector, small[0], small[1:4], 8, compact=True)
     compact.setGeometry(24, 70, 1036, 52)
     compact.place()
     out["compact row"] = [small[0].geometry().width(), small[0].sizeHint().width(), small[3].geometry().x()]
     out["compact load right"] = small[3].geometry().x() + small[3].geometry().width()
-    out["compact camera"] = [
-        small[4].geometry().x(),
-        small[4].geometry().width(),
-        small[4].sizeHint().height(),
-    ]
-    # The minimum: Target and the three with their gaps, not the camera.
+    # The minimum: Target and the three with their gaps.
     out["minimum"] = [
         row.minimumSizeHint().width(),
         sum(b.minimumSizeHint().width() for b in buttons[:4]) + 24,

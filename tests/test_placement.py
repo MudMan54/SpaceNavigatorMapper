@@ -363,36 +363,30 @@ def test_profile_buttons_end_where_the_profile_box_ends(results):
     assert each == 126 and target + 3 * (8 + each) == 1000 - 200 - 8  # Load ends with the name box
     assert lined["compact"] == [120, (700 - 150 - 4 * 6 - 120) // 3]  # Target keeps its text width
     # v108.193: the row starts where Profile: starts (24) and ends where the selector ends (1060).
-    # v108.195: the camera is one and a half times as tall as it is wide (48 x 72), its right edge
-    # the selector's; Save/Reload, Save as and Load share the room between, each at least its text.
+    # v108.197: no camera button: Save/Reload, Save as and Load share the room up to the
+    # selector's end, each at least its text's width.
     row = lined["target row"]
     target = round(2 * (1036 - 3 * 8) / 5)
-    assert row[0] == [0, 0, target] and lined["target row parents"]
-    assert row[4] == [1036 - 72, 2, 72]  # the camera: 72 wide, ending at the selector's end
+    assert row[0] == [0, 0, target] and lined["target row parents"] and len(row) == 4
     assert row[1][1] == 2  # 48 px buttons centred in the 52 px row
-    room = 1036 - 72 - target - 4 * 8
+    room = 1036 - target - 3 * 8
     widths = [r[2] for r in row[1:4]]
-    assert sum(widths) == room and row[3][0] + row[3][2] == 1036 - 72 - 8  # Load ends one gap before it
+    assert sum(widths) == room and row[3][0] + row[3][2] == 1036  # Load ends where the selector ends
     assert all(w >= h for w, h in zip(widths, lined["hints"])) and max(widths) - min(widths) <= 2
     assert [r[0] for r in row[1:4]] == [
         target + 8,
         target + 16 + widths[0],
         target + 24 + widths[0] + widths[1],
     ]
-    assert lined["camera icon"] == int(48 * 0.72)
     long = lined["long save"]
     assert long[1][1] == lined["long hint"]  # Save/Reload gets its text's width
     assert long[2][1] >= lined["hints"][1] and long[3][1] >= lined["hints"][2]
-    assert long[3][0] + long[3][1] == 1036 - 72 - 8 and long[4] == [1036 - 72, 72]
+    assert long[3][0] + long[3][1] == 1036
     wider = lined["wider selector"]
-    assert wider[4] == [1036 - 72, 72]  # still 72: one and a half times its height, not the selector's width
+    assert wider[3][0] + wider[3][1] == 1036  # the selector grew: Load still ends with it
     width, hint, _load_x = lined["compact row"]
-    camera_x, camera_w, camera_h = lined["compact camera"]
-    assert width == hint and camera_w == round(camera_h * 1.5) and camera_x + camera_w == 1036
-    assert lined["compact load right"] == camera_x - 8
+    assert width == hint and lined["compact load right"] == 1036
     minimum, controls = lined["minimum"]
-    # The camera stands under the Auto Load selector, whose width the Profile row holds: not
-    # counted, so the header (and the credit grown into the Refresh button's room) is as before.
     assert minimum == controls
 
 

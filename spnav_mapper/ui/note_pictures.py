@@ -13,7 +13,7 @@ do not each need their own screenshots.
 import os
 import tempfile
 
-from PyQt5.QtCore import QBuffer, QByteArray, QIODevice, QMimeData, Qt
+from PyQt5.QtCore import QBuffer, QByteArray, QIODevice, QMimeData, Qt, QTimer
 from PyQt5.QtGui import QImage, QPixmap
 from PyQt5.QtWidgets import (
     QApplication,
@@ -53,21 +53,21 @@ from ..note_images import (
     size_text,
 )
 from ..paths import CONFIG_DIR
-from .scaling import S
+from .scaling import P, S
 
-THUMB_W, THUMB_H = 208, 117  # 16:9, before the Display size
+THUMB_W, THUMB_H = 240, 180  # v108.198: Don's size, in pixels at 2560 × 1440 and Display 100% (P())
 HALF_TEXT = "Save the image at half size"  # v108.196: Don's wording
 HALF_TIP = (
     "Unticked, a picture is saved at the screen's own resolution. Ticked, at half its width and height: "
     "a quarter of the pixels, about a quarter of the size in the profile file (a 4K screenshot of a "
     "settings menu is 2-5 MB at full size)."
 )
-CHECK_D = 30  # v108.195: the selection's check mark on a thumbnail, round, before the Display size
+CHECK_D = 26  # the selection's check mark on a thumbnail, round, in P() pixels (v108.195; v108.198)
 
 
 def check_sheet():
     """The check mark's look: faint until ticked, then white on green (v108.195)."""
-    radius = S(CHECK_D) // 2
+    radius = P(CHECK_D) // 2
     return (
         f"QPushButton#ThumbCheck {{ background-color:rgba(15,23,42,0.70); color:rgba(255,255,255,0.45); "
         f"border:{S(2)}px solid rgba(255,255,255,0.80); border-radius:{radius}px; padding:0px; "
@@ -101,6 +101,11 @@ def pixmap_of(image):
         pixmap = QPixmap()
         pixmap.loadFromData(image_bytes(image))
     return _keep(_PIXMAPS, mark, pixmap, _PIXMAPS_KEEP)
+
+
+def ROW_GAP():
+    """The gap between the Profile Note window's lines, the same everywhere (v108.198)."""
+    return P(10)
 
 
 def thumbnail_of(image, width, height):
@@ -228,18 +233,98 @@ def copy_to_clipboard(images):
     return True
 
 
-def open_in_windows(image):
-    """Open the picture in Windows' own viewer (Photos, or the program set for PNG/JPEG files)."""
+def open_in_windows(image, owner=None):
+    """Open the picture in Windows' own viewer (Photos, or the program set for PNG/JPEG files).
+
+    v108.198: with `owner` (the Profile Note window), the file is watched
+    while that window is open: saved after an edit there (Photos' Edit,
+    then Save), the picture in the note becomes the edited one, its
+    thumbnail and any viewer showing it too; Save Note writes it.
+    """
     folder = os.path.join(tempfile.gettempdir(), "SpaceNavigatorMapper")
     os.makedirs(folder, exist_ok=True)
     path = os.path.join(
         folder, f"note_{image_mark(image)}.{'jpg' if image.get('format') == 'jpg' else 'png'}"
     )
-    if not os.path.isfile(path):
-        with open(path, "wb") as stream:
-            stream.write(image_bytes(image))
+    with open(path, "wb") as stream:  # always the picture as it is now (an older edit may be there)
+        stream.write(image_bytes(image))
+    if owner is not None:
+        watch_edits(owner, path, image)
     os.startfile(path)  # noqa: S606  (Windows only, as the Mapper)
     return path
+
+
+# --- v108.198: a picture edited in Windows' viewer comes back into the note ----------------
+EDIT_CHECK_MS = 1000  # how often the files opened in Windows are looked at
+
+
+def _stamp(path):
+    """(modified time, size) of a file, or None when it is not there."""
+    try:
+        info = os.stat(path)
+        return info.st_mtime_ns, info.st_size
+    except OSError:
+        return None
+
+
+def watch_edits(owner, path, image):
+    """Watch `path`, opened in Windows for the picture `image` of the Profile Note window `owner`."""
+    watched = getattr(owner, "_edit_watch", None)
+    if watched is None:
+        watched = owner._edit_watch = {}
+        timer = owner._edit_timer = QTimer(owner)
+        timer.setInterval(EDIT_CHECK_MS)
+        timer.timeout.connect(lambda: check_edits(owner))
+        timer.start()
+    watched[path] = {"image": image, "stamp": _stamp(path)}
+    return watched
+
+
+def check_edits(owner):
+    """Look at the files opened in Windows: an edited one replaces its picture. The pictures updated."""
+    updated = []
+    for path, entry in list(getattr(owner, "_edit_watch", {}).items()):
+        stamp = _stamp(path)
+        if stamp is None or stamp == entry["stamp"]:
+            continue
+        entry["stamp"] = stamp
+        try:
+            with open(path, "rb") as stream:
+                data = stream.read()
+        except OSError:
+            continue
+        if picture_edited(owner, entry["image"], data, path):
+            updated.append(entry["image"])
+    return updated
+
+
+def picture_edited(owner, image, data, path=""):
+    """The picture `image` (in the window's list) becomes `data`, edited in Windows. True when it did."""
+    qimage = QImage()
+    if not data or not qimage.loadFromData(data) or qimage.isNull():
+        return False  # still being written, or not a picture: the next look tries again
+    if data == image_bytes(image):
+        return False
+    import base64
+
+    image["format"] = "jpg" if path.lower().endswith((".jpg", ".jpeg")) or data[:2] == b"\xff\xd8" else "png"
+    image["data"] = base64.b64encode(data).decode("ascii")
+    image["width"], image["height"] = qimage.width(), qimage.height()
+    strip = getattr(owner, "pictures", None)
+    if strip is not None:
+        try:
+            strip.refresh()
+            strip.changed()
+            strip.say("✔ The picture edited in Windows' viewer is in the note now: Save Note writes it.")
+        except RuntimeError:
+            pass
+    for viewer in getattr(getattr(owner, "win", None), "_note_viewers", []) or []:
+        try:
+            if viewer.images and viewer.images[viewer.index] is image:
+                viewer.show_image(viewer.index)
+        except (AttributeError, RuntimeError, IndexError):
+            pass
+    return True
 
 
 # --- The note's pictures, kept and written -----------------------------------
@@ -274,10 +359,11 @@ class NoteThumb(QFrame):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(S(6), S(6), S(6), S(6))
         layout.setSpacing(S(4))
+        width, height = strip.thumb_size()  # v108.198: 240 × 180, wider when its date needs it
         self.picture = QLabel()
-        self.picture.setFixedSize(S(THUMB_W), S(THUMB_H))
+        self.picture.setFixedSize(width, height)
         self.picture.setAlignment(Qt.AlignCenter)
-        thumb = thumbnail_of(image, S(THUMB_W), S(THUMB_H))
+        thumb = thumbnail_of(image, width, height)
         if not thumb.isNull():
             self.picture.setPixmap(thumb)
         else:
@@ -297,7 +383,7 @@ class NoteThumb(QFrame):
             placeholder="Double-click: caption",
             on_double_click=lambda: strip.edit_caption(self.index),
         )
-        self.caption.setFixedWidth(S(THUMB_W))
+        self.caption.setFixedWidth(width)
         self.caption.setToolTip("The caption. Double-click to type it (at most 40 characters).")
         layout.addWidget(self.caption)
         page = page_text(image, strip.images)  # v108.191: "page 2 of 3" in a set
@@ -308,8 +394,8 @@ class NoteThumb(QFrame):
         self.select = QPushButton("✔", self.picture)
         self.select.setObjectName("ThumbCheck")
         self.select.setCheckable(True)
-        self.select.setFixedSize(S(CHECK_D), S(CHECK_D))
-        self.select.move(S(THUMB_W) - S(CHECK_D) - S(4), S(4))
+        self.select.setFixedSize(P(CHECK_D), P(CHECK_D))
+        self.select.move(width - P(CHECK_D) - S(4), S(4))
         self.select.setCursor(Qt.PointingHandCursor)
         self.select.setToolTip(
             "Select: tick pictures for View, Compare, Copy, Copy to Profiles… and Remove "
@@ -319,7 +405,7 @@ class NoteThumb(QFrame):
         self.picture.mousePressEvent = self._picture_pressed
         self.picture.mouseDoubleClickEvent = self._picture_double_clicked
         self._show_selected(False)
-        self.setFixedWidth(S(THUMB_W) + S(12) + 2 * S(2))  # v108.195: and its frame
+        self.setFixedWidth(width + S(12) + 2 * S(2))  # v108.195: and its frame
         self.contextMenuEvent = self._menu
 
     def _picture_pressed(self, event=None):
@@ -369,7 +455,7 @@ class NoteThumb(QFrame):
             ("Open", lambda: strip.view(self.index)),
             ("Caption…", lambda: strip.edit_caption(self.index)),
             ("Compare with…", lambda: strip.compare(first=self.index)),
-            ("Open in Windows", lambda: open_in_windows(self.image)),
+            ("Open in Windows", lambda: open_in_windows(self.image, strip.dialog)),
             ("Copy  (Ctrl+C)", lambda: copy_to_clipboard([self.image])),
             ("Copy to Profiles…", lambda: strip.copy_to_profiles([self.image])),
             ("Save as File…", lambda: strip.save_file(self.image)),
@@ -396,11 +482,11 @@ class NoteThumbStrip(QWidget):
         self._last_menu = None
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(S(6))
+        layout.setSpacing(ROW_GAP())  # v108.198: the window's even spacing
         self.scroll = QScrollArea()
         self.scroll.setWidgetResizable(True)
         self.scroll.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-        self.scroll.setFixedHeight(S(THUMB_H) + S(130))  # until fit_height(), in the window's font
+        self.scroll.setFixedHeight(P(THUMB_H) + S(130))  # until fit_height(), in the window's font
         self.row_widget = QWidget()
         self.row = QHBoxLayout(self.row_widget)
         self.row.setContentsMargins(S(4), S(4), S(4), S(4))
@@ -471,6 +557,7 @@ class NoteThumbStrip(QWidget):
         layout.addLayout(buttons)
         self.message = QLabel("")
         self.message.setWordWrap(True)
+        self.message.setVisible(False)  # v108.198: shown with a message only, so the gaps stay even
         layout.addWidget(self.message)
         self.refresh()
 
@@ -506,6 +593,22 @@ class NoteThumbStrip(QWidget):
         count = len(self.images)
         return f"{count} picture{'s' if count != 1 else ''} ({size_text(sum(image_size(i) for i in self.images))})"
 
+    def thumb_size(self):
+        """(width, height) of a thumbnail's picture (v108.198): 240 × 180 (P() pixels), wider when a
+        picture's date, time and page need more room in the window's font. The same for every tile."""
+        from PyQt5.QtGui import QFontMetrics
+
+        font = getattr(self.dialog, "note_font", None) or self.font()
+        metrics = QFontMetrics(font)
+        widest = 0
+        for image in self.images:
+            text = " · ".join(p for p in (image.get("taken") or "", page_text(image, self.images)) if p)
+            try:
+                widest = max(widest, metrics.horizontalAdvance(text))
+            except AttributeError:  # Qt before 5.11
+                widest = max(widest, metrics.width(text))
+        return max(P(THUMB_W), widest + S(8)), P(THUMB_H)
+
     def tile_height(self):
         """A tile's height in the window's font: its picture, its caption and when it was taken (v108.195)."""
         from PyQt5.QtGui import QFontMetrics
@@ -513,7 +616,7 @@ class NoteThumbStrip(QWidget):
         font = getattr(self.dialog, "note_font", None) or self.font()
         line = QFontMetrics(font).height()
         caption = line + S(10)  # the caption box (ticker.TickerBox.sizeHint())
-        height = 2 * S(6) + 2 * S(2) + S(THUMB_H) + 2 * S(4) + line + caption  # margins, frame
+        height = 2 * S(6) + 2 * S(2) + P(THUMB_H) + 2 * S(4) + line + caption  # margins, frame
         for tile in self.tiles[:1]:
             try:
                 tile.ensurePolished()
@@ -543,6 +646,7 @@ class NoteThumbStrip(QWidget):
     def say(self, text):
         """A line under the buttons: what the last action did."""
         self.message.setText(text)
+        self.message.setVisible(bool(text))
 
     def selection_changed(self):
         """Enable the buttons that need pictures or a selection."""

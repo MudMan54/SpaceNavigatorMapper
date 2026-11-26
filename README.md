@@ -59,14 +59,17 @@ choose. Logic by Don Muddiman; code by Don Muddiman, ChatGPT and Claude.
   Capture…* opens a small window: Alt+Tab to the game, and each Print
   Screen is saved into the profile's note (the whole desktop cut to the
   chosen monitor), the pictures of one capture as one set of pages, with a
-  double beep; End Capture when done. The window also chooses the monitor
-  (with a preview) and the game's own settings file, whose display mode it
-  reads. The note shows thumbnails with check marks and scrolling captions
+  double beep; End Capture when done. The note window also chooses the
+  monitor (with a preview) and the game's own settings file, whose display
+  mode it reads; its title bar is red, Save Note red, Backup ▾ green, and the
+  editor behind it is dimmed while it is open. The note shows 240 × 180
+  thumbnails with check marks and scrolling captions
   (40 characters, typed in the viewer or a small window), Select All, Ctrl+V
   to paste a screenshot, a viewer with zoom and a side-by-side compare, and
-  *Copy to Profiles…* for profiles of the same game. The pictures are kept
-  in the profile file, at full or half size.
-- **Game settings backup.** In the Image Capture window, the game's
+  *Copy to Profiles…* for profiles of the same game. A picture edited in
+  Windows' viewer comes back into the note. The pictures are kept in the
+  profile file, at full or half size.
+- **Game settings backup.** In the Profile Note window, the game's
   players folder can be zipped into the profile (named after the profile
   and the day), compared with the files now, restored on the same PC with
   the game closed, exported, or left out of a copy for sharing.
@@ -267,7 +270,7 @@ spnav_mapper/
     image_viewer.py         the screenshot viewer and Compare
     image_capture.py        Image Capture: the capture settings, its window, each Print Screen saved
     ticker.py               captions that scroll when they are longer than their box
-    game_backup.py          the game settings backup's Backup ▾ menu, in the Image Capture window
+    game_backup.py          the game settings backup's Backup ▾ menu, in the Profile Note window
     auto_profiles_menu.py   Auto-Profiles menu, timer, status label
     window_chrome.py        icon, title, tray, close-to-tray, Options and Display menus, closing
     placement.py            Display > Positions Saved; the editor's position per monitor

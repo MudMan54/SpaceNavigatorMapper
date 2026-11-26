@@ -1,7 +1,7 @@
 # SpaceNavigator Mapper — Full Editor README
 
 **Application:** SpaceNavigator Mapper (Windows / PyQt5)  
-**Version:** v108.197 (11/26/2026)  
+**Version:** v108.198 (11/26/2026)  
 **Purpose:** Map a 3Dconnexion SpaceNavigator's six motion axes and two hardware buttons to keyboard inputs.  
 **Interface covered:** the Full Editor, the application's only interface. Compact Mode was removed in v108.137.  
 **Logic by:** Don Muddiman  
@@ -256,8 +256,13 @@ Profiles are **JSON (`.json`) files** in the `configs` folder beside the launche
 
 A profile can carry a note: what the game or the Mapper needs set for the profile to work, and what the profile itself cannot hold (the game's own key binds and settings, Run as Administrator, a Display size). It is for your own reminders and, above all, for a profile you give to someone else.
 
-- **Options > Profile Note…**, or a **right-click on the profile name**, opens the note. Top to bottom (v108.197): *Profile notes: Requirements for the SpaceNavigator Mapper to function with the game. Example: In-game configurations, such as binds and settings. The SpaceNavigator Mapper requires administrator privileges.*, **Important**, a box for the text (up to 4,000 characters; five lines high when the window opens, taller with the window), the note's pictures and their buttons, the capture settings (the monitor and the game's settings file, see *The note's screenshots*), and a line with **Save Note** and **Close**. The window is as wide as the Mapper's and lined up with it. Its text, the note's included, is the size of the Auto-Profiles drop-down's (the app's text 2 points larger).
-- **Save Note** writes the note, and only the note, into the loaded profile's file at once (the previous file goes to the backups folder, as with every save). Changes made in the editor and not yet saved stay unsaved. With no profile file loaded the note is kept with the settings, and **Save as** writes it to a profile. Saved empty, the note is removed. The line beside it shows the profile's name, when its note was saved (v108.195; *date not recorded* for a note saved before), and its pictures, with when the last was taken (v108.197): *Profile: MW4 · Note saved 2026-11-25 14:05 · 12 pictures (18 MB), last captured 2026-11-25 14:31*.
+- **Options > Profile Note…**, or a **right-click on the profile name**, opens the note. Top to bottom (v108.197; v108.198): *Profile notes: Requirements for the SpaceNavigator Mapper to function with the game. Example: In-game configurations, such as binds and settings. The SpaceNavigator Mapper requires administrator privileges.*, **Important**, a box for the text (up to 4,000 characters; five lines high when the window opens, taller with the window), the note's pictures and their buttons, the capture settings (the monitor with its preview, the game's settings file with **Browse…** and **Clear**, the **game settings backup** line with **Backup ▾**, and the black-screen line; see *The note's screenshots*), then three lines: **Profile:**, **Note saved:** and the pictures, and under them **Save Note** and **Close** at the right. The window is as wide as the Mapper's and lined up with it. Its text, the note's included, is the size of the Auto-Profiles drop-down's (the app's text 2 points larger).
+- **How it looks** (v108.198): the title bar is **red with white letters** (Windows 11; on Windows 10, which cannot colour a title bar, a red header inside the window), and the window has a red frame. **Save Note** is red with white letters, **Backup ▾** green with white letters. Browse… is over Save Note and Clear over Close, each pair the same width; Backup ▾ is at the right, under Clear. Every line is the same distance from the next. While the window is open, the **editor behind it is ghosted** (dimmed), as it cannot be used until the note window closes.
+- **Save Note** writes the note, and only the note, into the loaded profile's file at once (the previous file goes to the backups folder, as with every save). Changes made in the editor and not yet saved stay unsaved. With no profile file loaded the note is kept with the settings, and **Save as** writes it to a profile. Saved empty, the note is removed. The three lines above it show the profile's name, when its note was saved (v108.195; *date not recorded* for a note saved before, *not yet* for none), and its pictures, with when the last was taken (v108.197; one line each from v108.198):
+
+  > Profile: MW4  
+  > Note saved: 2026-11-25 14:05  
+  > 12 pictures (18 MB), last captured 2026-11-25 14:31
 - **Important** marks a note the profile needs to work. When a profile with an important note is loaded, the **profile name flashes red and white** (once a second) until the note has been opened: a click on the flashing name opens it, as do the right-click and the Options item. From then on the name stays **red**, as a reminder that there is one. That the note has been opened is **remembered on this PC**: the name does not flash again when the profile is loaded again, nor at the next start of the Mapper. It flashes again when the note's text has changed (a newer copy of a shared profile), and on a PC where the note has not been opened yet. Writing or changing a note in its window counts as having read it. What is remembered is what the note says, not the file: a profile renamed or saved under another name keeps its note read, and so does another profile with the very same note.
 - The profile name's hover tip shows the note. While an important note has not been opened, the tray icon's tip says so too (the flash cannot be seen with the Mapper in the tray).
 - A note that is not important changes nothing on screen but the tip.
@@ -267,17 +272,17 @@ A profile can carry a note: what the game or the Mapper needs set for the profil
 
 A note can also hold pictures: screenshots of the game's own settings (its key binds, Hold or Toggle), so the profile keeps the actual settings for reference and comparison. They are kept in the profile file, inside its note, so they travel with a shared profile.
 
-- **Image Capture…** (v108.197), the first button under the pictures, opens a small window:
+- **Image Capture…** (v108.197), the first button under the pictures, opens a small window, its title bar red with white letters (v108.198; a red header on Windows 10):
 
   > Press ALT+TAB to bring the game to the foreground. Each time Print Screen is pressed, the app will capture the next Print Screen and save it. Pressing ALT+TAB again will allow you to select and return to the editor.
 
-  Under it: how many pictures have been saved, **Save the image at half size**, the **game settings backup** line with **Backup ▾**, and **End Capture**. Until End Capture (or the window or the Profile Note window is closed), the Mapper watches the clipboard: each picture Windows puts there is saved into the loaded profile's note and its file at once (with no profile file loaded it is kept with the settings). No key is taken from Windows (v108.196's Start Capture and its hotkeys are gone), and there is no time limit.
+  Under it: how many pictures have been saved, **Save the image at half size**, and **End Capture** (red with white letters, v108.198; the game settings backup moved back to the Profile Note window). Until End Capture (or the window or the Profile Note window is closed), the Mapper watches the clipboard: each picture Windows puts there is saved into the loaded profile's note and its file at once (with no profile file loaded it is kept with the settings). No key is taken from Windows (v108.196's Start Capture and its hotkeys are gone), and there is no time limit.
   - **Print Screen** copies the whole desktop: the Mapper cuts it to the chosen monitor. **Alt+Print Screen** (the game's window) or a region taken with the Snipping Tool is kept as it is. On Windows 11, when *Use the Print screen key to open screen capture* is on (Settings > Accessibility > Keyboard), Print Screen opens the Snipping Tool's bar first: choose Full screen, or drag a region; turned off, Print Screen is one press.
   - **The pictures of one capture are one set**, page 1, 2, 3… (shown as *MW4 settings · page 7 of 23*; up to 40 pages a set). A capture that saves one picture leaves it a picture of its own.
   - **Sounds**, as the game is in front: a **double beep** for each picture saved, a **single low tone** for one that is not, and the window says why: a picture that came out entirely black (a game in exclusive fullscreen), or the same as the one before (not scrolled). The same picture put on the clipboard twice at once (a program doing so) is saved once, without a tone.
   - Text copied meanwhile, and the note window's own **Copy**, are not saved.
   - **Save the image at half size** saves the pictures at half their width and height (a quarter of the pixels); unticked, at the screen's own resolution (v108.196; it replaced *Keep it at most 2560 pixels wide*). It is remembered, and applies to pictures added or pasted in the note's window too.
-- **The monitor**, in the note's window, with a small **preview**, listed by the names Windows gives the monitors (*Monitor 2 – ASUS VG32VQR – 2560 × 1440*): the one a Print Screen of the whole desktop is cut to. It is chosen, in order: the one chosen by hand for this profile, the one the game's window is on, the one the game's settings file names (its `Monitor` line), the one the Mapper is not on. A monitor chosen by hand is remembered for the profile; choosing the one the Mapper found again forgets it.
+- **The monitor**, in the note's window, with a **preview** 240 × 180 (v108.198), listed by the names Windows gives the monitors (*Monitor 2 – ASUS VG32VQR – 2560 × 1440*): the one a Print Screen of the whole desktop is cut to. It is chosen, in order: the one chosen by hand for this profile, the one the game's window is on, the one the game's settings file names (its `Monitor` line), the one the Mapper is not on. A monitor chosen by hand is remembered for the profile; choosing the one the Mapper found again forgets it.
 - **The game's settings file** (Browse… in the note's window) is read for the game's Display Mode and monitor (in the box's hover tip, with when the file was saved last, which tells which copy the game writes), and its folder is what the game settings backup keeps. Under it: *Some game screenshots may result in a black screen if the game is set to full screen.*, in amber when the file says the game is in fullscreen. The file is kept in the profile with `%LOCALAPPDATA%`, `%APPDATA%`, `%USERPROFILE%` or `%DOCUMENTS%` in place of the user's own folder, so a shared profile finds it under any user name (and with Documents moved to OneDrive). For BO6's two copies (`s.1.0.cod24.txt0` and `.txt1`) the one saved last is read. With no file chosen, the box reads *none: Browse... example: \*.txt and \*.txt0; see browse button hint* (v108.194). The Mapper only reads the file (v108.190 to v108.196 it could switch the game to Borderless at its next launch; that is gone).
 
   | Game | File | Lines read |
@@ -287,18 +292,18 @@ A note can also hold pictures: screenshots of the game's own settings (its key b
   | Black Ops Cold War | `config.ini` | `fullscreen_mode` |
   | Vanguard, Modern Warfare (2019), Battlefield 4 / 2042 / 6 | `adv_options.ini`, `config.cfg`, `PROFSAVE_profile` | `DisplayMode`, `setcl -1492172900`, `GstRender.FullscreenEnabled` |
 
-- **In the note's window** the pictures are a row of thumbnails under the text, the row as tall as a tile in the window's font. Each tile, top to bottom (v108.197): the picture, with its round **check mark** at the top right corner (faint until ticked, then white on green, with a green frame around the tile; a click on the picture ticks it too); its **caption** in a box as wide as the picture, the text scrolling as a ticker when it is longer than the box (**a double-click on it** opens a small window to type it); when it was taken, and its page in a set. **A double-click on the picture** opens it in the viewer (its tick stays as it was). The buttons under the row are spread evenly across the window: **Image Capture…**, **Add Image…** (PNG and JPEG files), **Paste** (Ctrl+V: a Win+Shift+S screenshot, a copied picture, or pictures copied from another profile's note, with their captions; in the text box too: a picture goes to the pictures, text into the note), **View**, **Compare**, **Copy** (Ctrl+C away from the text), **Copy to Profiles…**, **Select All** (it becomes **Select None** once every picture is selected) and **Remove**; they act on the selected pictures (else all, or the first). A right-click on a thumbnail has **Open**, **Caption…**, **Compare with…**, **Open in Windows**, **Copy**, **Copy to Profiles…**, **Save as File…** and **Remove**. **Save Note** writes the pictures and their captions with the note; **Close** keeps the note as it was (pictures saved by Image Capture are already in the file). A note holds up to 64 pictures. The pages of a set are selected together, and the right-click menu has **Remove this page** and **Remove the set**; each page has its own caption (v108.197). The window is modal to the editor only, so the viewer can be used beside it.
+- **In the note's window** the pictures are a row of thumbnails under the text, the row as tall as a tile in the window's font. The pictures are **240 × 180** (v108.198), wider when the date, time and page need more room, every tile the same size; sizes in this window are pixels as on a 2560 × 1440 monitor at Display 100%, scaled with the rest of the Mapper. Each tile, top to bottom (v108.197): the picture, with its round **check mark** at the top right corner (faint until ticked, then white on green, with a green frame around the tile; a click on the picture ticks it too); its **caption** in a box as wide as the picture, the text scrolling as a ticker when it is longer than the box (**a double-click on it** opens a small window to type it); when it was taken, and its page in a set. **A double-click on the picture** opens it in the viewer (its tick stays as it was). The buttons under the row are spread evenly across the window: **Image Capture…**, **Add Image…** (PNG and JPEG files), **Paste** (Ctrl+V: a Win+Shift+S screenshot, a copied picture, or pictures copied from another profile's note, with their captions; in the text box too: a picture goes to the pictures, text into the note), **View**, **Compare**, **Copy** (Ctrl+C away from the text), **Copy to Profiles…**, **Select All** (it becomes **Select None** once every picture is selected) and **Remove**; they act on the selected pictures (else all, or the first). A right-click on a thumbnail has **Open**, **Caption…**, **Compare with…**, **Open in Windows**, **Copy**, **Copy to Profiles…**, **Save as File…** and **Remove**. **Save Note** writes the pictures and their captions with the note; **Close** keeps the note as it was (pictures saved by Image Capture are already in the file). A note holds up to 64 pictures. The pages of a set are selected together, and the right-click menu has **Remove this page** and **Remove the set**; each page has its own caption (v108.197). The window is modal to the editor only, so the viewer can be used beside it.
 - **Captions** (v108.197): each picture has its own, at most **40 characters** (one typed before v108.197 may be longer: it is kept as it is). Type it in the caption window (a double-click on the thumbnail's caption) or in the viewer's top row.
-- **The viewer** (a double-click on a thumbnail) shows a picture in the Mapper's own window. In its top row, between the zoom buttons and **Open in Windows**, the picture's **caption** box (v108.197; Save Note writes it), the caption scrolling there too when it is longer than the box, until it is clicked to type in. Otherwise: the mouse wheel zooms about the pointer, dragging pans, a double-click switches between the whole picture and 100%, ◀ ▶ (or the arrow keys) step through the note's pictures; **F** fits, **1** is 100%, **+** / **−** zoom, **Esc** closes. **Open in Windows** opens it in Windows' own viewer (Photos). **Compare** shows two pictures side by side with their zoom and position linked (**Link zoom**), and **Swap**. Each window remembers its place and size, so it can stay on the second monitor while the game runs.
+- **The viewer** (a double-click on a thumbnail) shows a picture in the Mapper's own window. In its top row, between the zoom buttons and **Open in Windows**, the picture's **caption** box (v108.197; Save Note writes it), the caption scrolling there too when it is longer than the box, until it is clicked to type in. Otherwise: the mouse wheel zooms about the pointer, dragging pans, a double-click switches between the whole picture and 100%, ◀ ▶ (or the arrow keys) step through the note's pictures; **F** fits, **1** is 100%, **+** / **−** zoom, **Esc** closes. **Open in Windows** opens it in Windows' own viewer (Photos). A picture edited and saved there comes back while the Profile Note window is open (v108.198): its thumbnail and the viewer show the edit, and **Save Note** writes it into the profile. Photos' *Save as copy* makes a new file, which the Mapper does not follow (add it with **Add Image…**). **Compare** shows two pictures side by side with their zoom and position linked (**Link zoom**), and **Swap**. Each window remembers its place and size, so it can stay on the second monitor while the game runs.
 - **Copy to Profiles…** lists the other profiles, those for the same game first, and writes the chosen pictures into their notes at once (after a confirm prompt; each profile's previous contents go to the backups folder). Their note text stays as it is; pictures already there are skipped, so copying twice does not double up. **Replace pictures that have the same caption** puts a new screenshot of the Movement tab in place of the old one in each profile, after a game update (a new set of pages in place of the whole old set).
-- **Game settings backup** (v108.194), in the Image Capture window (v108.197): the **Backup ▾** menu works on the folder of the game's settings file (its players folder, subfolders such as the account-ID folder included), kept as a ZIP **inside the profile file**, named after the profile and the day (*MW4_2026-11-24.zip*). The line beside it shows the backup: its name, files, size and when it was saved, or *none in this profile*. It keeps the game's graphics, display, audio and sensitivity settings, not its key binds (Call of Duty keeps those with the account: the screenshots are their record). Logs, crash dumps, temporary files and files over 4 MB are left out.
+- **Game settings backup** (v108.194), in the Profile Note window under the game's settings file (v108.198; v108.197 in the Image Capture window), **Backup ▾** green: the **Backup ▾** menu works on the folder of the game's settings file (its players folder, subfolders such as the account-ID folder included), kept as a ZIP **inside the profile file**, named after the profile and the day (*MW4_2026-11-24.zip*). The line beside it shows the backup: its name, files, size and when it was saved, or *none in this profile*. It keeps the game's graphics, display, audio and sensitivity settings, not its key binds (Call of Duty keeps those with the account: the screenshots are their record). Logs, crash dumps, temporary files and files over 4 MB are left out.
   - **Back up the game's settings into the profile**: a new backup (after asking, when it replaces one).
   - **Compare with the game's files now…**: a report of what changed since the backup: each changed line, `-` as in the backup and `+` as now; files only in the backup, files only now. **Copy** puts the report on the clipboard. For after a game update.
   - **Restore to the game…**: puts the backup's files back, after a confirm prompt. **Not allowed while the game is open**: the message *Not allowed to restore when open.* says to close the game and wait until it has fully exited (it rewrites its files when it exits); the Mapper checks again just before writing. It needs the profile's target program, to tell whether the game runs. Only on the PC the backup was made on: the files name that PC's monitor, graphics card and audio devices (the backup carries a short mark of the PC, not its name). The game's files there now are first zipped into `configs\backups\game_settings\` (*MW4_before-restore_2026-11-24_12-50-03.zip*); files that are not in the backup stay as they are. The game may still replace them with settings kept with your account.
   - **Export ZIP…**: the backup as a `.zip` file, with its name.
   - **Remove the backup from the profile…**: the game's own files are not touched.
   - **Save a copy of the profile for sharing, without the game's files…**: the profile file, its screenshots included, without the backup, which names your PC's hardware and your account's folder.
-- **Font.** The Image Capture window, its Backup menu and the Compare report, the caption window, Copy to Profiles, the viewer, Compare and the thumbnails' right-click menu use the font of the menu bar's drop-downs, as the Profile Note window does (v108.192), and so do their message boxes (v108.194).
+- **Font.** The Image Capture window, the Backup menu and its Compare report, the caption window, Copy to Profiles, the viewer, Compare and the thumbnails' right-click menu use the font of the menu bar's drop-downs, as the Profile Note window does (v108.192), and so do their message boxes (v108.194).
 - **Size.** A screenshot of a 1440p settings menu is about 1–2 MB, a 4K one 2–5 MB, a third more in the file; at half size about a quarter of that. `last_config.json` does not repeat the pictures while a profile file is loaded; the profile file has them. Every save of the profile copies the previous file into `configs\backups`, pictures included.
 
 ### Profile fields
@@ -350,9 +355,9 @@ The editor's title bar has no maximize button; a maximize from the keyboard (Win
 
 <!-- BEGIN FUNCTION REFERENCE: written by tools/build_readme_pdf.py -->
 
-The inventory lists every **top-level function and class method** of the `spnav_mapper` package of v108.197, with its source line and purpose (the first line of its docstring). It is written by `tools/build_readme_pdf.py` from the source, so it stays complete when the code changes. An underscore prefix means an internal helper or event handler; it does not imply a user-visible control. Nested callbacks are not listed. Line numbers refer to v108.197 and change in later releases.
+The inventory lists every **top-level function and class method** of the `spnav_mapper` package of v108.198, with its source line and purpose (the first line of its docstring). It is written by `tools/build_readme_pdf.py` from the source, so it stays complete when the code changes. An underscore prefix means an internal helper or event handler; it does not imply a user-visible control. Nested callbacks are not listed. Line numbers refer to v108.198 and change in later releases.
 
-**1119 functions and methods in 58 modules.**
+**1139 functions and methods in 58 modules.**
 
 ### 8.1. Start-up, paths and preferences
 
@@ -479,7 +484,7 @@ The inventory lists every **top-level function and class method** of the `spnav_
 
 ### 8.2. Windows, keyboard and device
 
-#### `win32.py` — 39 functions
+#### `win32.py` — 41 functions
 
 <div class="functions">
 
@@ -500,30 +505,32 @@ The inventory lists every **top-level function and class method** of the `spnav_
 | `_private_user32()` | 287 | A separate user32 instance: argtypes set here do not affect other callers. |
 | `allow_foreground()` | 292 | Let process `pid` bring its window to the front (we must be in front now). |
 | `bring_to_front()` | 307 | Put the window in front of all other windows and give it the focus. |
-| `window_monitor_name()` | 340 | Device name (such as DISPLAY2) of the monitor Windows says the window is on. |
-| `client_offset_on_monitor()` | 350 | (device name, dx, dy): the window's client area relative to its monitor's work area. |
-| `normalized_path()` | 370 | A real, normalized path for comparison (case and separators). |
-| `list_windows()` | 375 | [(hwnd, title)] for visible top-level windows that have a title. |
-| `visible_windows()` | 396 | [hwnd] for every visible top-level window, titled or not. |
-| `foreground_window()` | 410 | The window in front. |
-| `current_process_id()` | 418 | This process's id. |
-| `is_own_window()` | 426 | True when `hwnd` belongs to this process: the Mapper's own window, a dialog or a menu. |
-| `same_process()` | 434 | True when two windows belong to the same process. |
-| `format_target_item()` | 442 | '<title> — <exe> — <fullpath>', at most 65 characters. |
-| `target_menu_labels()` | 453 | The Profile pop-up's names (v108.193): [label] for [(program name, window title)]. |
-| `clean_text()` | 481 | Text with invisible format characters removed, trimmed. |
-| `version_info_strings()` | 488 | Version-resource strings (product, description) of an executable. |
-| `best_program_name()` | 555 | A readable program name from version info or the file name. |
-| `monitor_friendly_names()` | 668 | {device name: monitor name}, e.g. {"\\\\.\\DISPLAY2": "ASUS VG32VQR"}, from Windows' display paths. |
-| `_all_windows()` | 712 | [hwnd] for every top-level window, shown or not. |
-| `_same_program()` | 730 | True when process image `path` is the program `exe` (its full path, else its file name). |
-| `_process_ids()` | 741 | The ids of all running processes, or None when Windows does not list them. |
-| `_process_names()` | 779 | The file names of all running processes, or None when Windows does not list them. |
-| `program_running()` | 812 | True while a process of the program `exe` runs (it may have no window left while it exits). |
-| `program_windows()` | 833 | [hwnd] of the shown windows of the program `exe`, the largest first. |
-| `window_exists()` | 857 | True while `hwnd` is still a window. |
-| `exclusive_fullscreen_now()` | 873 | True when Windows reports a program running in exclusive (Direct3D) fullscreen. |
-| `documents_folder()` | 896 | The user's Documents folder as Windows has it (moved to OneDrive, or elsewhere), or "". |
+| `_colorref()` | 344 | '#dc2626' as a Windows COLORREF (0x00BBGGRR). |
+| `color_title_bar()` | 350 | Colour a window's title bar (and its border) through DWM: True when Windows did it. |
+| `window_monitor_name()` | 377 | Device name (such as DISPLAY2) of the monitor Windows says the window is on. |
+| `client_offset_on_monitor()` | 387 | (device name, dx, dy): the window's client area relative to its monitor's work area. |
+| `normalized_path()` | 407 | A real, normalized path for comparison (case and separators). |
+| `list_windows()` | 412 | [(hwnd, title)] for visible top-level windows that have a title. |
+| `visible_windows()` | 433 | [hwnd] for every visible top-level window, titled or not. |
+| `foreground_window()` | 447 | The window in front. |
+| `current_process_id()` | 455 | This process's id. |
+| `is_own_window()` | 463 | True when `hwnd` belongs to this process: the Mapper's own window, a dialog or a menu. |
+| `same_process()` | 471 | True when two windows belong to the same process. |
+| `format_target_item()` | 479 | '<title> — <exe> — <fullpath>', at most 65 characters. |
+| `target_menu_labels()` | 490 | The Profile pop-up's names (v108.193): [label] for [(program name, window title)]. |
+| `clean_text()` | 518 | Text with invisible format characters removed, trimmed. |
+| `version_info_strings()` | 525 | Version-resource strings (product, description) of an executable. |
+| `best_program_name()` | 592 | A readable program name from version info or the file name. |
+| `monitor_friendly_names()` | 705 | {device name: monitor name}, e.g. {"\\\\.\\DISPLAY2": "ASUS VG32VQR"}, from Windows' display paths. |
+| `_all_windows()` | 749 | [hwnd] for every top-level window, shown or not. |
+| `_same_program()` | 767 | True when process image `path` is the program `exe` (its full path, else its file name). |
+| `_process_ids()` | 778 | The ids of all running processes, or None when Windows does not list them. |
+| `_process_names()` | 816 | The file names of all running processes, or None when Windows does not list them. |
+| `program_running()` | 849 | True while a process of the program `exe` runs (it may have no window left while it exits). |
+| `program_windows()` | 870 | [hwnd] of the shown windows of the program `exe`, the largest first. |
+| `window_exists()` | 894 | True while `hwnd` is still a window. |
+| `exclusive_fullscreen_now()` | 910 | True when Windows reports a program running in exclusive (Direct3D) fullscreen. |
+| `documents_folder()` | 933 | The user's Documents folder as Windows has it (moved to OneDrive, or elsewhere), or "". |
 
 </div>
 
@@ -632,40 +639,40 @@ The inventory lists every **top-level function and class method** of the `spnav_
 | `MainWindow.__init__()` | 157 | Build the window, load the last profile and start the timers. |
 | `MainWindow._build_full_editor()` | 173 | Lay out the header, button row, six axis panels and status bar. |
 | `MainWindow._dark_stylesheet()` | 509 | The application's dark style sheet. |
-| `MainWindow._title_clicked()` | 587 | A left click on the title sends the window to the taskbar. |
-| `MainWindow._title_right_clicked()` | 599 | Right-click on the title: a drop-down to open the README as a PDF or in a window. |
-| `MainWindow._enlarge_axis_comment_text()` | 613 | Use the existing field height and reclaim padding for larger type. |
-| `MainWindow._apply_custom_titlebar_color()` | 637 | Apply a custom Windows 10/11 title bar color using DWM APIs. |
-| `MainWindow._allow_output_now()` | 668 | True when keys may be sent now, with window `fg` in front (mode, target, foreground). |
-| `MainWindow._axis_moved_most()` | 685 | The axis farthest from its centre just now, beyond its dead zone (None when all are at rest). |
-| `MainWindow.refresh_gui()` | 700 | Each GUI tick: feed axis values and button changes to the binds. |
-| `MainWindow._on_hw_button_event()` | 722 | Press or release Button 1/2's combo when the device button changes. |
-| `MainWindow.release_all_keys()` | 753 | Release every held key, Button 1/2 and binds alike, and stop macros. |
-| `MainWindow.clear_all()` | 763 | Release every held key and say so in the status bar. |
-| `MainWindow._after_show_device_scan()` | 768 | Connect hardware after first paint; never block the initial window show. |
-| `MainWindow._after_show_window_scan()` | 788 | Build the target list once visible, preserving initial combo semantics. |
-| `MainWindow._fg_matches_target()` | 810 | True when the program in front (`fg`, looked up when not given) is the target program. |
-| `MainWindow._set_activation()` | 818 | Turn output on or off and update the Target button. |
-| `MainWindow._apply_activation()` | 830 | Apply Target ON/OFF, asking for a target when none is set. |
-| `MainWindow._get_auto_select_mode()` | 857 | The current mode: Auto Load, Manual On or Off. |
-| `MainWindow._set_auto_select_mode()` | 861 | Select Auto Load, Manual On or Off (without signalling unless `emit`). |
-| `MainWindow._apply_auto_mode_selection()` | 869 | Apply the selected mode to activation and Auto-Profiles. |
-| `MainWindow._on_target_button_toggled()` | 895 | Target button clicked: turn output on or off. |
-| `MainWindow._auto_recompute_activation()` | 902 | In Auto Load, activate output only while the target is in front (`fg`: the window in front). |
-| `MainWindow._history_window_in_front()` | 915 | True when Axis History holds the Target on and its window (`fg`) is in front. |
-| `MainWindow.set_history_target()` | 925 | Target on for the current profile while the Axis History window is open; as before after. |
-| `MainWindow._handle_quick_button_press()` | 970 | Button 1/2 pressed on screen: open its key picker. |
-| `MainWindow._handle_quick_button_release()` | 976 | Button 1/2 released on screen: restore its look. |
-| `MainWindow._repolish()` | 982 | Re-apply the style sheet after a dynamic property changed. |
-| `MainWindow._open_quick_picker()` | 988 | Open the key picker for Button 1 or Button 2. |
-| `MainWindow._toggle_led()` | 1006 | Options > Device LED: switch the device LED. |
-| `MainWindow._flash_button_main()` | 1013 | Flash a header button amber for a moment (Save/Reload). |
-| `MainWindow._flash_hw_button_label()` | 1021 | Pulse Button 1 / Button 2 deep red when the device's button is pressed. |
-| `MainWindow._on_target_flash_tick()` | 1028 | Flash the Target button while the Mapper, not its target, is in front. |
-| `MainWindow.focusInEvent()` | 1042 | Window focused: start the Target button flash check and refresh the targets. |
-| `MainWindow.focusOutEvent()` | 1050 | Window unfocused: stop flashing the Target button. |
-| `MainWindow._on_game_timer_tick()` | 1060 | Count a second of game time while output is on (not Axis History's temporary Target). |
-| `MainWindow._on_game_time_label_double_click()` | 1067 | Reset the game time when the label is double-clicked. |
+| `MainWindow._title_clicked()` | 596 | A left click on the title sends the window to the taskbar. |
+| `MainWindow._title_right_clicked()` | 608 | Right-click on the title: a drop-down to open the README as a PDF or in a window. |
+| `MainWindow._enlarge_axis_comment_text()` | 622 | Use the existing field height and reclaim padding for larger type. |
+| `MainWindow._apply_custom_titlebar_color()` | 646 | Apply a custom Windows 10/11 title bar color using DWM APIs. |
+| `MainWindow._allow_output_now()` | 677 | True when keys may be sent now, with window `fg` in front (mode, target, foreground). |
+| `MainWindow._axis_moved_most()` | 694 | The axis farthest from its centre just now, beyond its dead zone (None when all are at rest). |
+| `MainWindow.refresh_gui()` | 709 | Each GUI tick: feed axis values and button changes to the binds. |
+| `MainWindow._on_hw_button_event()` | 731 | Press or release Button 1/2's combo when the device button changes. |
+| `MainWindow.release_all_keys()` | 762 | Release every held key, Button 1/2 and binds alike, and stop macros. |
+| `MainWindow.clear_all()` | 772 | Release every held key and say so in the status bar. |
+| `MainWindow._after_show_device_scan()` | 777 | Connect hardware after first paint; never block the initial window show. |
+| `MainWindow._after_show_window_scan()` | 797 | Build the target list once visible, preserving initial combo semantics. |
+| `MainWindow._fg_matches_target()` | 819 | True when the program in front (`fg`, looked up when not given) is the target program. |
+| `MainWindow._set_activation()` | 827 | Turn output on or off and update the Target button. |
+| `MainWindow._apply_activation()` | 839 | Apply Target ON/OFF, asking for a target when none is set. |
+| `MainWindow._get_auto_select_mode()` | 866 | The current mode: Auto Load, Manual On or Off. |
+| `MainWindow._set_auto_select_mode()` | 870 | Select Auto Load, Manual On or Off (without signalling unless `emit`). |
+| `MainWindow._apply_auto_mode_selection()` | 878 | Apply the selected mode to activation and Auto-Profiles. |
+| `MainWindow._on_target_button_toggled()` | 904 | Target button clicked: turn output on or off. |
+| `MainWindow._auto_recompute_activation()` | 911 | In Auto Load, activate output only while the target is in front (`fg`: the window in front). |
+| `MainWindow._history_window_in_front()` | 924 | True when Axis History holds the Target on and its window (`fg`) is in front. |
+| `MainWindow.set_history_target()` | 934 | Target on for the current profile while the Axis History window is open; as before after. |
+| `MainWindow._handle_quick_button_press()` | 979 | Button 1/2 pressed on screen: open its key picker. |
+| `MainWindow._handle_quick_button_release()` | 985 | Button 1/2 released on screen: restore its look. |
+| `MainWindow._repolish()` | 991 | Re-apply the style sheet after a dynamic property changed. |
+| `MainWindow._open_quick_picker()` | 997 | Open the key picker for Button 1 or Button 2. |
+| `MainWindow._toggle_led()` | 1015 | Options > Device LED: switch the device LED. |
+| `MainWindow._flash_button_main()` | 1022 | Flash a header button amber for a moment (Save/Reload). |
+| `MainWindow._flash_hw_button_label()` | 1030 | Pulse Button 1 / Button 2 deep red when the device's button is pressed. |
+| `MainWindow._on_target_flash_tick()` | 1037 | Flash the Target button while the Mapper, not its target, is in front. |
+| `MainWindow.focusInEvent()` | 1051 | Window focused: start the Target button flash check and refresh the targets. |
+| `MainWindow.focusOutEvent()` | 1059 | Window unfocused: stop flashing the Target button. |
+| `MainWindow._on_game_timer_tick()` | 1069 | Count a second of game time while output is on (not Axis History's temporary Target). |
+| `MainWindow._on_game_time_label_double_click()` | 1076 | Reset the game time when the label is double-clicked. |
 
 </div>
 
@@ -732,43 +739,52 @@ The inventory lists every **top-level function and class method** of the `spnav_
 
 </div>
 
-#### `ui/profile_note_dialog.py` — 31 functions
+#### `ui/profile_note_dialog.py` — 40 functions
 
 <div class="functions">
 
 | Function / method                 | Line | Purpose                                                    |
 |-----------------------------------|-----:|------------------------------------------------------------|
-| `profile_name()` | 79 | The loaded profile's file name, or "" when none is loaded. |
-| `where_text()` | 85 | The Profile Note window's line beside Save Note: the profile's name, when its note was saved (v108.195), and its pictures, when the last was taken (v108.197). |
-| `note_font()` | 115 | The Profile Note window's font (v108.188): the font of the menu bar's drop-downs (Auto-Profiles, Options, Display), which is the app's text 2 points larger. |
-| `font_css_size()` | 130 | A font's size for a style sheet: "12.0pt", or "16px" for a font sized in pixels. |
-| `message_box()` | 135 | A message in the drop-downs' font (v108.194): QMessageBox's own are in the app's smaller text. |
-| `use_dropdown_font()` | 164 | Give a window the font of the menu bar's drop-downs, as the Profile Note window has (v108.192). |
-| `NoteTextEdit.__init__()` | 185 | The note's text box in the note's window `dialog`. |
-| `NoteTextEdit.lines_height()` | 190 | The box's height for `lines` lines of its font, with its padding, frame and margins (v108.195). |
-| `NoteTextEdit.sizeHint()` | 196 | v108.195: a short box when the window opens (five lines); it grows with the window. |
-| `NoteTextEdit.canInsertFromMimeData()` | 204 | Pictures can be pasted too. |
-| `NoteTextEdit.insertFromMimeData()` | 213 | Ctrl+V: a picture is added to the screenshots, text goes into the note. |
-| `ProfileNoteDialog.__init__()` | 230 | Build the dialog for the Mapper window `win`, showing the note it has now. |
-| `ProfileNoteDialog.refresh_where()` | 317 | The bottom line again (a picture added or removed, a caption typed). |
-| `ProfileNoteDialog.fit_to_app()` | 322 | As wide as the Mapper's window and lined up with it (v108.197). |
-| `ProfileNoteDialog.showEvent()` | 333 | Shown the first time: as wide as the Mapper's window. |
-| `ProfileNoteDialog.start_capture()` | 339 | Image Capture… (v108.197): the prompt, and each Print Screen saved into the note. |
-| `ProfileNoteDialog.done()` | 345 | Closed (Save Note or Close): a capture still running ends (its pictures are saved). |
-| `ProfileNoteDialog.save()` | 352 | Save Note: keep the text, Important and the screenshots, write them to the profile file, and close. |
-| `write_loaded_note()` | 358 | Write the loaded profile's note (text and screenshots) into its file; returns the status line. |
-| `save_note()` | 397 | Give the loaded profile this note, and write it into the profile's file. True when written. |
-| `note_read_here()` | 415 | True when the loaded profile's note has been opened on this PC before (v108.189). |
-| `remember_note_read()` | 423 | Remember on this PC that the loaded profile's note has been opened (v108.189). |
-| `open_profile_note()` | 446 | Open the note's dialog; opening it counts as having read the note (the flash ends), here and at the next starts on this PC. |
-| `take_note_from_profile()` | 457 | A profile is being put into the window: take its note (not yet shown; see note_loaded()). |
-| `note_loaded()` | 464 | After a load: the note counts as read when it has been opened on this PC before (v108.189). |
-| `refresh_note()` | 474 | Show the note's state on the profile name: its flash or colour, its tip, and the tray's tip. |
-| `_flash_tick()` | 493 | Twice a second while an important note is unread: the profile name's other colour. |
-| `_name_pressed()` | 500 | A click on the profile name: the note while it flashes, else the target list (a right-click: neither). |
-| `_name_right_clicked()` | 513 | A right-click on the profile name opens the note. |
-| `install_profile_note()` | 523 | Give the Mapper window its note: no note yet, the flash timer, and the profile name's clicks. |
-| `add_profile_note_option()` | 540 | Add Options > Profile Note… |
+| `profile_name()` | 80 | The loaded profile's file name, or "" when none is loaded. |
+| `where_lines()` | 86 | The Profile Note window's three lines above Save Note (v108.198): the profile, when its note was saved (v108.195), and its pictures with when the last was taken. |
+| `red_header()` | 123 | The red header shown inside a window whose title bar Windows will not colour (Windows 10). |
+| `color_window()` | 134 | A red title bar with white letters, and a red border (Windows 11, v108.198); elsewhere the red `header` inside the window shows instead. True when Windows coloured the title bar. |
+| `shade_editor()` | 149 | The editor ghosted (dimmed) behind the Profile Note window while it is open (v108.198). |
+| `EditorShade.__init__()` | 171 | Over the whole of `win`, following its size. |
+| `EditorShade.cover()` | 180 | Over all of the editor, in front. |
+| `EditorShade.eventFilter()` | 186 | The editor resized: still over all of it. |
+| `BUTTON_GAP()` | 196 | The gap between Save Note and Close, and between Browse… and Clear, so they line up (v108.198). |
+| `note_font()` | 206 | The Profile Note window's font (v108.188): the font of the menu bar's drop-downs (Auto-Profiles, Options, Display), which is the app's text 2 points larger. |
+| `font_css_size()` | 221 | A font's size for a style sheet: "12.0pt", or "16px" for a font sized in pixels. |
+| `message_box()` | 226 | A message in the drop-downs' font (v108.194): QMessageBox's own are in the app's smaller text. |
+| `use_dropdown_font()` | 255 | Give a window the font of the menu bar's drop-downs, as the Profile Note window has (v108.192). |
+| `NoteTextEdit.__init__()` | 276 | The note's text box in the note's window `dialog`. |
+| `NoteTextEdit.lines_height()` | 281 | The box's height for `lines` lines of its font, with its padding, frame and margins (v108.195). |
+| `NoteTextEdit.sizeHint()` | 287 | v108.195: a short box when the window opens (five lines); it grows with the window. |
+| `NoteTextEdit.canInsertFromMimeData()` | 295 | Pictures can be pasted too. |
+| `NoteTextEdit.insertFromMimeData()` | 304 | Ctrl+V: a picture is added to the screenshots, text goes into the note. |
+| `ProfileNoteDialog.__init__()` | 321 | Build the dialog for the Mapper window `win`, showing the note it has now. |
+| `ProfileNoteDialog.align_buttons()` | 428 | Browse… above Save Note, Clear above Close, Backup ▾ at the right: one width a column (v108.198). |
+| `ProfileNoteDialog.where()` | 444 | The line of the note's pictures (the last of the three; the name kept from v108.195). |
+| `ProfileNoteDialog.refresh_where()` | 448 | The three lines again (a picture added or removed, a caption typed). |
+| `ProfileNoteDialog.fit_to_app()` | 455 | As wide as the Mapper's window and lined up with it (v108.197). |
+| `ProfileNoteDialog.showEvent()` | 466 | Shown the first time: as wide as the Mapper's window, its title bar red, the editor ghosted. |
+| `ProfileNoteDialog.start_capture()` | 474 | Image Capture… (v108.197): the prompt, and each Print Screen saved into the note. |
+| `ProfileNoteDialog.done()` | 480 | Closed (Save Note or Close): a capture still running ends (its pictures are saved), the pictures opened in Windows are no longer watched, and the editor is itself again. |
+| `ProfileNoteDialog.save()` | 492 | Save Note: keep the text, Important and the screenshots, write them to the profile file, and close. |
+| `write_loaded_note()` | 498 | Write the loaded profile's note (text and screenshots) into its file; returns the status line. |
+| `save_note()` | 537 | Give the loaded profile this note, and write it into the profile's file. True when written. |
+| `note_read_here()` | 555 | True when the loaded profile's note has been opened on this PC before (v108.189). |
+| `remember_note_read()` | 563 | Remember on this PC that the loaded profile's note has been opened (v108.189). |
+| `open_profile_note()` | 586 | Open the note's dialog; opening it counts as having read the note (the flash ends), here and at the next starts on this PC. |
+| `take_note_from_profile()` | 597 | A profile is being put into the window: take its note (not yet shown; see note_loaded()). |
+| `note_loaded()` | 604 | After a load: the note counts as read when it has been opened on this PC before (v108.189). |
+| `refresh_note()` | 614 | Show the note's state on the profile name: its flash or colour, its tip, and the tray's tip. |
+| `_flash_tick()` | 633 | Twice a second while an important note is unread: the profile name's other colour. |
+| `_name_pressed()` | 640 | A click on the profile name: the note while it flashes, else the target list (a right-click: neither). |
+| `_name_right_clicked()` | 653 | A right-click on the profile name opens the note. |
+| `install_profile_note()` | 663 | Give the Mapper window its note: no note yet, the flash timer, and the profile name's clicks. |
+| `add_profile_note_option()` | 680 | Add Options > Profile Note… |
 
 </div>
 
@@ -808,7 +824,7 @@ The inventory lists every **top-level function and class method** of the `spnav_
 
 </div>
 
-#### `ui/note_pictures.py` — 51 functions
+#### `ui/note_pictures.py` — 57 functions
 
 <div class="functions">
 
@@ -817,54 +833,60 @@ The inventory lists every **top-level function and class method** of the `spnav_
 | `check_sheet()` | 68 | The check mark's look: faint until ticked, then white on green (v108.195). |
 | `_keep()` | 87 | Keep `value` in `cache`, dropping the oldest beyond `most`. |
 | `pixmap_of()` | 96 | The picture as a QPixmap (the last few are kept decoded); a null QPixmap when it cannot be decoded. |
-| `thumbnail_of()` | 106 | The picture scaled to fit `width` x `height` (kept), or a null QPixmap. |
-| `half_wanted()` | 118 | True when new pictures are saved at half size (v108.196, a preference; off: full size). |
-| `set_half_wanted()` | 125 | Remember "Save the image at half size". |
-| `at_half_size()` | 135 | A QImage at half its width and height. |
-| `png_bytes()` | 141 | The PNG bytes of a QImage (b"" when it cannot be written). |
-| `image_from_qimage()` | 151 | A note picture from a QImage (a screenshot or a pasted picture), or None when it is empty. |
-| `image_from_file()` | 166 | A note picture from a PNG or JPEG file (kept as it is, unless saved at half size), or None. |
-| `images_from_mime()` | 184 | The pictures a clipboard or drop holds: a note's copy (with captions), a picture, or image files. |
-| `clipboard_images()` | 212 | The pictures on the clipboard ([] when it holds none). |
-| `copy_to_clipboard()` | 218 | Put pictures on the clipboard: for another note (with captions), and the first as a picture. |
-| `open_in_windows()` | 231 | Open the picture in Windows' own viewer (Photos, or the program set for PNG/JPEG files). |
-| `add_note_images()` | 248 | Add pictures to the loaded profile's note and write it into the profile file at once. |
-| `NoteThumb.__init__()` | 269 | Build the tile for `image`, the `index`th picture of `strip`'s dialog. |
-| `NoteThumb._picture_pressed()` | 325 | A click on the picture ticks (or unticks) it (v108.195); a right-click opens its menu. |
-| `NoteThumb._picture_double_clicked()` | 334 | A double-click opens the picture; its first click's tick is taken back. |
-| `NoteThumb._selected()` | 339 | Ticked or unticked: the green frame, and its set's other pages with it. |
-| `NoteThumb._show_selected()` | 344 | A selected tile has a green frame (the same width unselected, so nothing moves). |
-| `NoteThumb._remove_entries()` | 350 | Remove: this picture; for a page of a set, this page or the whole set. |
-| `NoteThumb._menu()` | 361 | Right-click: what can be done with this picture. |
-| `NoteThumbStrip.__init__()` | 391 | Build the strip for the note dialog `dialog`, showing (and changing) the list `images`. |
-| `NoteThumbStrip.refresh()` | 478 | Show the pictures again (after one was added or removed). |
-| `NoteThumbStrip.summary()` | 502 | '3 pictures (4.2 MB)', for the window's bottom line ("" when there are none). |
-| `NoteThumbStrip.tile_height()` | 509 | A tile's height in the window's font: its picture, its caption and when it was taken (v108.195). |
-| `NoteThumbStrip.fit_height()` | 525 | Make the row of pictures tall enough to show all of each tile, with the scroll bar under it. |
-| `NoteThumbStrip.changed()` | 536 | A picture or a caption changed: the window's bottom line (Save Note writes it). |
-| `NoteThumbStrip.say()` | 543 | A line under the buttons: what the last action did. |
-| `NoteThumbStrip.selection_changed()` | 547 | Enable the buttons that need pictures or a selection. |
-| `NoteThumbStrip.select_all_or_none()` | 557 | Select All; when every picture is selected already, Select None (v108.197). |
-| `NoteThumbStrip.members()` | 569 | The indexes of the pictures in the set of the `index`th one (just it, outside a set). |
-| `NoteThumbStrip.select_set()` | 576 | Select (or unselect) a picture, and the other pages of its set with it (v108.191). |
-| `NoteThumbStrip.set_caption()` | 587 | The caption of one picture (v108.197: each its own; Save Note writes it). |
-| `NoteThumbStrip.edit_caption()` | 598 | A double-click on a caption: a small window to type it. The caption, or None when cancelled. |
-| `NoteThumbStrip.selected()` | 607 | The indexes of the selected pictures. |
-| `NoteThumbStrip._first_selected()` | 611 | The first selected picture's index, else 0. |
-| `NoteThumbStrip.chosen()` | 616 | The selected pictures, else all of them. |
-| `NoteThumbStrip.add()` | 622 | Add pictures to the note (Save Note writes them); says what was added. |
-| `NoteThumbStrip.add_files()` | 630 | Add Image…: PNG or JPEG files. |
-| `NoteThumbStrip.paste()` | 643 | Paste the clipboard's picture(s). |
-| `NoteThumbStrip.view()` | 653 | Open the `index`th picture in the viewer. |
-| `NoteThumbStrip.compare()` | 663 | Show two pictures side by side: the two selected, else `first` and the next. |
-| `NoteThumbStrip.remove()` | 678 | Remove pictures from the note, after asking (Save Note writes the note without them). |
-| `NoteThumbStrip.save_file()` | 703 | Save as File…: the picture as a PNG or JPEG file. |
-| `NoteThumbStrip.copy_to_profiles()` | 721 | Copy to Profiles…: the selected pictures (else all) into other profiles' notes. |
-| `caption_limit()` | 735 | How long a caption may be typed: 40 characters, or as long as one kept from before (nothing is cut). |
-| `caption_prompt()` | 740 | A small window to type a picture's caption: the text, or None when cancelled (v108.197). |
-| `CopyToProfilesDialog.__init__()` | 779 | List the profile files in configs/ but the loaded one. |
-| `CopyToProfilesDialog.chosen()` | 839 | The paths of the ticked profiles. |
-| `copy_to_profiles()` | 844 | Choose profiles, confirm, and copy `images` into their notes. Returns the status line ("" if not). |
+| `ROW_GAP()` | 106 | The gap between the Profile Note window's lines, the same everywhere (v108.198). |
+| `thumbnail_of()` | 111 | The picture scaled to fit `width` x `height` (kept), or a null QPixmap. |
+| `half_wanted()` | 123 | True when new pictures are saved at half size (v108.196, a preference; off: full size). |
+| `set_half_wanted()` | 130 | Remember "Save the image at half size". |
+| `at_half_size()` | 140 | A QImage at half its width and height. |
+| `png_bytes()` | 146 | The PNG bytes of a QImage (b"" when it cannot be written). |
+| `image_from_qimage()` | 156 | A note picture from a QImage (a screenshot or a pasted picture), or None when it is empty. |
+| `image_from_file()` | 171 | A note picture from a PNG or JPEG file (kept as it is, unless saved at half size), or None. |
+| `images_from_mime()` | 189 | The pictures a clipboard or drop holds: a note's copy (with captions), a picture, or image files. |
+| `clipboard_images()` | 217 | The pictures on the clipboard ([] when it holds none). |
+| `copy_to_clipboard()` | 223 | Put pictures on the clipboard: for another note (with captions), and the first as a picture. |
+| `open_in_windows()` | 236 | Open the picture in Windows' own viewer (Photos, or the program set for PNG/JPEG files). |
+| `_stamp()` | 261 | (modified time, size) of a file, or None when it is not there. |
+| `watch_edits()` | 270 | Watch `path`, opened in Windows for the picture `image` of the Profile Note window `owner`. |
+| `check_edits()` | 283 | Look at the files opened in Windows: an edited one replaces its picture. The pictures updated. |
+| `picture_edited()` | 301 | The picture `image` (in the window's list) becomes `data`, edited in Windows. True when it did. |
+| `add_note_images()` | 333 | Add pictures to the loaded profile's note and write it into the profile file at once. |
+| `NoteThumb.__init__()` | 354 | Build the tile for `image`, the `index`th picture of `strip`'s dialog. |
+| `NoteThumb._picture_pressed()` | 411 | A click on the picture ticks (or unticks) it (v108.195); a right-click opens its menu. |
+| `NoteThumb._picture_double_clicked()` | 420 | A double-click opens the picture; its first click's tick is taken back. |
+| `NoteThumb._selected()` | 425 | Ticked or unticked: the green frame, and its set's other pages with it. |
+| `NoteThumb._show_selected()` | 430 | A selected tile has a green frame (the same width unselected, so nothing moves). |
+| `NoteThumb._remove_entries()` | 436 | Remove: this picture; for a page of a set, this page or the whole set. |
+| `NoteThumb._menu()` | 447 | Right-click: what can be done with this picture. |
+| `NoteThumbStrip.__init__()` | 477 | Build the strip for the note dialog `dialog`, showing (and changing) the list `images`. |
+| `NoteThumbStrip.refresh()` | 565 | Show the pictures again (after one was added or removed). |
+| `NoteThumbStrip.summary()` | 589 | '3 pictures (4.2 MB)', for the window's bottom line ("" when there are none). |
+| `NoteThumbStrip.thumb_size()` | 596 | (width, height) of a thumbnail's picture (v108.198): 240 × 180 (P() pixels), wider when a picture's date, time and page need more room in the window's font. The same for every tile. |
+| `NoteThumbStrip.tile_height()` | 612 | A tile's height in the window's font: its picture, its caption and when it was taken (v108.195). |
+| `NoteThumbStrip.fit_height()` | 628 | Make the row of pictures tall enough to show all of each tile, with the scroll bar under it. |
+| `NoteThumbStrip.changed()` | 639 | A picture or a caption changed: the window's bottom line (Save Note writes it). |
+| `NoteThumbStrip.say()` | 646 | A line under the buttons: what the last action did. |
+| `NoteThumbStrip.selection_changed()` | 651 | Enable the buttons that need pictures or a selection. |
+| `NoteThumbStrip.select_all_or_none()` | 661 | Select All; when every picture is selected already, Select None (v108.197). |
+| `NoteThumbStrip.members()` | 673 | The indexes of the pictures in the set of the `index`th one (just it, outside a set). |
+| `NoteThumbStrip.select_set()` | 680 | Select (or unselect) a picture, and the other pages of its set with it (v108.191). |
+| `NoteThumbStrip.set_caption()` | 691 | The caption of one picture (v108.197: each its own; Save Note writes it). |
+| `NoteThumbStrip.edit_caption()` | 702 | A double-click on a caption: a small window to type it. The caption, or None when cancelled. |
+| `NoteThumbStrip.selected()` | 711 | The indexes of the selected pictures. |
+| `NoteThumbStrip._first_selected()` | 715 | The first selected picture's index, else 0. |
+| `NoteThumbStrip.chosen()` | 720 | The selected pictures, else all of them. |
+| `NoteThumbStrip.add()` | 726 | Add pictures to the note (Save Note writes them); says what was added. |
+| `NoteThumbStrip.add_files()` | 734 | Add Image…: PNG or JPEG files. |
+| `NoteThumbStrip.paste()` | 747 | Paste the clipboard's picture(s). |
+| `NoteThumbStrip.view()` | 757 | Open the `index`th picture in the viewer. |
+| `NoteThumbStrip.compare()` | 767 | Show two pictures side by side: the two selected, else `first` and the next. |
+| `NoteThumbStrip.remove()` | 782 | Remove pictures from the note, after asking (Save Note writes the note without them). |
+| `NoteThumbStrip.save_file()` | 807 | Save as File…: the picture as a PNG or JPEG file. |
+| `NoteThumbStrip.copy_to_profiles()` | 825 | Copy to Profiles…: the selected pictures (else all) into other profiles' notes. |
+| `caption_limit()` | 839 | How long a caption may be typed: 40 characters, or as long as one kept from before (nothing is cut). |
+| `caption_prompt()` | 844 | A small window to type a picture's caption: the text, or None when cancelled (v108.197). |
+| `CopyToProfilesDialog.__init__()` | 883 | List the profile files in configs/ but the loaded one. |
+| `CopyToProfilesDialog.chosen()` | 943 | The paths of the ticked profiles. |
+| `copy_to_profiles()` | 948 | Choose profiles, confirm, and copy `images` into their notes. Returns the status line ("" if not). |
 
 </div>
 
@@ -1329,7 +1351,7 @@ The inventory lists every **top-level function and class method** of the `spnav_
 
 ### 8.6. Display sizing and window placement
 
-#### `ui/scaling.py` — 30 functions
+#### `ui/scaling.py` — 31 functions
 
 <div class="functions">
 
@@ -1348,23 +1370,24 @@ The inventory lists every **top-level function and class method** of the `spnav_
 | `scaled_explicit_point_size()` | 274 | Scale the legacy Sf() fonts consistently with the whole interface. |
 | `_apply_dynamic_scale()` | 290 | Work out the interface scale from the monitor and Display size. |
 | `S()` | 355 | Scale a pixel size by the interface scale. |
-| `Sf()` | 367 | Scale explicit title and label fonts with the interface itself. |
-| `button_padding()` | 379 | Scaled QSS padding (logical px); never alter the 100%+ appearance. |
-| `button_qss()` | 388 | Scale literal QSS button padding, including active/bound states. |
-| `_is_button()` | 408 | True for push buttons (they get their own font rules). |
-| `button_fit_height()` | 418 | Compact touch target sized alongside its text, not a fixed 26/32px floor. |
-| `readable_control_height()` | 431 | Return a font-safe height: at least `nominal_height`, and tall enough for the text. |
-| `set_readable_height()` | 458 | Fix height and retain the requested pre-style height for Qt reflow. |
-| `set_readable_square()` | 466 | Scale +/- control width with font and height without truncation. |
-| `restore_readable_height()` | 473 | Recheck after styling; a button may shrink back to its own target as well as grow. |
-| `input_padding()` | 503 | QLineEdit padding in logical pixels, scaled with fonts below 100%. |
-| `scaled_line_edit_height()` | 512 | Use text metrics rather than a native Qt sizeHint with unscaled padding. |
-| `fit_scaled_input_height()` | 529 | Set a restorable input target, after optional font overrides. |
-| `comment_widths()` | 536 | Minimum and maximum field widths based on the actual scaled font. |
-| `fit_scaled_comment_field()` | 551 | Scale axis and hardware-button comment boxes below 100%. |
-| `axis_comment_widths()` | 570 | Compact, resizable per-axis comment field limits. |
-| `fit_axis_comment_field()` | 588 | Apply a narrower axis comment column on every display preset. |
-| `fit_axis_combo_width()` | 609 | Use intrinsic item text width instead of expanding with the editor row. |
+| `P()` | 370 | A size in pixels as seen on a 2560 × 1440 monitor at Display 100%, scaled as the rest (v108.198). |
+| `Sf()` | 382 | Scale explicit title and label fonts with the interface itself. |
+| `button_padding()` | 394 | Scaled QSS padding (logical px); never alter the 100%+ appearance. |
+| `button_qss()` | 403 | Scale literal QSS button padding, including active/bound states. |
+| `_is_button()` | 423 | True for push buttons (they get their own font rules). |
+| `button_fit_height()` | 433 | Compact touch target sized alongside its text, not a fixed 26/32px floor. |
+| `readable_control_height()` | 446 | Return a font-safe height: at least `nominal_height`, and tall enough for the text. |
+| `set_readable_height()` | 473 | Fix height and retain the requested pre-style height for Qt reflow. |
+| `set_readable_square()` | 481 | Scale +/- control width with font and height without truncation. |
+| `restore_readable_height()` | 488 | Recheck after styling; a button may shrink back to its own target as well as grow. |
+| `input_padding()` | 518 | QLineEdit padding in logical pixels, scaled with fonts below 100%. |
+| `scaled_line_edit_height()` | 527 | Use text metrics rather than a native Qt sizeHint with unscaled padding. |
+| `fit_scaled_input_height()` | 544 | Set a restorable input target, after optional font overrides. |
+| `comment_widths()` | 551 | Minimum and maximum field widths based on the actual scaled font. |
+| `fit_scaled_comment_field()` | 566 | Scale axis and hardware-button comment boxes below 100%. |
+| `axis_comment_widths()` | 585 | Compact, resizable per-axis comment field limits. |
+| `fit_axis_comment_field()` | 603 | Apply a narrower axis comment column on every display preset. |
+| `fit_axis_combo_width()` | 624 | Use intrinsic item text width instead of expanding with the editor row. |
 
 </div>
 
@@ -1747,9 +1770,9 @@ The inventory lists every **top-level function and class method** of the `spnav_
 
 | Function / method                 | Line | Purpose                                                    |
 |-----------------------------------|-----:|------------------------------------------------------------|
-| `user_folders()` | 51 | The placeholders' folders on this PC (Documents as Windows has it). |
-| `GameBackup.__init__()` | 59 | For the Mapper window `win`, in the window `parent`. |
-| `GameBackup.row()` | 110 | 'Game settings backup: <its line> [Backup ▾]' as a row to put in a window. |
+| `user_folders()` | 50 | The placeholders' folders on this PC (Documents as Windows has it). |
+| `GameBackup.__init__()` | 58 | For the Mapper window `win`, in the window `parent`. |
+| `GameBackup.row()` | 109 | 'Game settings backup: <its line> [Backup ▾]' as a row to put in a window. |
 | `GameBackup.real_file()` | 118 | The chosen settings file's path on this PC ("" when none). |
 | `GameBackup.ask()` | 123 | A message in the drop-downs' font. |
 | `GameBackup.profile_stem()` | 129 | The loaded profile's name ("profile" without a profile file). |
@@ -1770,7 +1793,7 @@ The inventory lists every **top-level function and class method** of the `spnav_
 
 </div>
 
-#### `ui/image_capture.py` — 38 functions
+#### `ui/image_capture.py` — 40 functions
 
 <div class="functions">
 
@@ -1789,31 +1812,33 @@ The inventory lists every **top-level function and class method** of the `spnav_
 | `looks_black()` | 217 | True when every sampled pixel is black: what exclusive fullscreen gives a screenshot. |
 | `cut_to_monitor()` | 237 | (image, cut): a picture of the whole desktop cut to the chosen monitor; any other as it is. |
 | `tone()` | 257 | A double beep ("saved"), or a single low tone ("not saved"): the game is in front, the Mapper hidden. |
-| `CaptureSettingsPanel.__init__()` | 300 | The panel for the Mapper window `win` and its loaded profile. |
-| `CaptureSettingsPanel._fill_screens()` | 351 | List the monitors and choose one (see choose_screen()), then show its preview. |
-| `CaptureSettingsPanel.chosen_screen()` | 378 | The device name of the monitor chosen in the drop-down. |
-| `CaptureSettingsPanel._screen_changed()` | 383 | Another monitor chosen: remembered for this profile (the one found again: forgotten). |
-| `CaptureSettingsPanel._show_preview()` | 394 | A small picture of the chosen monitor as it is now. |
-| `CaptureSettingsPanel.browse()` | 414 | Choose the game's settings file. |
-| `CaptureSettingsPanel.clear_file()` | 435 | No settings file for this profile. |
-| `CaptureSettingsPanel.real_file()` | 441 | The chosen settings file's path on this PC ("" when none). |
-| `CaptureSettingsPanel.read_file()` | 446 | Read the settings file's display mode: the warning line, and the file box's tip. |
-| `CaptureSettingsPanel.keep()` | 456 | The monitor and the file, kept for the profile (and written into its file when changed). |
-| `CaptureSettingsPanel.game_label()` | 460 | The game's name, from its settings file ("" when none). |
-| `CapturePrompt.__init__()` | 471 | The window for the Profile Note window `note_dialog` (not modal: the game is used meanwhile). |
-| `CapturePrompt.say()` | 527 | What the last picture (or backup) did. |
-| `CapturePrompt.show_count()` | 531 | '3 pictures saved (pages 1 to 3 of one set).'. |
-| `CapturePrompt.reject()` | 540 | Esc or the window's close button: End Capture. |
-| `CapturePrompt.closeEvent()` | 544 | Closed: End Capture (once). |
-| `capture_on()` | 554 | True while Image Capture watches the clipboard. |
-| `start_image_capture()` | 559 | Image Capture…: the prompt opens, and each picture put on the clipboard is saved. The session. |
-| `_not_saved()` | 590 | A picture not saved: the low tone, and why in the prompt (`why` short, kept for the line at the end). |
-| `_clipboard_told()` | 598 | The clipboard changed: read it a moment later, once (a program may set it twice in a row). |
-| `clipboard_changed()` | 613 | The clipboard changed: a picture from Print Screen is saved into the note (a page of the capture's set). |
-| `_tag_page()` | 663 | Make the picture saved before page `page` of a set, in the note and in the window's copy. |
-| `_show_in_window()` | 673 | The picture saved, in the Profile Note window's thumbnails too. |
-| `end_image_capture()` | 685 | End Capture: the clipboard is no longer watched, the prompt closes. The line saying what was saved. |
-| `install_capture()` | 724 | At start-up: no capture settings yet, no backup yet, no capture running. |
+| `line_up_labels()` | 297 | The rows' labels as wide as the widest (v108.198), so the boxes after them start in one line. |
+| `CaptureSettingsPanel.__init__()` | 317 | The panel for the Mapper window `win` and its loaded profile; `say(text)` shows a result. |
+| `CaptureSettingsPanel._fill_screens()` | 396 | List the monitors and choose one (see choose_screen()), then show its preview. |
+| `CaptureSettingsPanel.chosen_screen()` | 423 | The device name of the monitor chosen in the drop-down. |
+| `CaptureSettingsPanel._screen_changed()` | 428 | Another monitor chosen: remembered for this profile (the one found again: forgotten). |
+| `CaptureSettingsPanel._show_preview()` | 439 | A small picture of the chosen monitor as it is now. |
+| `CaptureSettingsPanel.browse()` | 459 | Choose the game's settings file. |
+| `CaptureSettingsPanel.clear_file()` | 480 | No settings file for this profile. |
+| `CaptureSettingsPanel.real_file()` | 486 | The chosen settings file's path on this PC ("" when none). |
+| `CaptureSettingsPanel.read_file()` | 491 | Read the settings file's display mode: the warning line, and the file box's tip. |
+| `CaptureSettingsPanel.keep()` | 501 | The monitor and the file, kept for the profile (and written into its file when changed). |
+| `CaptureSettingsPanel.game_label()` | 510 | The game's name, from its settings file ("" when none). |
+| `CapturePrompt.__init__()` | 521 | The window for the Profile Note window `note_dialog` (not modal: the game is used meanwhile). |
+| `CapturePrompt.showEvent()` | 575 | Shown: a red title bar with white letters (v108.198). |
+| `CapturePrompt.say()` | 584 | What the last picture (or backup) did. |
+| `CapturePrompt.show_count()` | 588 | '3 pictures saved (pages 1 to 3 of one set).'. |
+| `CapturePrompt.reject()` | 597 | Esc or the window's close button: End Capture. |
+| `CapturePrompt.closeEvent()` | 601 | Closed: End Capture (once). |
+| `capture_on()` | 611 | True while Image Capture watches the clipboard. |
+| `start_image_capture()` | 616 | Image Capture…: the prompt opens, and each picture put on the clipboard is saved. The session. |
+| `_not_saved()` | 647 | A picture not saved: the low tone, and why in the prompt (`why` short, kept for the line at the end). |
+| `_clipboard_told()` | 655 | The clipboard changed: read it a moment later, once (a program may set it twice in a row). |
+| `clipboard_changed()` | 670 | The clipboard changed: a picture from Print Screen is saved into the note (a page of the capture's set). |
+| `_tag_page()` | 720 | Make the picture saved before page `page` of a set, in the note and in the window's copy. |
+| `_show_in_window()` | 730 | The picture saved, in the Profile Note window's thumbnails too. |
+| `end_image_capture()` | 742 | End Capture: the clipboard is no longer watched, the prompt closes. The line saying what was saved. |
+| `install_capture()` | 781 | At start-up: no capture settings yet, no backup yet, no capture running. |
 
 </div>
 

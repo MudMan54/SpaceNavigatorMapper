@@ -64,7 +64,7 @@ from ..win32 import (
     window_exists,
     window_monitor_name,
 )
-from .scaling import S
+from .scaling import P, S
 
 PROMPT_TEXT = (  # Don's wording
     "Press ALT+TAB to bring the game to the foreground. Each time Print Screen is pressed, the app will "
@@ -76,7 +76,7 @@ WARNING_TEXT = (  # Don's wording
 )
 FILE_PLACEHOLDER = "none: Browse... example: *.txt and *.txt0; see browse button hint"  # Don's (v108.194)
 FILE_FILTER = "Game settings (*.txt *.txt0 *.txt1 *.cst *.ini *.cfg PROFSAVE_profile);;All files (*)"
-PREVIEW_W, PREVIEW_H = 160, 90  # the monitor's preview, before the Display size
+PREVIEW_W, PREVIEW_H = 240, 180  # the monitor's preview: Don's size, in P() pixels (v108.198)
 SETTLE_MS = 150  # after the clipboard changes, before it is read (a program may set it twice)
 ECHO_S = 1.5  # the same picture again this soon after it was saved: the same Print Screen, told twice
 SAVED_TONE = ((1175, 70), (0, 60), (1175, 70))  # (Hz, ms): a double beep, high
@@ -294,34 +294,59 @@ def tone(win, kind):
 # --- In the Profile Note window: the monitor and the game's settings file ----------------
 
 
+def line_up_labels(labels):
+    """The rows' labels as wide as the widest (v108.198), so the boxes after them start in one line."""
+    from PyQt5.QtGui import QFontMetrics
+
+    widths = []
+    for label in labels:
+        metrics = QFontMetrics(label.font())
+        try:
+            widths.append(metrics.horizontalAdvance(label.text()))
+        except AttributeError:  # Qt before 5.11
+            widths.append(metrics.width(label.text()))
+    width = max(widths or [0]) + S(6)
+    for label in labels:
+        label.setMinimumWidth(width)
+    return width
+
+
 class CaptureSettingsPanel(QWidget):
     """The monitor captured (with a preview) and the game's settings file, for the Profile Note window."""
 
-    def __init__(self, win, parent=None):
-        """The panel for the Mapper window `win` and its loaded profile."""
+    def __init__(self, win, parent=None, say=None):
+        """The panel for the Mapper window `win` and its loaded profile; `say(text)` shows a result."""
         super().__init__(parent)
         self.win = win
+        self.say = say or (lambda text: win.statusBar().showMessage(text, 6000))
         self.settings = dict(getattr(win, "capture_settings", {}) or {})
         self.info = None
         self.choices = []
         self.suggested = ""
         self.game_hwnd = game_window(win)
         self.game_name = window_monitor_name(self.game_hwnd) if self.game_hwnd else ""
+        from .note_pictures import ROW_GAP
+        from .profile_note_dialog import BUTTON_GAP
+
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(S(6))
+        layout.setSpacing(ROW_GAP())  # v108.198: the Profile Note window's even spacing
         row = QHBoxLayout()
-        row.addWidget(QLabel("Monitor:"))
+        row.setSpacing(BUTTON_GAP())
+        monitor_label = QLabel("Monitor:")
+        row.addWidget(monitor_label)
         self.screen_combo = QComboBox()
         row.addWidget(self.screen_combo, 1)
         self.preview = QLabel()
         self.preview.setAlignment(Qt.AlignCenter)
-        self.preview.setFixedSize(S(PREVIEW_W), S(PREVIEW_H))
+        self.preview.setFixedSize(P(PREVIEW_W), P(PREVIEW_H))
         self.preview.setStyleSheet("QLabel { background:#111827; border:1px solid #334155; }")
         row.addWidget(self.preview)
         layout.addLayout(row)
         file_row = QHBoxLayout()
-        file_row.addWidget(QLabel("Game settings file:"))
+        file_row.setSpacing(BUTTON_GAP())  # as between Save Note and Close, so the buttons line up
+        file_label = QLabel("Game settings file:")
+        file_row.addWidget(file_label)
         self.file_edit = QLineEdit()
         self.file_edit.setReadOnly(True)
         self.file_edit.setPlaceholderText(FILE_PLACEHOLDER)
@@ -340,12 +365,32 @@ class CaptureSettingsPanel(QWidget):
         file_row.addWidget(self.browse_btn)
         file_row.addWidget(self.clear_btn)
         layout.addLayout(file_row)
+        # v108.198: the game settings backup (from the Image Capture window), Backup ▾ green, at the right.
+        from .game_backup import GameBackup
+
+        self.game_backup = GameBackup(
+            win,
+            parent if parent is not None else self,
+            settings=lambda: self.settings,
+            say=lambda text: self.say(text),
+            exe=lambda: target_exe(win),
+            game_label=self.game_label,
+            on_restored=self.read_file,
+        )
+        self.backup_btn = self.game_backup.button
+        self.backup_btn.setObjectName("GreenButton")
+        backup_row = self.game_backup.row()
+        backup_row.setSpacing(BUTTON_GAP())
+        layout.addLayout(backup_row)
+        self.row_labels = (monitor_label, file_label, self.game_backup.row_label)
+        line_up_labels(self.row_labels)
         self.warning = QLabel("")
         self.warning.setWordWrap(True)
         layout.addWidget(self.warning)
         self.read_file()
         self._fill_screens()
         self.screen_combo.currentIndexChanged.connect(lambda _index: self._screen_changed())
+        self.game_backup.refresh_backup()
 
     # --- monitors ---
     def _fill_screens(self):
@@ -455,7 +500,12 @@ class CaptureSettingsPanel(QWidget):
 
     def keep(self):
         """The monitor and the file, kept for the profile (and written into its file when changed)."""
-        return keep_capture_settings(self.win, self.settings)
+        kept = keep_capture_settings(self.win, self.settings)
+        try:
+            self.game_backup.refresh_backup()
+        except (AttributeError, RuntimeError):
+            pass
+        return kept
 
     def game_label(self):
         """The game's name, from its settings file ("" when none)."""
@@ -466,7 +516,7 @@ class CaptureSettingsPanel(QWidget):
 
 
 class CapturePrompt(QDialog):
-    """Don's instructions, the count of pictures saved, half size, the backup, and End Capture."""
+    """Don's instructions, the count of pictures saved, half size, and End Capture (red)."""
 
     def __init__(self, note_dialog):
         """The window for the Profile Note window `note_dialog` (not modal: the game is used meanwhile)."""
@@ -478,8 +528,19 @@ class CapturePrompt(QDialog):
             self.setWindowModality(Qt.NonModal)
         except (AttributeError, TypeError):
             pass
-        layout = QVBoxLayout(self)
-        layout.setSpacing(S(8))
+        from .profile_note_dialog import red_header
+
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.setSpacing(0)
+        self.header = red_header(
+            "Image Capture"
+        )  # v108.198: shown when Windows will not colour the title bar
+        outer.addWidget(self.header)
+        layout = QVBoxLayout()
+        layout.setContentsMargins(P(14), P(12), P(14), P(12))
+        layout.setSpacing(P(10))
+        outer.addLayout(layout)
         self.text = QLabel(PROMPT_TEXT)
         self.text.setWordWrap(True)
         layout.addWidget(self.text)
@@ -496,23 +557,10 @@ class CapturePrompt(QDialog):
         self.half_chk.setChecked(half_wanted())
         self.half_chk.toggled.connect(set_half_wanted)
         layout.addWidget(self.half_chk)
-        from .game_backup import GameBackup
-
-        panel = note_dialog.capture_panel
-        self.game_backup = GameBackup(
-            self.win,
-            self,
-            settings=lambda: panel.settings,
-            say=self.say,
-            exe=lambda: target_exe(self.win),
-            game_label=panel.game_label,
-            on_restored=panel.read_file,
-            choose_hint="the Profile Note window (Game settings file, Browse…)",
-        )
-        layout.addLayout(self.game_backup.row())
         buttons = QHBoxLayout()
         buttons.addStretch(1)
         self.end_btn = QPushButton("End Capture")
+        self.end_btn.setObjectName("RedButton")  # v108.198: red, white letters
         self.end_btn.setDefault(True)
         self.end_btn.clicked.connect(lambda: end_image_capture(self.win, "End Capture"))
         buttons.addWidget(self.end_btn)
@@ -522,7 +570,16 @@ class CapturePrompt(QDialog):
         from .profile_note_dialog import use_dropdown_font
 
         use_dropdown_font(self, self.win)
-        self.game_backup.refresh_backup()
+        self._coloured = False
+
+    def showEvent(self, event):
+        """Shown: a red title bar with white letters (v108.198)."""
+        super().showEvent(event)
+        if not self._coloured:
+            from .profile_note_dialog import color_window
+
+            color_window(self, self.header)
+            self._coloured = True
 
     def say(self, text):
         """What the last picture (or backup) did."""

@@ -364,6 +364,21 @@ def S(n: int) -> int:
     return 1 if v < 1 else v
 
 
+REF_SCALE = 0.60  # the layout scale on a 2560 × 1440 monitor at Display 100% (_compute_ui_scale)
+
+
+def P(n: int) -> int:
+    """A size in pixels as seen on a 2560 × 1440 monitor at Display 100%, scaled as the rest (v108.198).
+
+    For sizes asked for in pixels (Don: thumbnails 240 × 180): S() takes
+    its sizes from a 4K design, so S(240) is about 144 pixels there.
+    """
+    try:
+        return S(round(int(n) / REF_SCALE))
+    except (TypeError, ValueError):
+        return n
+
+
 def Sf(n: int) -> int:
     """Scale explicit title and label fonts with the interface itself."""
     try:

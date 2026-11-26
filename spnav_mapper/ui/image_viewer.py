@@ -409,7 +409,7 @@ class ImageViewer(QWidget):
     def open_in_windows(self):
         """Open the picture shown in Windows' own viewer."""
         if self.images:
-            return open_in_windows(self.images[self.index])
+            return open_in_windows(self.images[self.index], self.owner)  # v108.198: an edit comes back
         return ""
 
     def keyPressEvent(self, event):

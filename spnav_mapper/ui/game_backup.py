@@ -1,12 +1,11 @@
-"""The backup of the game's settings folder (v108.194; v108.195; v108.197: in the Image Capture window).
+"""The backup of the game's settings folder (v108.194; in the Profile Note window, v108.195 and again from v108.198).
 
 A "Backup ▾" button with its menu, and a line showing the profile's backup:
 back up the folder of the profile's game settings file into the profile as a
 ZIP (game_files.py), compare it with the game's files now, restore it (on
 this PC, never while the game is open), export it, remove it, or save a copy
-of the profile for sharing without it. It is in the Image Capture window;
-the settings file is the one chosen in the Profile Note window (Browse…),
-kept in the profile.
+of the profile for sharing without it. It is in the Profile Note window,
+under the game's settings file (Browse…), which is kept in the profile.
 """
 
 import os
@@ -110,7 +109,8 @@ class GameBackup:
     def row(self):
         """'Game settings backup: <its line> [Backup ▾]' as a row to put in a window."""
         row = QHBoxLayout()
-        row.addWidget(QLabel("Game settings backup:"))
+        self.row_label = QLabel("Game settings backup:")
+        row.addWidget(self.row_label)
         row.addWidget(self.label, 1)
         row.addWidget(self.button)
         return row

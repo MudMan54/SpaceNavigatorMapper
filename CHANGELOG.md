@@ -5,6 +5,44 @@ with every update since. The user's README is the PDF reference manual,
 `spnav_mapper/resources/SpaceNavigator_Mapper_README.pdf`: right-click the
 "SpaceNavigator Mapper" title in the app to open it.
 
+## v108.198 — The Profile Note window rearranged, in red; edits in Windows' viewer come back
+
+Don's list after v108.197.
+
+- **Game settings backup** (Backup ▾) is back in the Profile Note window,
+  on its own line under the game's settings file and above *Some game
+  screenshots may result in a black screen…*; the Image Capture window keeps
+  Don's text, the count, Save the image at half size and End Capture.
+- **The bottom of the window**: three lines, one each for the **profile**,
+  **Note saved:** and the **pictures** (how many, their size, when the last
+  was captured), then **Save Note** and **Close** under them, at the right.
+- **Lined up**: Browse… sits over Save Note and Clear over Close, each pair
+  the same width, with the same gap between them; **Backup ▾** is at the
+  right, under Clear. The labels Monitor, Game settings file and Game
+  settings backup are one width, so their boxes start in one line.
+- **Thumbnails 240 × 180** and the **monitor's preview 240 × 180**, in
+  pixels as on a 2560 × 1440 monitor at Display 100% (`scaling.P()`; the
+  rest of the Mapper scales them as it scales everything). A thumbnail is
+  wider when its date, time and page need more room; every tile is the same
+  size.
+- **Even spacing**: the same, larger gap between every line of the window;
+  the message line under the buttons takes room only when it has a message.
+- **Colours**: the Profile Note and Image Capture windows' **title bars red
+  with white letters** (Windows 11; on Windows 10, which cannot colour a
+  title bar, a red header with white letters inside the window), and the
+  Profile Note window framed in red. **Save Note** and **End Capture** red
+  with white letters, **Backup ▾** green with white letters (lighter when
+  the pointer is on them, darker when pressed).
+- **The editor ghosted**: while the Profile Note window is open, the editor
+  behind it is dimmed by a dark see-through sheet, which goes when the note
+  window closes.
+- **Fixed: Open in Windows**: a picture opened in Windows' viewer (Photos),
+  edited and saved there, now comes back while the Profile Note window is
+  open: its thumbnail, its size and an open viewer of it follow, and Save
+  Note writes it into the profile. (Photos' *Save as copy* makes a new file,
+  which the Mapper does not follow: add it with Add Image….)
+- Untested on Windows, like v108.178 to v108.197.
+
 ## v108.197 — Image Capture in the Profile Note window; captions in the viewer
 
 Don's design after v108.196, worked out over a mockup.

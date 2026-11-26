@@ -337,6 +337,43 @@ def bring_to_front(hwnd):
         return False
 
 
+# --- v108.198: a window's title bar in colour (Windows 11) --------------------------------
+DWMWA_BORDER_COLOR, DWMWA_CAPTION_COLOR, DWMWA_TEXT_COLOR = 34, 35, 36
+
+
+def _colorref(rgb):
+    """'#dc2626' as a Windows COLORREF (0x00BBGGRR)."""
+    value = int(str(rgb).lstrip("#"), 16)
+    return ((value & 0xFF) << 16) | (value & 0xFF00) | ((value >> 16) & 0xFF)
+
+
+def color_title_bar(hwnd, caption, text="#ffffff", border=None):
+    """Colour a window's title bar (and its border) through DWM: True when Windows did it.
+
+    Windows 11 only; Windows 10 refuses (the caller then shows its own header).
+    """
+    try:
+        dwm = ctypes.WinDLL("dwmapi")
+        dwm.DwmSetWindowAttribute.argtypes = [wintypes.HWND, wintypes.DWORD, ctypes.c_void_p, wintypes.DWORD]
+        dwm.DwmSetWindowAttribute.restype = ctypes.c_long
+        done = True
+        for attribute, colour in (
+            (DWMWA_CAPTION_COLOR, caption),
+            (DWMWA_TEXT_COLOR, text),
+            (DWMWA_BORDER_COLOR, border),
+        ):
+            if colour is None:
+                continue
+            value = wintypes.DWORD(_colorref(colour))
+            result = dwm.DwmSetWindowAttribute(
+                int(hwnd), attribute, ctypes.byref(value), ctypes.sizeof(value)
+            )
+            done = done and result == 0
+        return done
+    except (AttributeError, OSError, ValueError, TypeError, ctypes.ArgumentError):
+        return False
+
+
 def window_monitor_name(hwnd):
     """Device name (such as DISPLAY2) of the monitor Windows says the window is on.
 

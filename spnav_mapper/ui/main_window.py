@@ -520,6 +520,15 @@ class MainWindow(ProfilesMixin, TargetsMixin, AutoProfilesMixin, WindowChromeMix
             /* v108.195: every button shows that it is pressed: a darker face while held down. */
             QPushButton:pressed { background-color: #1e3a8a; color: #ffffff; }
             QPushButton:checked:pressed { background-color: #15803d; color: #000000; }
+            /* v108.198: red and green buttons (Save Note, End Capture; Backup) with white text. */
+            QPushButton#RedButton { background-color: #dc2626; color: #ffffff; }
+            QPushButton#RedButton:hover { background-color: #ef4444; }
+            QPushButton#RedButton:pressed { background-color: #991b1b; color: #ffffff; }
+            QPushButton#RedButton:disabled { background-color: #7f1d1d; color: #fca5a5; }
+            QPushButton#GreenButton { background-color: #16a34a; color: #ffffff; }
+            QPushButton#GreenButton:hover { background-color: #22c55e; }
+            QPushButton#GreenButton:pressed { background-color: #166534; color: #ffffff; }
+            QPushButton#GreenButton:disabled { background-color: #14532d; color: #86efac; }
             QPushButton#TargetButton { background-color: #374151; color: #e5e7eb; }
             QPushButton#TargetButton:pressed { background-color: #1f2937; color: #ffffff; }
             /* Profile: (v108.169): dark gray, as Target is when off; its italic font is its own. */

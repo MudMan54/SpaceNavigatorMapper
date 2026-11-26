@@ -780,9 +780,9 @@ def v190(W):
         return round(dropdown_font(W()).pointSizeF(), 2)
 
     def layout_order(dialog):
-        """What the Profile Note window holds, top to bottom."""
+        """What the Profile Note window holds, top to bottom (inside its red frame)."""
         out = []
-        for item in dialog.layout()._items:
+        for item in dialog.body_layout._items:
             obj = item.obj
             if item.kind == "w":
                 name = type(obj).__name__
@@ -805,12 +805,40 @@ def v190(W):
             "warning": panel.warning.text(),
             "amber": panel.warning.styleSheet(),
             "preview": [panel.preview.maximumWidth(), panel.preview.maximumHeight()],
+            "rows": [
+                [
+                    it.obj.text() if it.kind == "w" and hasattr(it.obj, "text") else it.kind
+                    for it in row._items
+                ]
+                for row in (i.obj for i in panel.layout()._items if i.kind == "l")
+            ],
+            "backup": [panel.game_backup.label.text(), panel.backup_btn.objectName()],
         }
 
     def note_layout():
+        S_ = importlib.import_module("spnav_mapper.ui.scaling")
         dialog = notes.ProfileNoteDialog(W())
         strip = dialog.pictures
+        panel = dialog.capture_panel
         W()._v190["layout"] = {
+            "lines": [dialog.profile_line.text(), dialog.saved_line.text(), dialog.pictures_line.text()],
+            "columns": [
+                [dialog.save_btn.maximumWidth(), panel.browse_btn.maximumWidth()],
+                [
+                    dialog.close_btn.maximumWidth(),
+                    panel.clear_btn.maximumWidth(),
+                    panel.backup_btn.maximumWidth(),
+                ],
+            ],
+            "gaps": [
+                dialog.body_layout.spacing(),
+                panel.layout().spacing(),
+                strip.layout().spacing(),
+                S_.P(10),
+            ],
+            "save": [dialog.save_btn.objectName(), dialog.save_btn.text()],
+            "frame": dialog.body.styleSheet(),
+            "P": [S_.P(240), S_.P(180)],
             "order": layout_order(dialog),
             "buttons": [it.obj.text() if it.kind == "w" else it.kind for it in strip.button_row._items],
             "checks": [c.text() for c in dialog.findChildren(fakeqt.QCheckBox)],
@@ -820,13 +848,31 @@ def v190(W):
             "dropdown": dropdown_size(),
             "empty": strip.empty.text(),
         }
-        dialog.fit_to_app()
+        dialog.show()  # shown: as wide as the Mapper, its title bar red, the editor ghosted
+        shade = W()._note_shade
         W()._v190["layout"]["width"] = [dialog.width(), W().width(), dialog.x(), W().frameGeometry().x()]
+        W()._v190["layout"]["shown"] = {
+            "red title": dialog._red_title,
+            "header shown": dialog.header.isVisible(),
+            "shade": [shade.isVisible(), shade.width() == W().width(), shade.styleSheet()],
+        }
         fakeqt.QFileDialog.ANSWERS = [mw4]
         dialog.capture_panel.browse()
         W()._v190["layout"]["file chosen"] = panel_probe(dialog)
         W()._v190["layout"]["capture in the file"] = read(game).get("capture")
         dialog.reject()
+        W()._v190["layout"]["shade after"] = getattr(W(), "_note_shade", None) is None
+        # On Windows 10 the title bar keeps its colour: a red header inside the window instead.
+        win32 = importlib.import_module("spnav_mapper.win32")
+        coloured = win32.color_title_bar
+        win32.color_title_bar = lambda *a, **k: False
+        try:
+            plain = notes.ProfileNoteDialog(W())
+            plain.show()
+            W()._v190["layout"]["windows 10"] = [plain.header.isVisible(), plain.header.text()]
+            plain.reject()
+        finally:
+            win32.color_title_bar = coloured
 
     step("note window: capture settings, Image Capture…, Select All", note_layout)
 
@@ -863,7 +909,8 @@ def v190(W):
             "count": prompt.count.text(),
             "checks": [c.text() for c in prompt.findChildren(fakeqt.QCheckBox)],
             "buttons": sorted(b.text() for b in prompt.findChildren(QPushButton)),
-            "backup": prompt.game_backup.label.text(),
+            "end": prompt.end_btn.objectName(),
+            "red title": getattr(prompt, "_red_title", None),
             "fonts": fonts_of(prompt),
             "modality": repr(prompt.windowModality()),
             "visible": prompt.isVisible(),
@@ -975,6 +1022,7 @@ def v190(W):
         return {
             "tiles": [(t.taken.text() != "", t.caption.text()) for t in strip.tiles],
             "where": dialog.where.text(),
+            "lines": [dialog.profile_line.text(), dialog.saved_line.text(), dialog.pictures_line.text()],
             "modality": repr(dialog.windowModality()),
             "fonts": sorted({round(w.font().pointSizeF(), 2) for w in dialog.findChildren(fakeqt.QWidget)}),
             "buttons": {b.text(): b.isEnabled() for b in dialog.findChildren(QPushButton)},
@@ -1147,8 +1195,8 @@ def v190(W):
 
     step("header: the drop-downs' font", header_fonts)
 
-    # --- v108.194: the game's settings folder, zipped into the profile (v108.197: in the Image
-    # Capture window) ---
+    # --- v108.194: the game's settings folder, zipped into the profile (v108.197 in the Image
+    # Capture window; v108.198 back in the Profile Note window) ---
     def game_backup():
         import base64
         import io
@@ -1166,8 +1214,14 @@ def v190(W):
             "C:/Games/MyGame/game.exe"  # the profile's target (reloading game.json cleared it)
         )
         note = notes.ProfileNoteDialog(W())
-        prompt = note.start_capture()["prompt"]
-        backup = prompt.game_backup
+        backup = note.capture_panel.game_backup  # v108.198: in the Profile Note window
+
+        class Status:  # what the backup says: the note window's message line
+            @staticmethod
+            def text():
+                return note.pictures.message.text()
+
+        prompt = type("Shown", (), {"status": Status})()
         acts = backup.actions
         probe = {
             "placeholder": note.capture_panel.file_edit.placeholderText(),
@@ -1176,6 +1230,10 @@ def v190(W):
             "menu font": [round(backup.menu.font().pointSizeF(), 2), dropdown_size()],
         }
         backup.backup()
+        if "game_files" not in read(game):
+            raise AssertionError(
+                "not backed up: " + Status.text() + " | " + repr(note.capture_panel.settings)
+            )
         entry = read(game)["game_files"]
         names = zipfile.ZipFile(io.BytesIO(base64.b64decode(entry["data"]))).namelist()
         probe["backup"] = {
@@ -1230,8 +1288,9 @@ def v190(W):
         dialog = notes.ProfileNoteDialog(W())
         strip = dialog.pictures
         probe = {
-            "intro": dialog.findChildren(fakeqt.QLabel)[0].text(),
+            "intro": dialog.intro.text(),
             "where": dialog.where.text(),
+            "lines": [dialog.profile_line.text(), dialog.saved_line.text(), dialog.pictures_line.text()],
             "save tip": dialog.save_btn.toolTip(),
             "note box": [
                 dialog.text_edit.minimumHeight(),
@@ -1241,7 +1300,7 @@ def v190(W):
             ],
             "heights": [strip.scroll.maximumHeight(), strip.tile_height()],
             "tile order": [type(it.obj).__name__ for it in strip.tiles[0].layout()._items if it.kind == "w"],
-            "caption width": [strip.tiles[0].caption.maximumWidth(), S_(208)],
+            "caption width": [strip.tiles[0].caption.maximumWidth(), strip.thumb_size()[0]],
         }
         tile = strip.tiles[0]
         check = tile.select
@@ -1250,7 +1309,11 @@ def v190(W):
             "name": check.objectName(),
             "text": check.text(),
             "checkable": check.isCheckable(),
-            "size": [check.maximumWidth(), check.maximumHeight(), S_(30)],
+            "size": [
+                check.maximumWidth(),
+                check.maximumHeight(),
+                importlib.import_module("spnav_mapper.ui.scaling").P(26),
+            ],
             "on the picture": check.parent() is tile.picture,
             "sheet": "#16a34a" in check.styleSheet(),
         }
@@ -1265,6 +1328,25 @@ def v190(W):
         if opened:
             W()._note_viewers[-1].close()
         probe["frames"] = ["#16a34a" in f for f in frames]
+        # v108.198: a picture opened in Windows' viewer, edited and saved there, comes back.
+        path = pictures.open_in_windows(dialog.images[0], dialog)
+        viewer_window = viewer.open_viewer(W(), dialog.images, 0, dialog)
+        before_edit = [dialog.images[0]["width"], dialog.images[0]["height"]]
+        with open(path, "wb") as stream:
+            stream.write(pictures.png_bytes(fakeqt.QImage(1000, 500)))
+        env.advance(1200)
+        probe["thumb"] = [
+            list(strip.thumb_size()),
+            [importlib.import_module("spnav_mapper.ui.scaling").P(n) for n in (240, 180)],
+        ]
+        probe["edited"] = {
+            "before": before_edit,
+            "after": [dialog.images[0]["width"], dialog.images[0]["height"]],
+            "message": strip.message.text(),
+            "viewer": viewer_window.caption.text().split("   ·   ")[-1],
+            "temp": os.path.basename(path).startswith("note_"),
+        }
+        viewer_window.close()
         # v108.197: Select All, then (all selected) Select None.
         names = [strip.select_btn.text()]
         strip.select_btn.click()
@@ -1277,7 +1359,7 @@ def v190(W):
         dialog.save()
         saved = read(game)["note"].get("saved", "")
         again = notes.ProfileNoteDialog(W())
-        probe["saved"] = [saved, again.where.text(), W().profile_note_saved == saved]
+        probe["saved"] = [saved, again.saved_line.text(), W().profile_note_saved == saved]
         again.reject()
         probe["pressed"] = {
             "main": [

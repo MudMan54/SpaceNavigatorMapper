@@ -1043,16 +1043,35 @@ def test_targets_row_has_no_camera_button(v190):
 
 def test_the_note_window_holds_the_capture_settings(v190):
     layout = _v190(v190, "note window: capture settings, Image Capture…, Select All")["layout"]
-    # Don's order: the text above, Important, the note box, the pictures, the capture settings,
-    # then the bottom line with Save Note and Close.
+    # Don's order: the text above, Important, the note box, the pictures, the capture settings
+    # (with the backup), the profile, when the note was saved, the pictures, then Save Note and
+    # Close at the right (v108.198).
     assert layout["order"] == [
         "QLabel: Profile notes: Requireme",
         "QCheckBox: Important: the profile n",
         "NoteTextEdit",
         "NoteThumbStrip",
         "CaptureSettingsPanel",
-        "row: QLabel, QPushButton, QPushButton",
+        "QLabel: Profile: game",
+        "QLabel: Note saved: not yet",
+        "QLabel: 0 pictures",
+        "row: QPushButton, QPushButton",
     ]
+    assert layout["lines"] == ["Profile: game", "Note saved: not yet", "0 pictures"]
+    # Browse… over Save Note, Clear over Close, Backup ▾ at the right: one width a column.
+    (save, browse), (close, clear, backup) = layout["columns"]
+    assert save == browse and close == clear == backup
+    # The same gap between all lines; Save Note red, the window framed in red.
+    assert len(set(layout["gaps"])) == 1
+    assert layout["save"] == ["RedButton", "Save Note"]
+    assert layout["frame"].startswith("QFrame#NoteFrame { border:") and "#dc2626" in layout["frame"]
+    # Shown: the title bar red (Windows 11, so no header inside), the editor ghosted until it closes;
+    # on Windows 10 a red header inside the window instead.
+    assert layout["shown"]["red title"] is True and layout["shown"]["header shown"] is False
+    shade = layout["shown"]["shade"]
+    assert shade[0] and shade[1] and "rgba(15, 23, 42" in shade[2]
+    assert layout["shade after"] is True
+    assert layout["windows 10"] == [True, "Profile Note — game"]
     assert layout["buttons"][::2] == [
         "Image Capture…",
         "Add Image…",
@@ -1076,6 +1095,11 @@ def test_the_note_window_holds_the_capture_settings(v190):
     assert panel["placeholder"] == "none: Browse... example: *.txt and *.txt0; see browse button hint"
     warning = "Some game screenshots may result in a black screen if the game is set to full screen."
     assert panel["warning"] == warning and panel["amber"] == ""
+    # The monitor's preview 240 × 180 (P() pixels); the backup line under the file, Backup ▾ green.
+    assert panel["preview"] == layout["P"]
+    assert [row[0] for row in panel["rows"]] == ["Monitor:", "Game settings file:", "Game settings backup:"]
+    assert panel["rows"][2][1:] == ["none in this profile", "Backup ▾"]
+    assert panel["backup"] == ["none in this profile", "GreenButton"]
     chosen = layout["file chosen"]
     assert chosen["file"] == "<SBX>/logs/Activision/Call of Duty/players/s.1.0.cod26.txt"
     assert (
@@ -1094,7 +1118,7 @@ def test_the_note_window_holds_the_capture_settings(v190):
         "sizes": [layout["dropdown"]],
         "sheet": f"font-size:{layout['dropdown']:.1f}pt",
     }
-    assert layout["where"] == "Profile: game   ·   Note not saved yet"
+    assert layout["where"] == "0 pictures"
 
 
 def test_image_capture_saves_each_print_screen(v190):
@@ -1107,7 +1131,9 @@ def test_image_capture_saves_each_print_screen(v190):
         "and return to the editor."
     )
     assert prompt["checks"] == ["Save the image at half size"]
-    assert prompt["buttons"] == ["Backup ▾", "End Capture"] and prompt["backup"] == "none in this profile"
+    # v108.198: End Capture red, the title bar red; the backup is in the Profile Note window now.
+    assert prompt["buttons"] == ["End Capture"] and prompt["end"] == "RedButton"
+    assert prompt["red title"] is True
     assert len(prompt["fonts"]["sizes"]) == 1 and probe["watching"]
     # Print Screen: the whole desktop (6400 × 2160) is cut to the game's monitor and saved at once.
     count, status, tones = probe["after print"]
@@ -1154,9 +1180,10 @@ def test_a_monitor_by_hand_and_a_caption_in_the_viewer(v190):
 def test_the_note_window_shows_pastes_and_saves_the_pictures(v190):
     dialog = _v190(v190, "note: the window shows the screenshots")["dialog"]
     assert [c for _t, c in dialog["tiles"]] == ["Movement tab", "Combat tab"]
-    assert re.fullmatch(
-        r"Profile: game   ·   Note saved \S+ \S+   ·   2 pictures \(1 KB\), last captured \S+ \S+",
-        dialog["where"],
+    profile, saved, pictures = dialog["lines"]
+    assert profile == "Profile: game" and re.fullmatch(r"Note saved: \S+ \S+", saved)
+    assert (
+        re.fullmatch(r"2 pictures \(1 KB\), last captured \S+ \S+", pictures) and dialog["where"] == pictures
     )
     assert dialog["modality"] == "Qt.WindowModal" and len(dialog["fonts"]) == 1  # all in the note's font
     assert dialog["buttons"]["Remove"] is False and dialog["buttons"]["Compare"] is True
@@ -1273,14 +1300,21 @@ def test_the_profile_note_window(v190):
         "Example: In-game configurations, such as binds and settings. "
         "The SpaceNavigator Mapper requires administrator privileges."
     )
-    # The bottom line: the profile, when its note was saved, its pictures and the last one's date.
-    assert re.fullmatch(
-        r"Profile: game   ·   Note saved \S+ \S+   ·   3 pictures \(1 KB\), last captured \S+ \S+",
-        probe["where"],
-    )
+    # v108.198: three lines: the profile, when its note was saved, its pictures and the last one's date.
+    profile, saved_line, pictures = probe["lines"]
+    assert profile == "Profile: game" and re.fullmatch(r"Note saved: \S+ \S+", saved_line)
+    assert re.fullmatch(r"3 pictures \(1 KB\), last captured \S+ \S+", pictures)
+    # Thumbnails 240 × 180 (P() pixels), wider only when the date needs it.
+    (width, height), (least_w, least_h) = probe["thumb"]
+    assert width >= least_w and height == least_h
+    # Edited and saved in Windows' viewer: the picture, its thumbnail and the open viewer follow.
+    edited = probe["edited"]
+    assert edited["before"] == [2560, 1440] and edited["after"] == [1000, 500] and edited["temp"]
+    assert edited["message"].startswith("✔ The picture edited in Windows' viewer is in the note now")
+    assert edited["viewer"] == "1000 × 500"
     assert probe["save tip"].startswith("Write the note, with its pictures and captions, into game.json")
     saved, where, kept = probe["saved"]
-    assert re.fullmatch(r"\d{4}-\d\d-\d\d \d\d:\d\d", saved) and f"Note saved {saved}" in where and kept
+    assert re.fullmatch(r"\d{4}-\d\d-\d\d \d\d:\d\d", saved) and where == f"Note saved: {saved}" and kept
     least, opens, before, line = probe["note box"]
     assert (least, opens) == (4 * line + 18, 5 * line + 18) and opens < before
     # A tile: the picture (its check mark on it), the caption box as wide as the picture, the date.

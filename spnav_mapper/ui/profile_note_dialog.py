@@ -22,12 +22,13 @@ window.
 
 import os
 
-from PyQt5.QtCore import QSize, Qt, QTimer
+from PyQt5.QtCore import QEvent, QSize, Qt, QTimer
 from PyQt5.QtGui import QFont, QKeySequence
 from PyQt5.QtWidgets import (
     QApplication,
     QCheckBox,
     QDialog,
+    QFrame,
     QHBoxLayout,
     QLabel,
     QPlainTextEdit,
@@ -56,7 +57,7 @@ from ..profile_note import (
     with_note_read,
     write_note_to_profile,
 )
-from .scaling import S
+from .scaling import P, S
 
 IMPORTANT_TIP = (
     "Ticked: the profile needs what the note says to work. Its name flashes red and white when the "
@@ -82,21 +83,25 @@ def profile_name(win):
     return os.path.basename(str(path)) if path else ""
 
 
-def where_text(win, images=None):
-    """The Profile Note window's line beside Save Note: the profile's name, when its note was saved
-    (v108.195), and its pictures, when the last was taken (v108.197)."""
+def where_lines(win, images=None):
+    """The Profile Note window's three lines above Save Note (v108.198): the profile, when its note
+    was saved (v108.195), and its pictures with when the last was taken."""
     name = profile_name(win)
     saved = getattr(win, "profile_note_saved", "") or ""
     if images is None:
         images = list(getattr(win, "profile_note_images", []) or [])
     has_note = bool(getattr(win, "profile_note", "") or getattr(win, "profile_note_images", []))
     if saved:
-        when = f"Note saved {saved}"
+        when = f"Note saved: {saved}"
     elif has_note:
         when = "Note saved: date not recorded"
     else:
-        when = "Note not saved yet"
-    parts = [f"Profile: {os.path.splitext(name)[0]}" if name else "Profile: none loaded", when]
+        when = "Note saved: not yet"
+    profile = (
+        f"Profile: {os.path.splitext(name)[0]}"
+        if name
+        else "Profile: none loaded (Save as writes the note to one)"
+    )
     if images:
         from ..note_images import image_size, size_text
 
@@ -105,8 +110,94 @@ def where_text(win, images=None):
             f"{count} picture{'s' if count != 1 else ''} ({size_text(sum(image_size(i) for i in images))})"
         )
         taken = sorted(str(i.get("taken") or "") for i in images if i.get("taken"))
-        parts.append(f"{pictures}, last captured {taken[-1]}" if taken else pictures)
-    return "   ·   ".join(parts)
+        if taken:
+            pictures += f", last captured {taken[-1]}"
+    else:
+        pictures = "0 pictures"
+    return [profile, when, pictures]
+
+
+RED, RED_TEXT = "#dc2626", "#ffffff"  # v108.198: the Profile Note and Image Capture windows' title bars
+
+
+def red_header(title):
+    """The red header shown inside a window whose title bar Windows will not colour (Windows 10)."""
+    header = QLabel(title)
+    header.setObjectName("RedHeader")
+    header.setStyleSheet(
+        f"QLabel#RedHeader {{ background-color:{RED}; color:{RED_TEXT}; font-weight:600; padding:{S(6)}px {S(10)}px; }}"
+    )
+    header.setVisible(False)
+    return header
+
+
+def color_window(window, header=None):
+    """A red title bar with white letters, and a red border (Windows 11, v108.198); elsewhere the red
+    `header` inside the window shows instead. True when Windows coloured the title bar."""
+    from ..win32 import color_title_bar
+
+    try:
+        done = color_title_bar(int(window.winId()), RED, RED_TEXT, RED)
+    except (AttributeError, RuntimeError, TypeError, ValueError):
+        done = False
+    if header is not None:
+        header.setVisible(not done)
+    window._red_title = done
+    return done
+
+
+def shade_editor(win, on):
+    """The editor ghosted (dimmed) behind the Profile Note window while it is open (v108.198)."""
+    shade = getattr(win, "_note_shade", None)
+    if not on:
+        if shade is not None:
+            try:
+                win.removeEventFilter(shade)
+                shade.hide()
+                shade.deleteLater()
+            except RuntimeError:
+                pass
+        win._note_shade = None
+        return None
+    if shade is None:
+        shade = win._note_shade = EditorShade(win)
+    shade.cover()
+    return shade
+
+
+class EditorShade(QWidget):
+    """A dark see-through sheet over the editor: the Profile Note window is what is in use."""
+
+    def __init__(self, win):
+        """Over the whole of `win`, following its size."""
+        super().__init__(win)
+        self.win = win
+        self.setObjectName("EditorShade")
+        self.setAttribute(Qt.WA_StyledBackground, True)
+        self.setStyleSheet("QWidget#EditorShade { background-color: rgba(15, 23, 42, 170); }")
+        win.installEventFilter(self)
+
+    def cover(self):
+        """Over all of the editor, in front."""
+        self.setGeometry(self.win.rect())
+        self.show()
+        self.raise_()
+
+    def eventFilter(self, obj, event):
+        """The editor resized: still over all of it."""
+        try:
+            if obj is self.win and event.type() == QEvent.Resize:
+                self.setGeometry(self.win.rect())
+        except (AttributeError, RuntimeError):
+            pass
+        return False
+
+
+def BUTTON_GAP():
+    """The gap between Save Note and Close, and between Browse… and Clear, so they line up (v108.198)."""
+    from .scaling import P
+
+    return P(8)
 
 
 NOTE_POINTS = 2.0  # without the drop-downs' font: the app's text size and this, as theirs is
@@ -237,11 +328,26 @@ class ProfileNoteDialog(QDialog):
             self.setWindowFlags(self.windowFlags() & ~Qt.WindowContextHelpButtonHint)
         except (AttributeError, TypeError):
             pass
-        layout = QVBoxLayout(self)
-        layout.setSpacing(S(10))
-        intro = QLabel(INTRO)
-        intro.setWordWrap(True)
-        layout.addWidget(intro)
+        # v108.198: a red title bar (Windows 11; else a red header inside), a red frame round the
+        # window, and every line the same distance from the next.
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.setSpacing(0)
+        self.header = red_header(self.windowTitle())
+        outer.addWidget(self.header)
+        self.body = QFrame()
+        self.body.setObjectName("NoteFrame")
+        self.body.setStyleSheet(f"QFrame#NoteFrame {{ border:{max(2, S(3))}px solid {RED}; }}")
+        outer.addWidget(self.body, 1)
+        from .note_pictures import ROW_GAP
+
+        gap = ROW_GAP()
+        layout = self.body_layout = QVBoxLayout(self.body)
+        layout.setContentsMargins(P(14), P(12), P(14), P(12))
+        layout.setSpacing(gap)
+        self.intro = QLabel(INTRO)
+        self.intro.setWordWrap(True)
+        layout.addWidget(self.intro)
         # v108.197: Important under the text above, then the note box.
         self.important_chk = QCheckBox("Important: the profile needs this to work (its name flashes)")
         self.important_chk.setChecked(bool(win.profile_note_important))
@@ -269,15 +375,19 @@ class ProfileNoteDialog(QDialog):
         self._paste_key.activated.connect(self.pictures.paste)
         self._copy_key = QShortcut(QKeySequence(QKeySequence.Copy), self)
         self._copy_key.activated.connect(lambda: copy_to_clipboard(self.pictures.chosen()))
-        # v108.197: the monitor and the game's settings file (the screenshot window is gone).
-        self.capture_panel = CaptureSettingsPanel(win, self)
+        # v108.198: the monitor, the game's settings file, its backup and the black-screen line.
+        self.capture_panel = CaptureSettingsPanel(win, self, say=self.pictures.say)
         layout.addWidget(self.capture_panel)
-        # The profile, when its note was saved, its pictures; Save Note and Close.
+        # The profile, when its note was saved, its pictures: a line each; then Save Note and Close.
+        self.profile_line, self.saved_line, self.pictures_line = QLabel(""), QLabel(""), QLabel("")
+        for line in (self.profile_line, self.saved_line, self.pictures_line):
+            line.setWordWrap(True)
+            layout.addWidget(line)
         bottom = QHBoxLayout()
-        self.where = QLabel("")
-        self.where.setWordWrap(True)
-        bottom.addWidget(self.where, 1)
+        bottom.setSpacing(BUTTON_GAP())
+        bottom.addStretch(1)
         self.save_btn = QPushButton("Save Note")
+        self.save_btn.setObjectName("RedButton")  # v108.198: red, white letters
         self.save_btn.setDefault(True)
         self.save_btn.setToolTip(
             f"Write the note, with its pictures and captions, into {name} at once, and nothing else of the profile."
@@ -285,10 +395,10 @@ class ProfileNoteDialog(QDialog):
             else "No profile file is loaded: the note is kept with the settings. Save as writes it to a profile."
         )
         self.save_btn.clicked.connect(self.save)
-        close = QPushButton("Close")
-        close.clicked.connect(self.reject)
+        self.close_btn = QPushButton("Close")
+        self.close_btn.clicked.connect(self.reject)
         bottom.addWidget(self.save_btn)
-        bottom.addWidget(close)
+        bottom.addWidget(self.close_btn)
         layout.addLayout(bottom)
         self.refresh_where()
         # v108.188: the whole window, the note's text included, in the font of
@@ -312,12 +422,35 @@ class ProfileNoteDialog(QDialog):
             pass
         self.text_edit.setMinimumHeight(self.text_edit.lines_height(NOTE_MIN_LINES))  # v108.195
         self.pictures.fit_height()  # v108.195: the tiles' height in this font
+        self.align_buttons()
         self._fitted = False
 
+    def align_buttons(self):
+        """Browse… above Save Note, Clear above Close, Backup ▾ at the right: one width a column (v108.198)."""
+        panel = self.capture_panel
+        left = [self.save_btn, panel.browse_btn]
+        right = [self.close_btn, panel.clear_btn, panel.backup_btn]
+        widths = []
+        for column in (left, right):
+            for button in column:
+                button.ensurePolished()
+            width = max(b.sizeHint().width() for b in column)
+            for button in column:
+                button.setFixedWidth(width)
+            widths.append(width)
+        return widths
+
+    @property
+    def where(self):
+        """The line of the note's pictures (the last of the three; the name kept from v108.195)."""
+        return self.pictures_line
+
     def refresh_where(self):
-        """The bottom line again (a picture added or removed, a caption typed)."""
-        self.where.setText(where_text(self.win, self.images))
-        return self.where.text()
+        """The three lines again (a picture added or removed, a caption typed)."""
+        lines = where_lines(self.win, self.images)
+        for label, text in zip((self.profile_line, self.saved_line, self.pictures_line), lines):
+            label.setText(text)
+        return lines
 
     def fit_to_app(self):
         """As wide as the Mapper's window and lined up with it (v108.197)."""
@@ -331,10 +464,12 @@ class ProfileNoteDialog(QDialog):
         self._fitted = True
 
     def showEvent(self, event):
-        """Shown the first time: as wide as the Mapper's window."""
+        """Shown the first time: as wide as the Mapper's window, its title bar red, the editor ghosted."""
         super().showEvent(event)
         if not getattr(self, "_fitted", True):
             self.fit_to_app()
+            color_window(self, self.header)
+            shade_editor(self.win, True)
 
     def start_capture(self):
         """Image Capture… (v108.197): the prompt, and each Print Screen saved into the note."""
@@ -343,10 +478,15 @@ class ProfileNoteDialog(QDialog):
         return start_image_capture(self)
 
     def done(self, result):
-        """Closed (Save Note or Close): a capture still running ends (its pictures are saved)."""
+        """Closed (Save Note or Close): a capture still running ends (its pictures are saved), the
+        pictures opened in Windows are no longer watched, and the editor is itself again."""
         from .image_capture import end_image_capture
 
         end_image_capture(self.win, "the Profile Note window was closed")
+        timer = getattr(self, "_edit_timer", None)
+        if timer is not None:
+            timer.stop()
+        shade_editor(self.win, False)
         super().done(result)
 
     def save(self):

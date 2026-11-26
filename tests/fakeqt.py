@@ -706,9 +706,12 @@ class QWidget(QObject):
 
     # visibility
     def show(self):
+        was = self._visible_flag
         self._visible_flag = True
         if self.isWindow():
             send_event(self, "Show")
+            if not was:  # as Qt: a window being shown gets its showEvent
+                _guard(self.showEvent, QEvent(QEvent.Show))
 
     def hide(self):
         self._visible_flag = False

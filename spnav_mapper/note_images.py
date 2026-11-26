@@ -33,8 +33,8 @@ MAX_IMAGES = 64  # per note: more are not added
 MAX_PAGES = 40  # pages in one set: a walk through a game's settings, tab after tab
 SET_ID = re.compile(r"^[0-9a-f]{4,32}$")
 MAX_IMAGE_BYTES = 16 * 1024 * 1024  # one picture, decoded; a 4K PNG of a settings menu is 2-5 MB
-CAPTION_MAX = 80  # a caption as kept (those typed before v108.197 may be this long)
-CAPTION_TYPED = 40  # v108.197: a caption as typed now, at most (Don)
+CAPTION_MAX = 120  # a caption as kept (v108.200; 80 before)
+CAPTION_TYPED = 120  # a caption as typed, at most (Don: 40 in v108.197, 120 from v108.200)
 HALF_PREFERENCE = "note_images_half"  # v108.196: ui_preferences.json: True to save new pictures at half size
 CLIP_MIME = "application/x-spnav-note-image"  # the clipboard's copy, with caption and date
 TAKEN_FORMAT = "%Y-%m-%d %H:%M"
@@ -166,6 +166,57 @@ def set_pages(images, image):
     if not set_id:
         return [image]
     return sorted((i for i in images if i.get("set") == set_id), key=lambda i: i.get("page", 0))
+
+
+def tidy_sets(images, renumber=True):
+    """The note's sets put right (v108.200), in place; returns `images`.
+
+    Each set's pages are next to each other, where its first page is, in the
+    order of their page numbers, numbered 1, 2, 3… again; a set left with
+    one picture (its other pages removed or taken out) is a picture on its
+    own again. With `renumber` False the pages are only put together.
+    """
+    groups, by_set = [], {}
+    for image in images:
+        set_id = image.get("set")
+        if set_id and set_id in by_set:
+            by_set[set_id].append(image)
+            continue
+        group = [image]
+        groups.append(group)
+        if set_id:
+            by_set[set_id] = group
+    tidy = []
+    for group in groups:
+        if group[0].get("set"):
+            group.sort(key=lambda i: int(i.get("page") or 0))  # stable: list order for equal pages
+            if not renumber:
+                pass
+            elif len(group) == 1:
+                group[0].pop("set", None)
+                group[0].pop("page", None)
+            else:
+                for number, image in enumerate(group, 1):
+                    image["page"] = number
+        tidy.extend(group)
+    images[:] = tidy
+    return images
+
+
+def set_ids(images):
+    """The note's sets, in order: [(set id, its pages)] (v108.200)."""
+    out, seen = [], set()
+    for image in images:
+        set_id = image.get("set")
+        if set_id and set_id not in seen:
+            seen.add(set_id)
+            out.append((set_id, set_pages(images, image)))
+    return out
+
+
+def next_page(images, set_id):
+    """The page number after the last of the set `set_id` (1 for a set with no pages here)."""
+    return 1 + max([int(i.get("page") or 0) for i in images if i.get("set") == set_id] or [0])
 
 
 def page_text(image, images=None):

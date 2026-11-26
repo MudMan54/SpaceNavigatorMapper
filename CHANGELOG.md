@@ -5,6 +5,49 @@ with every update since. The user's README is the PDF reference manual,
 `spnav_mapper/resources/SpaceNavigator_Mapper_README.pdf`: right-click the
 "SpaceNavigator Mapper" title in the app to open it.
 
+## v108.200 — Profile Edit; sets edited; the note window's colours and wheel
+
+Don's list after v108.199.
+
+**Profile Note window**
+
+- **The mouse wheel** over the thumbnails scrolls them sideways, a
+  thumbnail a notch.
+- **Captions** up to **120 characters** (40 before).
+- **Image Capture…** red with white letters; **Backup ▾** green with
+  **black** letters; the other buttons under the thumbnails (Add Image…,
+  Paste, View, Compare, Copy, Copy to Profiles…, Select All, Remove) in the
+  Auto Load selector's colours: dark slate, light letters, a thin frame.
+- **Close, then Save Note** at the right; Browse… over Close, Clear over
+  Save Note, Backup ▾ under Clear, one width a column as before.
+- **Monitor Selected:** instead of *Monitor:*.
+- **Sets**: selecting one picture of a set selects (and highlights) the
+  whole set, its pages with a **double green border**. Pages can be added
+  (Add Image to this Set…, Paste into this Set), moved (Move Page Left /
+  Right), taken out (Take out of this Set) and removed (Remove this page,
+  Remove the set); a picture on its own can start a set (Add Image… /
+  Paste into a Set with this) or go into one (Put into Set N); two or more
+  selected pictures can be joined (Join the Selected into One Set). Pages
+  are numbered again after each change; a set left with one page is a
+  picture on its own. All in the thumbnails' right-click menu; Save Note
+  writes them, and the warning on Close counts them as changes.
+- **Image Capture: in the set or separate.** The Image Capture window has
+  *Save each picture:* **in this capture's set** (as before), **in the
+  selected set** (shown when a set or one picture was selected in the note
+  window: each picture is its next page) or **separate**. It can be changed
+  between pictures.
+
+**Editor**
+
+- **Profile Edit** in Target's row, after Target: it opens the profile's
+  note (as a right-click on the profile's name and Options > Profile Note…
+  do), in the drop-downs' font. Target, Profile Edit, Save/Reload, Save as
+  and Load: the same gap between all, each at least its text's width,
+  Profile Edit to Load sharing the room equally, the row still from
+  *Profile:* to the Auto Load selector's end. Target gives up width for
+  them; the editor is no wider and the credit keeps its size.
+- Untested on Windows, like v108.178 to v108.199.
+
 ## v108.199 — A warning before the Profile Note window closes with changes
 
 Don's request after v108.198.

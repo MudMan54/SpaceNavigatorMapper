@@ -31,7 +31,7 @@ from ..image_zoom import (
     stepped,
     zoom_about,
 )
-from ..note_images import image_label
+from ..note_images import CAPTION_TYPED, image_label
 from .note_pictures import open_in_windows, pixmap_of
 from .scaling import S
 
@@ -322,9 +322,10 @@ class ImageViewer(QWidget):
 
         self.owner = owner
         self.caption_edit = CaptionEdit()
-        self.caption_edit.setPlaceholderText("Caption (at most 40 characters)")
+        self.caption_edit.setPlaceholderText(f"Caption (at most {CAPTION_TYPED} characters)")
         self.caption_edit.setToolTip(
-            "The picture's caption (at most 40 characters): shown under its thumbnail; Save Note writes it."
+            f"The picture's caption (at most {CAPTION_TYPED} characters): shown under its thumbnail; "
+            "Save Note writes it."
         )
         self.caption_edit.textEdited.connect(self._caption_typed)
         close = _button("Close", "Close the viewer (Esc).", self.close)

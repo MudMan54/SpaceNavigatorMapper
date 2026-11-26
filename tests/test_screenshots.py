@@ -448,7 +448,32 @@ def test_a_long_caption_waits_then_moves_and_comes_round_again():
     assert (ticker.offset, ticker.pause) == (0, ni.PAUSE_MS)  # round again: at its start, waiting
 
 
-def test_captions_are_typed_up_to_40_characters_and_older_ones_kept():
-    assert ni.CAPTION_TYPED == 40 and ni.CAPTION_MAX == 80
-    long = "x" * 60
-    assert ni.clean_caption(long) == long  # one kept from before v108.197 is not cut
+def test_captions_are_typed_up_to_120_characters():
+    # v108.200 (Don): 120 characters (40 from v108.197; 80 kept before).
+    assert ni.CAPTION_TYPED == 120 and ni.CAPTION_MAX == 120
+    long = "x" * 120
+    assert ni.clean_caption(long) == long and ni.clean_caption(long + "yz") == long
+
+
+def test_sets_are_put_right():
+    # v108.200: each set's pages together where its first page is, in page order, numbered again;
+    # a set of one, a picture on its own; renumber=False only puts the pages together.
+    a = {"data": "a", "set": "aaaa", "page": 2}
+    b = {"data": "b"}
+    c = {"data": "c", "set": "aaaa", "page": 5}
+    d = {"data": "d", "set": "bbbb", "page": 3}
+    e = {"data": "e", "set": "aaaa", "page": 1}
+    images = [a, b, c, d, e]
+    ni.tidy_sets(images, renumber=False)
+    assert [i["data"] for i in images] == ["e", "a", "c", "b", "d"] and c["page"] == 5
+    ni.tidy_sets(images)
+    assert [(i["data"], i.get("page")) for i in images] == [
+        ("e", 1),
+        ("a", 2),
+        ("c", 3),
+        ("b", None),
+        ("d", None),
+    ]
+    assert "set" not in d
+    assert ni.next_page(images, "aaaa") == 4 and ni.next_page(images, "cccc") == 1
+    assert [(sid, len(pages)) for sid, pages in ni.set_ids(images)] == [("aaaa", 3)]

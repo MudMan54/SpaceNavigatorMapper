@@ -13,7 +13,7 @@ do not each need their own screenshots.
 import os
 import tempfile
 
-from PyQt5.QtCore import QBuffer, QByteArray, QIODevice, QMimeData, Qt, QTimer
+from PyQt5.QtCore import QBuffer, QByteArray, QEvent, QIODevice, QMimeData, QObject, Qt, QTimer
 from PyQt5.QtGui import QImage, QPixmap
 from PyQt5.QtWidgets import (
     QApplication,
@@ -36,6 +36,7 @@ from ..note_images import (
     CAPTION_TYPED,
     CLIP_MIME,
     HALF_PREFERENCE,
+    MAX_PAGES,
     clean_caption,
     clip_payload,
     half_size,
@@ -46,11 +47,15 @@ from ..note_images import (
     images_from_clip,
     merge_images,
     new_image,
+    new_set_id,
+    next_page,
     page_text,
     profiles_for_copy,
     report_text,
+    set_ids,
     set_pages,
     size_text,
+    tidy_sets,
 )
 from ..paths import CONFIG_DIR
 from .scaling import P, S
@@ -63,6 +68,47 @@ HALF_TIP = (
     "settings menu is 2-5 MB at full size)."
 )
 CHECK_D = 26  # the selection's check mark on a thumbnail, round, in P() pixels (v108.195; v108.198)
+
+
+def FRAME():
+    """(the room for a tile's frame, its thin line) (v108.200): a selected set has a double frame
+    that fills the room; any other tile a thin line inside it, so nothing moves."""
+    room = max(5, P(6))
+    return room, min(room, max(1, S(2)))
+
+
+def tile_sheet(selected, in_set):
+    """A tile's frame (v108.200): thin and gray; thin and green when selected; a double green
+    frame when it is a page of a selected set (selecting one page selects the whole set)."""
+    room, thin = FRAME()
+    if selected and in_set:
+        return f"QFrame#NoteThumb {{ border:{room}px double #16a34a; border-radius:{S(6)}px; margin:0px; }}"
+    colour = "#16a34a" if selected else "#334155"
+    return (
+        f"QFrame#NoteThumb {{ border:{thin}px solid {colour}; border-radius:{S(6)}px; "
+        f"margin:{room - thin}px; }}"
+    )
+
+
+class WheelScroll(QObject):
+    """The mouse wheel over the thumbnails scrolls them sideways (v108.200)."""
+
+    def __init__(self, strip):
+        """The filter for the strip `strip`'s row of thumbnails."""
+        super().__init__(strip)
+        self.strip = strip
+
+    def eventFilter(self, obj, event):
+        """A wheel turn over the row: the row scrolls; anything else goes on as before."""
+        try:
+            if event.type() != QEvent.Wheel:
+                return False
+            delta = event.angleDelta()
+            amount = delta.y() or delta.x()
+        except (AttributeError, RuntimeError):
+            return False
+        self.strip.wheel_scroll(amount)
+        return True
 
 
 def check_sheet():
@@ -330,17 +376,20 @@ def picture_edited(owner, image, data, path=""):
 # --- The note's pictures, kept and written -----------------------------------
 
 
-def add_note_images(win, images, what="Screenshot added to the note"):
+def add_note_images(win, images, what="Screenshot added to the note", group=False):
     """Add pictures to the loaded profile's note and write it into the profile file at once.
 
     Returns (merge report, status message). With no profile file loaded the
-    pictures are kept with the settings, like any other change.
+    pictures are kept with the settings, like any other change. `group`
+    (v108.200): a page added to a set is put with its set's other pages.
     """
     from .profile_note_dialog import write_loaded_note
 
     merged, report = merge_images(win.profile_note_images, images)
     if not (report["added"] or report["replaced"]):
         return report, f"Screenshot not added: {report_text(report)}"
+    if group:
+        tidy_sets(merged, renumber=False)
     win.profile_note_images = merged
     return report, write_loaded_note(win, what)
 
@@ -384,7 +433,7 @@ class NoteThumb(QFrame):
             on_double_click=lambda: strip.edit_caption(self.index),
         )
         self.caption.setFixedWidth(width)
-        self.caption.setToolTip("The caption. Double-click to type it (at most 40 characters).")
+        self.caption.setToolTip(f"The caption. Double-click to type it (at most {CAPTION_TYPED} characters).")
         layout.addWidget(self.caption)
         page = page_text(image, strip.images)  # v108.191: "page 2 of 3" in a set
         self.taken = QLabel(" · ".join(p for p in (image.get("taken") or "", page) if p))
@@ -405,7 +454,7 @@ class NoteThumb(QFrame):
         self.picture.mousePressEvent = self._picture_pressed
         self.picture.mouseDoubleClickEvent = self._picture_double_clicked
         self._show_selected(False)
-        self.setFixedWidth(width + S(12) + 2 * S(2))  # v108.195: and its frame
+        self.setFixedWidth(width + S(12) + 2 * FRAME()[0])  # v108.195: and its frame (v108.200)
         self.contextMenuEvent = self._menu
 
     def _picture_pressed(self, event=None):
@@ -428,9 +477,10 @@ class NoteThumb(QFrame):
         self.strip.select_set(self.index, on)
 
     def _show_selected(self, on):
-        """A selected tile has a green frame (the same width unselected, so nothing moves)."""
-        colour = "#16a34a" if on else "#334155"
-        self.setStyleSheet(f"QFrame#NoteThumb {{ border:{S(2)}px solid {colour}; border-radius:{S(6)}px; }}")
+        """A selected tile has a green frame, a page of a set a double one (v108.200); the same room
+        unselected, so nothing moves."""
+        self.selected_look = bool(on)
+        self.setStyleSheet(tile_sheet(bool(on), bool(self.image.get("set"))))
         self.select.setStyleSheet(check_sheet())
 
     def _remove_entries(self):
@@ -444,6 +494,37 @@ class NoteThumb(QFrame):
             )
         return (("Remove", lambda: strip.remove([self.index])),)
 
+    def _set_entries(self):
+        """v108.200: adding to a set, its pages' order, taking a page out, joining pictures into one."""
+        strip, index = self.strip, self.index
+        members = strip.members(index)
+        entries = []
+        if len(members) > 1:
+            first, last = members.index(index) == 0, members.index(index) == len(members) - 1
+            entries += [
+                ("Add Image to this Set…", lambda: strip.add_files(into=index), True),
+                ("Paste into this Set", lambda: strip.paste(into=index), True),
+                ("Move Page Left", lambda: strip.move_page(index, -1), not first),
+                ("Move Page Right", lambda: strip.move_page(index, 1), not last),
+                ("Take out of this Set", lambda: strip.take_out_of_set(index), True),
+            ]
+        else:
+            entries += [
+                ("Add Image to a Set with this…", lambda: strip.add_files(into=index), True),
+                ("Paste into a Set with this", lambda: strip.paste(into=index), True),
+            ]
+            for number, (set_id, pages) in enumerate(set_ids(strip.images), 1):
+                entries.append(
+                    (
+                        f"Put into Set {number} ({len(pages)} pages)",
+                        lambda sid=set_id: strip.put_into_set(index, sid),
+                        len(pages) < MAX_PAGES,
+                    )
+                )
+        if strip.can_join():
+            entries.append(("Join the Selected into One Set", strip.join_selected, True))
+        return entries
+
     def _menu(self, event=None):
         """Right-click: what can be done with this picture."""
         strip = self.strip
@@ -451,16 +532,26 @@ class NoteThumb(QFrame):
         from .profile_note_dialog import note_font
 
         menu.setFont(note_font(strip.dialog.win))  # v108.192: the drop-downs' font
-        for label, action in (
-            ("Open", lambda: strip.view(self.index)),
-            ("Caption…", lambda: strip.edit_caption(self.index)),
-            ("Compare with…", lambda: strip.compare(first=self.index)),
-            ("Open in Windows", lambda: open_in_windows(self.image, strip.dialog)),
-            ("Copy  (Ctrl+C)", lambda: copy_to_clipboard([self.image])),
-            ("Copy to Profiles…", lambda: strip.copy_to_profiles([self.image])),
-            ("Save as File…", lambda: strip.save_file(self.image)),
-        ) + self._remove_entries():
-            menu.addAction(label).triggered.connect(lambda _checked=False, act=action: act())
+        groups = (
+            (
+                ("Open", lambda: strip.view(self.index), True),
+                ("Caption…", lambda: strip.edit_caption(self.index), True),
+                ("Compare with…", lambda: strip.compare(first=self.index), True),
+                ("Open in Windows", lambda: open_in_windows(self.image, strip.dialog), True),
+                ("Copy  (Ctrl+C)", lambda: copy_to_clipboard([self.image]), True),
+                ("Copy to Profiles…", lambda: strip.copy_to_profiles([self.image]), True),
+                ("Save as File…", lambda: strip.save_file(self.image), True),
+            ),
+            tuple(self._set_entries()),
+            tuple(entry + (True,) for entry in self._remove_entries()),
+        )
+        for number, group in enumerate(groups):
+            if number:
+                menu.addSeparator()
+            for label, action, enabled in group:
+                item = menu.addAction(label)
+                item.setEnabled(bool(enabled))
+                item.triggered.connect(lambda _checked=False, act=action: act())
         try:
             position = event.globalPos()
         except AttributeError:
@@ -492,6 +583,8 @@ class NoteThumbStrip(QWidget):
         self.row.setContentsMargins(S(4), S(4), S(4), S(4))
         self.row.setSpacing(S(8))
         self.scroll.setWidget(self.row_widget)
+        self._wheel = WheelScroll(self)  # v108.200: the mouse wheel scrolls the thumbnails
+        self.scroll.viewport().installEventFilter(self._wheel)
         layout.addWidget(self.scroll)
         self.empty = QLabel(
             "No pictures yet. Image Capture… saves the game's settings as you take them with Print Screen; "
@@ -502,6 +595,7 @@ class NoteThumbStrip(QWidget):
         buttons = self.button_row = QHBoxLayout()
         buttons.setSpacing(S(6))
         self.capture_btn = QPushButton("Image Capture…")  # v108.197
+        self.capture_btn.setObjectName("RedButton")  # v108.200: red, white letters
         self.capture_btn.setToolTip(
             "Save the game's settings as pictures: ALT+TAB to the game, then each Print Screen is saved "
             "into the note, the pictures of one capture as one set of pages. End Capture when done."
@@ -553,6 +647,8 @@ class NoteThumbStrip(QWidget):
         ):
             if buttons.count():
                 buttons.addStretch(1)  # v108.195: the same room between each, across the width
+            if button is not self.capture_btn:
+                button.setObjectName("StripButton")  # v108.200: the Auto Load selector's colours
             buttons.addWidget(button)
         layout.addLayout(buttons)
         self.message = QLabel("")
@@ -563,7 +659,8 @@ class NoteThumbStrip(QWidget):
 
     # --- showing ---
     def refresh(self):
-        """Show the pictures again (after one was added or removed)."""
+        """Show the pictures again (after one was added or removed); the selected stay selected (v108.200)."""
+        chosen = {id(tile.image) for tile in self.tiles if tile.select.isChecked()}
         for tile in self.tiles:
             self.row.removeWidget(tile)
             tile.setParent(None)
@@ -573,6 +670,11 @@ class NoteThumbStrip(QWidget):
             self.row.takeAt(0)
         for index, image in enumerate(self.images):
             tile = NoteThumb(self, image, index)
+            if id(image) in chosen:
+                tile.select.blockSignals(True)
+                tile.select.setChecked(True)
+                tile.select.blockSignals(False)
+                tile._show_selected(True)
             self.tiles.append(tile)
             self.row.addWidget(tile)
         self.row.addStretch(1)
@@ -616,7 +718,7 @@ class NoteThumbStrip(QWidget):
         font = getattr(self.dialog, "note_font", None) or self.font()
         line = QFontMetrics(font).height()
         caption = line + S(10)  # the caption box (ticker.TickerBox.sizeHint())
-        height = 2 * S(6) + 2 * S(2) + P(THUMB_H) + 2 * S(4) + line + caption  # margins, frame
+        height = 2 * S(6) + 2 * FRAME()[0] + P(THUMB_H) + 2 * S(4) + line + caption  # margins, frame
         for tile in self.tiles[:1]:
             try:
                 tile.ensurePolished()
@@ -635,6 +737,16 @@ class NoteThumbStrip(QWidget):
         height = self.tile_height() + 2 * S(4) + bar + S(6)  # the row's margins, the bar, the frame
         self.scroll.setFixedHeight(height)
         return height
+
+    def wheel_scroll(self, amount):
+        """The mouse wheel (v108.200): a notch (120) scrolls the row one thumbnail; toward you, to the right."""
+        bar = self.scroll.horizontalScrollBar()
+        try:
+            step = (self.tiles[0].maximumWidth() if self.tiles else P(THUMB_W)) + self.row.spacing()
+            bar.setValue(bar.value() - round(int(amount) * step / 120))
+            return bar.value()
+        except (AttributeError, RuntimeError, TypeError, ValueError):
+            return None
 
     def changed(self):
         """A picture or a caption changed: the window's bottom line (Save Note writes it)."""
@@ -731,28 +843,132 @@ class NoteThumbStrip(QWidget):
         self.say(f"{what}: {report_text(report)}. Save Note writes the note with them.")
         return report
 
-    def add_files(self):
-        """Add Image…: PNG or JPEG files."""
+    def add_files(self, into=None):
+        """Add Image…: PNG or JPEG files (v108.200: `into`, the index of a picture: into its set)."""
         paths, _ = QFileDialog.getOpenFileNames(
             self.dialog, "Add Image", os.path.expanduser("~"), "Images (*.png *.jpg *.jpeg)"
         )
         paths = [paths] if isinstance(paths, str) and paths else list(paths or ())
         images = [i for i in (image_from_file(p) for p in paths) if i]
+        if images and into is not None:
+            return self.add_to_set(into, images, "Added to the set")
         if images:
             return self.add(images, "Added")
         if paths:
             self.say("Those files could not be read as PNG or JPEG pictures.")
         return None
 
-    def paste(self):
-        """Paste the clipboard's picture(s)."""
+    def paste(self, into=None):
+        """Paste the clipboard's picture(s) (v108.200: `into`, the index of a picture: into its set)."""
         images = clipboard_images()
         if not images:
             self.say(
                 "The clipboard holds no picture. Win+Shift+S takes a screenshot of a part of the screen."
             )
             return None
+        if into is not None:
+            return self.add_to_set(into, images, "Pasted into the set")
         return self.add(images, "Pasted")
+
+    # --- sets (v108.200): pages added, moved, taken out; pictures joined into one set ---
+    def _set_changed(self, text):
+        """The sets changed: put them right, show them again, and say so (Save Note writes them)."""
+        tidy_sets(self.images)
+        self.refresh()
+        self.changed()
+        self.say(f"{text}. Save Note writes the note with it.")
+
+    def add_to_set(self, index, images, what="Added to the set"):
+        """Pictures added to the set of the `index`th picture, after its last page; a picture in no
+        set and they become a new set. The merge report."""
+        if not 0 <= index < len(self.images):
+            return None
+        target = self.images[index]
+        if not target.get("set"):
+            target["set"], target["page"] = new_set_id(), 1
+        set_id = target["set"]
+        room = MAX_PAGES - len(set_pages(self.images, target))
+        page = next_page(self.images, set_id)
+        incoming = []
+        for image in list(images)[: max(0, room)]:
+            image = dict(image)
+            image["set"], image["page"] = set_id, page
+            page += 1
+            incoming.append(image)
+        merged, report = merge_images(self.images, incoming)
+        self.images[:] = merged
+        full = len(images) - len(incoming)
+        text = f"{what}: {report_text(report)}"
+        if full:
+            text += f"; {full} left out (a set holds {MAX_PAGES} pages)"
+        self._set_changed(text)
+        return report
+
+    def move_page(self, index, step):
+        """A page of a set one place to the left (`step` -1) or right (+1): it swaps with its neighbour."""
+        members = self.members(index)
+        if len(members) < 2 or index not in members:
+            return False
+        place = members.index(index) + int(step)
+        if not 0 <= place < len(members):
+            return False
+        here, there = self.images[index], self.images[members[place]]
+        here["page"], there["page"] = there.get("page", 0), here.get("page", 0)
+        self._set_changed(f"Page moved {'left' if step < 0 else 'right'}")
+        return True
+
+    def take_out_of_set(self, index):
+        """A page taken out of its set: a picture on its own, after the set (the set keeps the rest)."""
+        members = self.members(index)
+        if len(members) < 2:
+            return False
+        image = self.images.pop(index)
+        image.pop("set", None)
+        image.pop("page", None)
+        last = max(n for n in members if n != index)  # the set's last page, before the pop
+        self.images.insert(last + 1 if last < index else last, image)
+        self._set_changed("Taken out of the set")
+        return True
+
+    def put_into_set(self, index, set_id):
+        """A picture on its own put into the set `set_id`, as its last page."""
+        if not 0 <= index < len(self.images) or self.images[index].get("set"):
+            return False
+        if sum(1 for i in self.images if i.get("set") == set_id) >= MAX_PAGES:
+            self.say(f"That set is full: a set holds {MAX_PAGES} pages.")
+            return False
+        image = self.images[index]
+        image["set"], image["page"] = set_id, next_page(self.images, set_id)
+        self._set_changed("Put into the set")
+        return True
+
+    def can_join(self):
+        """True when two or more pictures are selected and they are not all one set already."""
+        chosen = self.selected()
+        if len(chosen) < 2:
+            return False
+        sets = {self.images[n].get("set") for n in chosen}
+        return not (len(sets) == 1 and None not in sets and "" not in sets)
+
+    def join_selected(self):
+        """Join the Selected into One Set: the selected pictures become one set, in their order,
+        where the first of them is."""
+        if not self.can_join():
+            return False
+        chosen = self.selected()
+        if len(chosen) > MAX_PAGES:
+            self.say(f"A set holds {MAX_PAGES} pages: select fewer pictures.")
+            return False
+        set_id = new_set_id()
+        picked = [self.images[n] for n in chosen]
+        for page, image in enumerate(picked, 1):
+            image["set"], image["page"] = set_id, page
+        taken = set(chosen)
+        before = [i for n, i in enumerate(self.images) if n not in taken and n < chosen[0]]
+        after = [i for n, i in enumerate(self.images) if n not in taken and n > chosen[0]]
+        self.images[:] = before + picked + after
+        self._set_changed(f"{len(picked)} pictures joined into one set")
+        return True
 
     def view(self, index=0):
         """Open the `index`th picture in the viewer."""
@@ -800,6 +1016,7 @@ class NoteThumbStrip(QWidget):
             return False
         for index in indexes:
             del self.images[index]
+        tidy_sets(self.images)  # v108.200: the pages left numbered again; a set of one, a picture
         self.refresh()
         self.say(f"{count} removed. Save Note writes the note without them.")
         return True
@@ -837,7 +1054,7 @@ class NoteThumbStrip(QWidget):
 
 
 def caption_limit(caption):
-    """How long a caption may be typed: 40 characters, or as long as one kept from before (nothing is cut)."""
+    """How long a caption may be typed: 120 characters (v108.200), or as long as one kept from before."""
     return max(CAPTION_TYPED, len(caption or ""))
 
 
@@ -853,7 +1070,7 @@ def caption_prompt(parent, win, caption):
     layout.addWidget(QLabel(f"The picture's caption (at most {CAPTION_TYPED} characters):"))
     box = QLineEdit(caption)
     box.setMaxLength(caption_limit(caption))
-    box.setMinimumWidth(S(420))
+    box.setMinimumWidth(S(760))  # v108.200: room for 120 characters
     layout.addWidget(box)
     buttons = QHBoxLayout()
     buttons.addStretch(1)

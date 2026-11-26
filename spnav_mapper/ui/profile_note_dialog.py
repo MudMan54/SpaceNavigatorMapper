@@ -38,7 +38,7 @@ from PyQt5.QtWidgets import (
     QWidget,
 )
 
-from ..note_images import CLIP_MIME, image_mark
+from ..note_images import CLIP_MIME, image_mark, tidy_sets
 from ..paths import CONFIG_DIR
 from ..profile_note import (
     FLASH_MS,
@@ -224,8 +224,11 @@ def unsaved_changes(win, text, important, images):
         changed.append("Important")
     if [p[0] for p in now[2]] != [p[0] for p in saved[2]]:
         changed.append("the pictures")
-    elif now[2] != saved[2]:
-        changed.append("the captions")
+    else:
+        if [p[1] for p in now[2]] != [p[1] for p in saved[2]]:
+            changed.append("the captions")
+        if [p[2:] for p in now[2]] != [p[2:] for p in saved[2]]:
+            changed.append("the sets")  # v108.200: pages added, moved, taken out, joined
     return changed
 
 
@@ -465,8 +468,8 @@ class ProfileNoteDialog(QDialog):
         self.save_btn.clicked.connect(self.save)
         self.close_btn = QPushButton("Close")
         self.close_btn.clicked.connect(self.reject)
+        bottom.addWidget(self.close_btn)  # v108.200: Close, then Save Note at the right
         bottom.addWidget(self.save_btn)
-        bottom.addWidget(self.close_btn)
         layout.addLayout(bottom)
         self.refresh_where()
         # v108.188: the whole window, the note's text included, in the font of
@@ -494,10 +497,11 @@ class ProfileNoteDialog(QDialog):
         self._fitted = False
 
     def align_buttons(self):
-        """Browse… above Save Note, Clear above Close, Backup ▾ at the right: one width a column (v108.198)."""
+        """Browse… above Close, Clear above Save Note, Backup ▾ at the right: one width a column
+        (v108.198; v108.200 Save Note after Close)."""
         panel = self.capture_panel
-        left = [self.save_btn, panel.browse_btn]
-        right = [self.close_btn, panel.clear_btn, panel.backup_btn]
+        left = [self.close_btn, panel.browse_btn]
+        right = [self.save_btn, panel.clear_btn, panel.backup_btn]
         widths = []
         for column in (left, right):
             for button in column:
@@ -577,6 +581,7 @@ class ProfileNoteDialog(QDialog):
 
     def save(self):
         """Save Note: keep the text, Important and the screenshots, write them to the profile file, and close."""
+        tidy_sets(self.images)  # v108.200: each set's pages together and numbered 1, 2, 3…
         save_note(self.win, self.text_edit.toPlainText(), self.important_chk.isChecked(), self.images)
         self.accept()
 

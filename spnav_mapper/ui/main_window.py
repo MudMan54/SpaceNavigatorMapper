@@ -51,7 +51,7 @@ from .image_capture import install_capture
 from .keyboard_popup import KeyboardPopup
 from .profile_buttons import ButtonRow, TargetRow
 from .profile_marquee import ProfileDisplay, ScrollingLineEdit
-from .profile_note_dialog import install_profile_note
+from .profile_note_dialog import install_profile_note, open_profile_note
 from .profiles import ProfilesMixin
 from .scaling import (
     S,
@@ -109,6 +109,10 @@ def _give_refresh_space_to_credit(header, row, button, labels, most=1.6, step=0.
 TARGET_TIP = (
     "Turns key output on or off. In Auto Load it follows the target program: on while it is in "
     "front.\nIt flashes while the Mapper itself, not its target, is in front."
+)
+PROFILE_EDIT_TIP = (  # v108.200
+    "Open the profile's note: what the profile needs to work with the game, its binds and settings, "
+    "and the game's screenshots.\nA right-click on the profile's name opens it too."
 )
 BUTTON_TIPS = {
     side: (
@@ -288,6 +292,12 @@ class MainWindow(ProfilesMixin, TargetsMixin, AutoProfilesMixin, WindowChromeMix
         self.target_btn.setCheckable(True)
         self.target_btn.toggled.connect(self._on_target_button_toggled)
         set_readable_height(self.target_btn, S(52))
+        # v108.200: Profile Edit, after Target: the profile's note (as a right-click on its name).
+        self.profile_edit_btn = ScaledHeaderButton("Profile Edit")
+        self.profile_edit_btn.setObjectName("ProfileEditButton")
+        set_readable_height(self.profile_edit_btn, S(48))
+        self.profile_edit_btn.clicked.connect(lambda _checked=False: open_profile_note(self))
+        self.profile_edit_btn.setToolTip(PROFILE_EDIT_TIP)
         save_btn = ScaledHeaderButton("Save/Reload")
         set_readable_height(save_btn, S(48))
         save_btn.clicked.connect(self.save_reload_config)
@@ -314,10 +324,10 @@ class MainWindow(ProfilesMixin, TargetsMixin, AutoProfilesMixin, WindowChromeMix
             # Positive layout stretch otherwise turns tiny text into a wide
             # rectangular button. Maximum follows the styled text-size hint
             # and adjusts whenever Target/Save/Load changes its label.
-            for button in (self.target_btn, save_btn, saveb, loadb):
+            for button in (self.target_btn, self.profile_edit_btn, save_btn, saveb, loadb):
                 button.setMinimumWidth(0)
                 button.setSizePolicy(QtWidgets.QSizePolicy.Maximum, QtWidgets.QSizePolicy.Fixed)
-        # v108.165: Save/Reload, Save as and Load share, equally, the room from
+        # v108.165: Save/Reload, Save as and Load (v108.200: Profile Edit first) share, equally, the room from
         # Target to where the profile name box ends; Target keeps its width.
         # v108.193: the row starts where Profile: starts and ends where the Auto
         # Load selector ends, in every Display size (v108.197: without the camera button).
@@ -326,7 +336,7 @@ class MainWindow(ProfilesMixin, TargetsMixin, AutoProfilesMixin, WindowChromeMix
             self.profile_display,
             self.auto_chk,
             self.target_btn,
-            (save_btn, saveb, loadb),
+            (self.profile_edit_btn, save_btn, saveb, loadb),
             S(8),
             compact=_ui_scaling.UI_SIZE_FACTOR < 1.0,
         )
@@ -520,15 +530,21 @@ class MainWindow(ProfilesMixin, TargetsMixin, AutoProfilesMixin, WindowChromeMix
             /* v108.195: every button shows that it is pressed: a darker face while held down. */
             QPushButton:pressed { background-color: #1e3a8a; color: #ffffff; }
             QPushButton:checked:pressed { background-color: #15803d; color: #000000; }
-            /* v108.198: red and green buttons (Save Note, End Capture; Backup) with white text. */
+            /* v108.198: red buttons (Save Note, End Capture; v108.200 Image Capture…) with white text. */
             QPushButton#RedButton { background-color: #dc2626; color: #ffffff; }
             QPushButton#RedButton:hover { background-color: #ef4444; }
             QPushButton#RedButton:pressed { background-color: #991b1b; color: #ffffff; }
             QPushButton#RedButton:disabled { background-color: #7f1d1d; color: #fca5a5; }
-            QPushButton#GreenButton { background-color: #16a34a; color: #ffffff; }
-            QPushButton#GreenButton:hover { background-color: #22c55e; }
-            QPushButton#GreenButton:pressed { background-color: #166534; color: #ffffff; }
-            QPushButton#GreenButton:disabled { background-color: #14532d; color: #86efac; }
+            /* v108.200: Backup ▾ green with black letters (Don). */
+            QPushButton#GreenButton { background-color: #16a34a; color: #000000; }
+            QPushButton#GreenButton:hover { background-color: #22c55e; color: #000000; }
+            QPushButton#GreenButton:pressed { background-color: #166534; color: #000000; }
+            QPushButton#GreenButton:disabled { background-color: #14532d; color: #052e16; }
+            /* v108.200: the buttons under the note's thumbnails, in the Auto Load selector's colours. */
+            QPushButton#StripButton { background-color: #1f2937; color: #e5e7eb; border: 1px solid #334155; }
+            QPushButton#StripButton:hover { background-color: #374151; }
+            QPushButton#StripButton:pressed { background-color: #111827; color: #ffffff; }
+            QPushButton#StripButton:disabled { color: rgba(148,163,184,0.55); }
             QPushButton#TargetButton { background-color: #374151; color: #e5e7eb; }
             QPushButton#TargetButton:pressed { background-color: #1f2937; color: #ffffff; }
             /* Profile: (v108.169): dark gray, as Target is when off; its italic font is its own. */

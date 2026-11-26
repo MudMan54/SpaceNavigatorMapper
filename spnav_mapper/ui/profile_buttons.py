@@ -4,10 +4,11 @@ Target's row and Button 1's row start where the "Profile:" button starts and
 end where the Auto Load selector ends, in every Display size:
 
 * Target's row: Target (two fifths of the row; its text's width at the
-  Display sizes below 100%), then Save/Reload, Save as and Load sharing the
-  room equally up to where the Auto Load selector ends, each at least its
-  text's width (v108.195). (v108.190 to v108.196 a camera button ended the
-  row; v108.197: screenshots are taken from the Profile Note window.)
+  Display sizes below 100%), then Profile Edit (v108.200), Save/Reload,
+  Save as and Load sharing the room equally up to where the Auto Load
+  selector ends, each at least its text's width (v108.195), the same gap
+  between all. (v108.190 to v108.196 a camera button ended the row;
+  v108.197: screenshots are taken from the Profile Note window.)
 * Button 1's row (under the header): Button 1 and Button 2 at their own
   width; their two comment boxes share the rest equally.
 
@@ -20,7 +21,7 @@ controls' minimum widths.
 from PyQt5.QtCore import QEvent, QPoint, QSize, QTimer
 from PyQt5.QtWidgets import QSizePolicy, QWidget
 
-BUTTONS = 3  # Save/Reload, Save as and Load
+BUTTONS = 3  # Save/Reload, Save as and Load: Target's share of the row is reckoned with three, as before
 WATCHED = (QEvent.Move, QEvent.Resize, QEvent.Show)
 
 
@@ -66,27 +67,30 @@ def share_room(room, wanted):
     return [max(1, w) for w in widths]
 
 
-def target_row_places(left, right, spacing, target_width, minimums=(), wanted=()):
-    """[(x, width)] of Target, Save/Reload, Save as and Load (v108.193; v108.195; v108.197).
+def target_row_places(left, right, spacing, target_width, minimums=(), wanted=(), count=None):
+    """[(x, width)] of Target and the buttons after it (v108.193; v108.195; v108.197; v108.200).
 
-    Target starts at `left`; Save/Reload, Save as and Load share the room up
+    Target starts at `left`; the `count` buttons after it (Profile Edit,
+    Save/Reload, Save as and Load; three before v108.200) share the room up
     to `right`, where the Auto Load selector ends, each at least its `wanted`
-    width (its text's), so Save/Reload is not cut off. `minimums` are the
-    four buttons' minimum widths: Target gives up width, down to its own
-    minimum, for the three to keep theirs.
+    width (its text's), so none is cut off, the same gap between all.
+    `minimums` are the buttons' minimum widths, Target's first: Target gives
+    up width, down to its own minimum, for the others to keep theirs.
     """
-    minimums = list(minimums) + [0] * (BUTTONS + 1 - len(minimums))
-    wanted = list(wanted) + [0] * (BUTTONS - len(wanted))
+    if count is None:
+        count = max(BUTTONS, len(wanted), len(minimums) - 1)
+    minimums = list(minimums) + [0] * (count + 1 - len(minimums))
+    wanted = list(wanted) + [0] * (count - len(wanted))
     target_min, others_min = minimums[0], max(minimums[1:])
     target_width = max(int(target_width), target_min)
-    room = right - left - target_width - BUTTONS * spacing
-    need = max(BUTTONS * others_min, sum(max(w, others_min) for w in wanted[:BUTTONS]))
+    room = right - left - target_width - count * spacing
+    need = max(count * others_min, sum(max(w, others_min) for w in wanted[:count]))
     if room < need:
         target_width = max(target_min, target_width - (need - room))
-        room = right - left - target_width - BUTTONS * spacing
+        room = right - left - target_width - count * spacing
     places = [(left, target_width)]
     x = left + target_width + spacing
-    for width in share_room(room, [max(w, others_min) for w in wanted[:BUTTONS]]):
+    for width in share_room(room, [max(w, others_min) for w in wanted[:count]]):
         places.append((x, width))
         x += width + spacing
     return places
@@ -210,7 +214,7 @@ def _width(control, hint):
 
 
 class TargetRow(JustifiedRow):
-    """Target, Save/Reload, Save as and Load, from Profile: to the Auto Load selector's end."""
+    """Target, Profile Edit, Save/Reload, Save as and Load, from Profile: to the Auto Load selector's end."""
 
     def __init__(self, profile_button, name_box, selector, target, buttons, spacing, compact=False):
         """The row for these controls; `compact` (Display below 100%): Target its text's width."""
@@ -221,11 +225,21 @@ class TargetRow(JustifiedRow):
         self.watch(profile_button, name_box, selector)
 
     def widths(self, hint=True):
-        """Target and the three with their gaps."""
-        return sum(_width(c, hint) for c in (self.target, *self.buttons)) + BUTTONS * self.spacing
+        """Target and the buttons after it, with their gaps.
+
+        v108.200: the size hint leaves Profile Edit out, as the row was before
+        it came (Target, two fifths of the row, gives it its room), so the
+        editor and its header are as wide as before and the credit keeps its
+        size (as with the camera button, v108.195); the minimum counts every
+        button, so none is ever cut off.
+        """
+        controls = (self.target, *self.buttons)
+        if hint:
+            controls = (self.target, *self.buttons[-BUTTONS:])
+        return sum(_width(c, hint) for c in controls) + (len(controls) - 1) * self.spacing
 
     def places(self):
-        """[(x, width)] of Target and the three now."""
+        """[(x, width)] of Target and the buttons after it now."""
         left, right, _measured = self.span()
         selector_width = max(1, self.selector.width() or self.selector.sizeHint().width())
         if self.compact:
@@ -234,10 +248,12 @@ class TargetRow(JustifiedRow):
             target_width = profile_button_widths(right - left, self.spacing, selector_width)[0]
         minimums = [_width(c, False) for c in (self.target, *self.buttons)]
         wanted = [b.sizeHint().width() for b in self.buttons]
-        return target_row_places(left, right, self.spacing, target_width, minimums, wanted)
+        return target_row_places(
+            left, right, self.spacing, target_width, minimums, wanted, count=len(self.buttons)
+        )
 
     def place(self):
-        """Put Target and the three in their places."""
+        """Put Target and the buttons after it in their places."""
         try:
             for control, (x, width) in zip((self.target, *self.buttons), self.places()):
                 self.put(control, x, width)

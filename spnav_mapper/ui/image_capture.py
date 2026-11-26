@@ -50,12 +50,13 @@ from PyQt5.QtWidgets import (
     QLabel,
     QLineEdit,
     QPushButton,
+    QRadioButton,
     QVBoxLayout,
     QWidget,
 )
 
 from .. import game_settings as gs
-from ..note_images import MAX_PAGES, desktop_part, image_mark, new_set_id
+from ..note_images import MAX_PAGES, desktop_part, image_mark, new_set_id, next_page, set_pages, tidy_sets
 from ..paths import CONFIG_DIR
 from ..win32 import (
     documents_folder,
@@ -81,6 +82,9 @@ SETTLE_MS = 150  # after the clipboard changes, before it is read (a program may
 ECHO_S = 1.5  # the same picture again this soon after it was saved: the same Print Screen, told twice
 SAVED_TONE = ((1175, 70), (0, 60), (1175, 70))  # (Hz, ms): a double beep, high
 NOT_SAVED_TONE = ((330, 320),)  # a single low tone
+# v108.200: how the pictures of a capture are saved (Don: "in the set or separate").
+IN_OWN_SET, IN_SELECTED_SET, SEPARATE = "own set", "selected set", "separate"
+PLACE_TEXT = "Save each picture:"
 
 # --- Where things are -----------------------------------------------------------
 
@@ -333,7 +337,7 @@ class CaptureSettingsPanel(QWidget):
         layout.setSpacing(ROW_GAP())  # v108.198: the Profile Note window's even spacing
         row = QHBoxLayout()
         row.setSpacing(BUTTON_GAP())
-        monitor_label = QLabel("Monitor:")
+        monitor_label = QLabel("Monitor Selected:")  # v108.200: Don's wording
         row.addWidget(monitor_label)
         self.screen_combo = QComboBox()
         row.addWidget(self.screen_combo, 1)
@@ -515,13 +519,33 @@ class CaptureSettingsPanel(QWidget):
 # --- The Image Capture window ---------------------------------------------------------------
 
 
+def selected_set(note_dialog):
+    """What Image Capture can add its pictures to (v108.200): (set id, pages) for a selected set,
+    ("", [picture]) for one selected picture on its own, or None."""
+    try:
+        strip = note_dialog.pictures
+        chosen = strip.selected()
+    except (AttributeError, RuntimeError):
+        return None
+    if not chosen:
+        return None
+    images = [strip.images[n] for n in chosen]
+    sets = {i.get("set") or "" for i in images}
+    if len(sets) == 1 and "" not in sets:
+        return images[0]["set"], set_pages(strip.images, images[0])
+    if len(images) == 1:
+        return "", images
+    return None
+
+
 class CapturePrompt(QDialog):
-    """Don's instructions, the count of pictures saved, half size, and End Capture (red)."""
+    """Don's instructions, the count of pictures saved, how they are saved, half size, and End Capture (red)."""
 
     def __init__(self, note_dialog):
         """The window for the Profile Note window `note_dialog` (not modal: the game is used meanwhile)."""
         super().__init__(note_dialog)
         self.note_dialog, self.win = note_dialog, note_dialog.win
+        self.target = selected_set(note_dialog)  # v108.200: what "in the selected set" adds to
         self.setWindowTitle("Image Capture")
         try:
             self.setWindowFlags(self.windowFlags() & ~Qt.WindowContextHelpButtonHint)
@@ -550,6 +574,32 @@ class CapturePrompt(QDialog):
         self.status = QLabel("")
         self.status.setWordWrap(True)
         layout.addWidget(self.status)
+        # v108.200: in this capture's set, in the set selected in the note window, or separate.
+        place = QHBoxLayout()
+        place.setSpacing(P(12))
+        place.addWidget(QLabel(PLACE_TEXT))
+        self.own_set = QRadioButton("in this capture's set")
+        self.own_set.setToolTip(
+            "The pictures of this capture are pages of one set (one picture alone stays a picture on its own)."
+        )
+        target = self.target
+        if target and target[0]:
+            self.selected_set = QRadioButton(f"in the selected set ({len(target[1])} pages)")
+        else:
+            self.selected_set = QRadioButton("in a set with the selected picture")
+        self.selected_set.setToolTip(
+            "Each picture is added to the set selected in the Profile Note window, as its next page."
+        )
+        self.selected_set.setVisible(target is not None)
+        self.separate = QRadioButton("separate")
+        self.separate.setToolTip("Each picture is a picture on its own, in no set.")
+        self.place_buttons = (self.own_set, self.selected_set, self.separate)
+        for button in self.place_buttons:
+            button.toggled.connect(lambda on, b=button: on and self._placed(b))
+            place.addWidget(button)
+        place.addStretch(1)
+        self.own_set.setChecked(True)
+        layout.addLayout(place)
         from .note_pictures import HALF_TEXT, HALF_TIP, half_wanted, set_half_wanted
 
         self.half_chk = QCheckBox(HALF_TEXT)
@@ -581,16 +631,34 @@ class CapturePrompt(QDialog):
             color_window(self, self.header)
             self._coloured = True
 
+    def _placed(self, chosen):
+        """One way of saving chosen: the others unticked (one choice of three)."""
+        for button in self.place_buttons:
+            if button is not chosen and button.isChecked():
+                button.blockSignals(True)
+                button.setChecked(False)
+                button.blockSignals(False)
+
+    def place(self):
+        """How the next picture is saved: IN_OWN_SET, IN_SELECTED_SET or SEPARATE (v108.200)."""
+        if self.separate.isChecked():
+            return SEPARATE
+        if self.selected_set.isChecked() and self.target is not None:
+            return IN_SELECTED_SET
+        return IN_OWN_SET
+
     def say(self, text):
         """What the last picture (or backup) did."""
         self.status.setText(text)
 
-    def show_count(self, saved):
-        """'3 pictures saved (pages 1 to 3 of one set).'."""
+    def show_count(self, saved, places=()):
+        """'3 pictures saved (pages 1 to 3 of one set).'; `places`: how each was saved (v108.200)."""
         if not saved:
             self.count.setText("No pictures saved yet.")
         elif saved == 1:
             self.count.setText("1 picture saved.")
+        elif places and set(places) != {IN_OWN_SET}:
+            self.count.setText(f"{saved} pictures saved.")
         else:
             self.count.setText(f"{saved} pictures saved (pages 1 to {saved} of one set).")
 
@@ -635,6 +703,8 @@ def start_image_capture(note_dialog):
         "slot": lambda: _clipboard_told(win),
         "waiting": False,
         "saved at": 0.0,
+        "set last": None,  # v108.200: the last picture saved in this capture's own set
+        "places": [],  # how each picture saved was saved
     }
     session["prompt"] = CapturePrompt(note_dialog)
     win._image_capture = session
@@ -695,26 +765,59 @@ def clipboard_changed(win):
         if time.monotonic() - session["saved at"] < ECHO_S:
             return None  # the same Print Screen, told twice
         return _not_saved(win, session, "the same as the picture before", " (scroll, or go to the next tab)")
-    if last is not None:
-        if last.get("set") and int(last.get("page") or 0) < MAX_PAGES:
-            record["set"], record["page"] = last["set"], int(last["page"]) + 1
-        elif not last.get("set"):
-            set_id = new_set_id()  # the picture before is page 1 of the capture's set
-            _tag_page(win, session, last, set_id, 1)
-            record["set"], record["page"] = set_id, 2
-        else:
-            record["set"], record["page"] = new_set_id(), 1
+    place = session["prompt"].place()  # v108.200: in this capture's set, the selected set, or separate
+    if place == IN_SELECTED_SET:
+        place = _into_selected_set(win, session, record)
+    elif place == IN_OWN_SET:
+        _into_own_set(win, session, record)
     what = f"Page {record['page']} saved" if record.get("page") else "Picture saved"
-    report, message = add_note_images(win, [record], what)
+    report, message = add_note_images(win, [record], what, group=True)
     if not (report["added"] or report["replaced"]):
         return _not_saved(win, session, message.split(": ", 1)[-1])
     session["last"], session["saved"] = record, session["saved"] + 1
+    if place == IN_OWN_SET:
+        session["set last"] = record
+    session["places"].append(place)
     session["saved at"] = time.monotonic()
     tone(win, "saved")
-    session["prompt"].show_count(session["saved"])
+    session["prompt"].show_count(session["saved"], session["places"])
     session["prompt"].say(message)
     _show_in_window(session["dialog"], record)
     return record
+
+
+def _into_own_set(win, session, record):
+    """This capture's set: the next page after the last picture saved in it (the first picture
+    alone stays on its own until a second comes)."""
+    last = session["set last"]
+    if last is None:
+        return
+    if last.get("set") and int(last.get("page") or 0) < MAX_PAGES:
+        record["set"], record["page"] = last["set"], int(last["page"]) + 1
+    elif not last.get("set"):
+        set_id = new_set_id()  # the picture before is page 1 of the capture's set
+        _tag_page(win, session, last, set_id, 1)
+        record["set"], record["page"] = set_id, 2
+    else:
+        record["set"], record["page"] = new_set_id(), 1
+
+
+def _into_selected_set(win, session, record):
+    """The set selected in the Profile Note window when Image Capture… was pressed: the next page
+    (v108.200). A picture on its own selected: it becomes page 1 of a set. A full set: separate."""
+    prompt = session["prompt"]
+    set_id, pages = prompt.target
+    if not set_id:
+        set_id = new_set_id()
+        _tag_page(win, session, pages[0], set_id, 1)
+        prompt.target = (set_id, pages)
+    lists = list(getattr(win, "profile_note_images", [])) + list(session["dialog"].images)
+    page = next_page(lists, set_id)
+    count = len({image_mark(i) for i in lists if i.get("set") == set_id})
+    if count >= MAX_PAGES:
+        return SEPARATE  # the set is full: saved on its own
+    record["set"], record["page"] = set_id, page
+    return IN_SELECTED_SET
 
 
 def _tag_page(win, session, record, set_id, page):
@@ -734,6 +837,7 @@ def _show_in_window(note_dialog, record):
         mark = image_mark(record)
         if not any(image_mark(i) == mark for i in strip.images):
             strip.images.append(dict(record))
+        tidy_sets(strip.images, renumber=False)  # v108.200: a page added to a set goes with its set
         strip.refresh()
     except (AttributeError, RuntimeError):  # the window is gone
         pass
@@ -751,8 +855,13 @@ def end_image_capture(win, why=""):
         pass
     count = session["saved"]
     line = f"Image Capture ended: {count} picture{'s' if count != 1 else ''} saved"
-    if count > 1:
+    places = set(session.get("places") or ())
+    if count > 1 and places == {IN_OWN_SET}:
         line += " (one set)"
+    elif count and places == {IN_SELECTED_SET}:
+        line += " (added to the selected set)"
+    elif count > 1 and places == {SEPARATE}:
+        line += " (separate)"
     if session["not saved"]:
         reasons = "; ".join(dict.fromkeys(session["not saved"]))  # each once, in order
         line += f", {len(session['not saved'])} not saved ({reasons})"

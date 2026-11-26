@@ -2121,7 +2121,12 @@ class QCheckBox(QAbstractButton):
         self.setChecked(bool(s))
 
 
-QRadioButton = QCheckBox
+class QRadioButton(QAbstractButton):
+    """A radio button: checkable (the exclusive choice is the window's own, as in the Mapper)."""
+
+    def __init__(self, *a, **k):
+        super().__init__(*a, **k)
+        self._checkable = True
 
 
 class QLineEdit(_Textual):
@@ -2630,10 +2635,16 @@ class QScrollArea(QFrame):
         self._hpol = p
 
     def verticalScrollBar(self):
-        return QWidget()
+        if getattr(self, "_vbar", None) is None:
+            self._vbar = QScrollBar(self)
+            self._vbar.setRange(0, 0)
+        return self._vbar
 
     def horizontalScrollBar(self):
-        return QWidget()
+        if getattr(self, "_hbar", None) is None:  # one bar, kept (its value is the row's scroll)
+            self._hbar = QScrollBar(self)
+            self._hbar.setRange(0, 0)
+        return self._hbar
 
     def setAlignment(self, *a):
         pass

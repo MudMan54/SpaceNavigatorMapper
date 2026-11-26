@@ -1036,9 +1036,20 @@ def test_targets_row_has_no_camera_button(v190):
     button = _v190(v190, "header: Target's row without a camera button")["button"]
     # v108.197: the camera button is gone; Save/Reload, Save as and Load end where the Auto Load
     # selector ends (1560, the row starting at 24), each at least its text's width.
-    assert button["row"] == ["Target: MANUAL ON", "Save/Reload", "Save as", "Load"]
     assert button["load right"] == 1560 - 24 and button["camera"] is False
     assert all(w >= h for w, h in zip(button["widths"], button["hints"]))
+    # v108.200: Profile Edit after Target; the same gap between all, none cut off, the row still
+    # ending where the Auto Load selector ends, in a wide and in a narrow editor.
+    assert button["row"] == ["Target: MANUAL ON", "Profile Edit", "Save/Reload", "Save as", "Load"]
+    for places, right in ((button["places"], 1536), (button["narrow"], 896)):
+        gaps = {b[0] - (a[0] + a[1]) for a, b in zip(places, places[1:])}
+        assert gaps == {button["spacing"]}
+        assert all(width >= hint for _x, width, hint in places)
+        assert places[-1][0] + places[-1][1] == right and places[0][0] == 0
+        assert len({width for _x, width, _hint in places[1:]}) == 1  # shared equally
+    # It opens the profile's note, in the drop-downs' font.
+    kind, name, size, dropdown = button["profile edit"]
+    assert kind == "ProfileNoteDialog" and name == "ProfileEditButton" and size == dropdown
 
 
 def test_the_note_window_holds_the_capture_settings(v190):
@@ -1058,9 +1069,11 @@ def test_the_note_window_holds_the_capture_settings(v190):
         "row: QPushButton, QPushButton",
     ]
     assert layout["lines"] == ["Profile: game", "Note saved: not yet", "0 pictures"]
-    # Browse… over Save Note, Clear over Close, Backup ▾ at the right: one width a column.
-    (save, browse), (close, clear, backup) = layout["columns"]
-    assert save == browse and close == clear == backup
+    # v108.200: Close, then Save Note at the right; Browse… over Close, Clear over Save Note,
+    # Backup ▾ at the right: one width a column.
+    assert layout["bottom"] == ["Close", "Save Note"]
+    (close, browse), (save, clear, backup) = layout["columns"]
+    assert close == browse and save == clear == backup
     # The same gap between all lines; Save Note red, the window framed in red.
     assert len(set(layout["gaps"])) == 1
     assert layout["save"] == ["RedButton", "Save Note"]
@@ -1097,7 +1110,11 @@ def test_the_note_window_holds_the_capture_settings(v190):
     assert panel["warning"] == warning and panel["amber"] == ""
     # The monitor's preview 240 × 180 (P() pixels); the backup line under the file, Backup ▾ green.
     assert panel["preview"] == layout["P"]
-    assert [row[0] for row in panel["rows"]] == ["Monitor:", "Game settings file:", "Game settings backup:"]
+    assert [row[0] for row in panel["rows"]] == [
+        "Monitor Selected:",
+        "Game settings file:",
+        "Game settings backup:",
+    ]
     assert panel["rows"][2][1:] == ["none in this profile", "Backup ▾"]
     assert panel["backup"] == ["none in this profile", "GreenButton"]
     chosen = layout["file chosen"]
@@ -1142,8 +1159,8 @@ def test_image_capture_saves_each_print_screen(v190):
     # End Capture: the clipboard is no longer watched.
     assert probe["ended"] == [False, False, "Image Capture ended: 1 picture saved."]
     assert probe["after end"] == 1
-    # A double-click on the caption: a small window to type it, at most 40 characters.
-    assert probe["caption window"] == ["Caption", 40, "Movement tab"]
+    # A double-click on the caption: a small window to type it, at most 120 characters (v108.200).
+    assert probe["caption window"] == ["Caption", 120, "Movement tab"]
     assert probe["images"] == [["png", 3840, 2160, "Movement tab"]] and probe["text"] == ""
     assert probe["last_config has them"] is False  # the profile file has them
     assert probe["tip"].startswith("Note: 1 screenshot")
@@ -1169,7 +1186,7 @@ def test_a_monitor_by_hand_and_a_caption_in_the_viewer(v190):
     assert probe["images"] == [[3840, 2160, "Movement tab"], [2560, 1440, "Combat tab"]]
     # The viewer's top row: the zoom buttons, then the caption box, then Open in Windows and Close.
     assert probe["bar"] == ["QPushButton"] * 6 + ["QLabel", "CaptionEdit", "QPushButton", "QPushButton"]
-    assert probe["viewer caption"] == [40, "Caption (at most 40 characters)", "Combat tab"]
+    assert probe["viewer caption"] == [120, "Caption (at most 120 characters)", "Combat tab"]
     # A caption longer than its box scrolls (a ticker): it waits 1.5 s at its start, then moves.
     assert probe["short scrolls"] is False and probe["long scrolls"][0] is True
     assert probe["ticker"] == [10, 0]
@@ -1404,3 +1421,80 @@ def test_closing_the_note_window_with_changes_warns(v190):
     # A caption typed and not saved is a change too.
     closed = _v190(v190, "image capture: the set in the note")["series note"]["closed"]
     assert closed[0] is False and closed[1].startswith("Changed: the captions.")
+
+
+# v108.200 -----------------------------------------------------------------------
+def test_the_note_windows_colours_wheel_and_sets(v190):
+    probe = _v190(v190, "note window: colours, the wheel, editing sets")["note 200"]
+    names = probe["names"]
+    # Image Capture… red with white letters; the other buttons under the thumbnails in the Auto
+    # Load selector's colours; Backup ▾ green with black letters.
+    assert names.pop("Image Capture…") == "RedButton" and names.pop("Save Note") == "RedButton"
+    assert names.pop("Backup ▾") == "GreenButton"
+    assert set(names.values()) == {"StripButton"} and len(names) == 8
+    strip_rule, green_rule, combo_rule = probe["rules"]
+    for colour in ("#1f2937", "#e5e7eb", "#334155"):
+        assert colour in strip_rule and colour in combo_rule
+    assert "color: #000000" in green_rule
+    assert probe["monitor"] == "Monitor Selected:" and probe["captions"] == [120, 120]
+    # The wheel scrolls the thumbnails sideways, a thumbnail a notch; other events pass.
+    assert probe["wheel"] == [True, True] and probe["wheel back"] is True
+    assert probe["other events"] is False
+    # One page selected: its whole set, each with a double frame; a picture alone, a thin line.
+    assert probe["set selected"] == [True, 3]
+    assert probe["frames"]["set"] == [True, True, True]
+    assert "solid #16a34a" in probe["frames"]["alone"] and "solid #334155" in probe["frames"]["unselected"]
+    page_menu = [text for text, _on in probe["page menu"]]
+    assert page_menu[7:] == [
+        "Add Image to this Set…",
+        "Paste into this Set",
+        "Move Page Left",
+        "Move Page Right",
+        "Take out of this Set",
+        "Join the Selected into One Set",
+        "Remove this page",
+        "Remove the set (3 pages)",
+    ]
+    assert dict(probe["page menu"])["Move Page Left"] is False  # the first page
+    alone_menu = [text for text, _on in probe["alone menu"]]
+    assert alone_menu[7:] == [
+        "Add Image to a Set with this…",
+        "Paste into a Set with this",
+        "Put into Set 1 (3 pages)",
+        "Join the Selected into One Set",
+        "Remove",
+    ]
+    # Pasted into the set: page 4; moved left: page 3; taken out: after the set, in none.
+    pages, said = probe["pasted"]
+    assert pages[-1] == [4, True] and said.startswith("Pasted into the set: 1 added.")
+    assert probe["moved"] == [[1, False], [2, False], [3, True], [4, False]]
+    assert probe["taken out"] == [[[1, False], [2, False], [3, False]], None, True]
+    assert probe["put back"][-1] == [4, True]
+    # Two pictures joined into a new set, still selected; a change Save Note writes.
+    assert probe["joined"] == [True, [1, 2], True, True]
+    assert probe["changes"] == ["the pictures"]
+    # One of its two pages removed: the other is a picture on its own again.
+    assert probe["removed"] == [False, [1, 2, 3]]
+    # Saved: the set in the file numbered 1, 2, 3.
+    assert probe["saved"] == [[1, 2, 3], False]
+
+
+def test_image_capture_saves_in_the_set_or_separate(v190):
+    probe = _v190(v190, "image capture: into the selected set, or separate")["places"]
+    # Nothing selected: this capture's set (ticked) or separate; one choice at a time.
+    assert probe["choices"] == [
+        ["in this capture's set", True, True],
+        ["in a set with the selected picture", False, False],
+        ["separate", True, False],
+    ]
+    assert probe["one choice"] == [False, False, True]
+    # Separate: each picture in no set.
+    assert probe["separate"] == [[None, None], [None, None]]
+    assert probe["separate count"] == "2 pictures saved."
+    assert probe["separate line"] == "Image Capture ended: 2 pictures saved (separate)."
+    # A set selected: the pictures are its next pages, with its other pages in the file and window.
+    assert probe["selected choice"] == ["in the selected set (3 pages)", True]
+    assert probe["into set"] == [[1, 2, 3, 4, 5], 3] and probe["together in the file"] is True
+    assert probe["in the window"] == [1, 2, 3, 4, 5]
+    assert probe["into line"] == "Image Capture ended: 2 pictures saved (added to the selected set)."
+    assert probe["changes"] == []  # saved as they came: nothing for Save Note

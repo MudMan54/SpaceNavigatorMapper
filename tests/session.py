@@ -739,13 +739,41 @@ def v190(W):
         row.setGeometry(24, 70, 1536, 52)
         row.place()
         load = row.buttons[-1].geometry()
+
+        def places():
+            return [[c.geometry().x(), c.geometry().width(), c.sizeHint().width()] for c in row.controls]
+
         W()._v190["button"] = {
             "row": [c.text() for c in row.controls],
             "load right": load.x() + load.width(),
             "camera": hasattr(W(), "_camera_btn") or hasattr(row, "camera"),
             "widths": [b.geometry().width() for b in row.buttons],
             "hints": [b.sizeHint().width() for b in row.buttons],
+            "places": places(),
+            "spacing": row.spacing,
         }
+        # v108.200: a narrower editor: Target gives up width, the others keep their text.
+        W().profile_display.setGeometry(152, 10, 560, 54)
+        W().auto_chk.setGeometry(720, 10, 200, 54)
+        row.setGeometry(24, 70, 896, 52)
+        row.place()
+        W()._v190["button"]["narrow"] = places()
+        W().profile_display.setGeometry(152, 10, 1200, 54)
+        W().auto_chk.setGeometry(1360, 10, 200, 54)
+        row.setGeometry(24, 70, 1536, 52)
+        row.place()
+        # Profile Edit opens the profile's note.
+        W()._profile_note_dialog = None
+        W().profile_edit_btn.click()
+        opened = W()._profile_note_dialog
+        W()._v190["button"]["profile edit"] = [
+            type(opened).__name__,
+            W().profile_edit_btn.objectName(),
+            round(W().profile_edit_btn.font().pointSizeF(), 2),
+            round(
+                importlib.import_module("spnav_mapper.ui.window_chrome").dropdown_font(W()).pointSizeF(), 2
+            ),
+        ]
 
     step("header: Target's row without a camera button", button_row)
 
@@ -823,13 +851,14 @@ def v190(W):
         W()._v190["layout"] = {
             "lines": [dialog.profile_line.text(), dialog.saved_line.text(), dialog.pictures_line.text()],
             "columns": [
-                [dialog.save_btn.maximumWidth(), panel.browse_btn.maximumWidth()],
+                [dialog.close_btn.maximumWidth(), panel.browse_btn.maximumWidth()],
                 [
-                    dialog.close_btn.maximumWidth(),
+                    dialog.save_btn.maximumWidth(),
                     panel.clear_btn.maximumWidth(),
                     panel.backup_btn.maximumWidth(),
                 ],
             ],
+            "bottom": [it.obj.text() for it in dialog.body_layout._items[-1].obj._items if it.kind == "w"],
             "gaps": [
                 dialog.body_layout.spacing(),
                 panel.layout().spacing(),
@@ -1500,6 +1529,171 @@ def v190(W):
         probe["after save"] = [dialog.isVisible(), getattr(dialog, "_unsaved_box", None)]
 
     step("note window: closing with changes not saved", unsaved_warning)
+
+    # --- v108.200: the note window's colours, the wheel, and editing sets ---
+    def notes_images():
+        return importlib.import_module("spnav_mapper.note_images")
+
+    def note_window_200():
+        probe = W()._v190["note 200"] = {}
+        dialog = notes.ProfileNoteDialog(W())
+        dialog.show()
+        strip, panel = dialog.pictures, dialog.capture_panel
+        sheet = W().styleSheet()
+        probe["names"] = {
+            b.text(): b.objectName()
+            for b in (
+                strip.capture_btn,
+                strip.add_btn,
+                strip.paste_btn,
+                strip.view_btn,
+                strip.compare_btn,
+                strip.copy_btn,
+                strip.copy_to_btn,
+                strip.select_btn,
+                strip.remove_btn,
+                panel.backup_btn,
+                dialog.save_btn,
+            )
+        }
+
+        def rule(name):
+            return next(line.strip() for line in sheet.splitlines() if line.strip().startswith(name + " {"))
+
+        probe["rules"] = [rule("QPushButton#StripButton"), rule("QPushButton#GreenButton"), rule("QComboBox")]
+        probe["monitor"] = panel.row_labels[0].text()
+        probe["captions"] = [notes_images().CAPTION_TYPED, notes_images().CAPTION_MAX]
+        # The mouse wheel over the thumbnails scrolls them sideways: a notch, one thumbnail.
+        bar = strip.scroll.horizontalScrollBar()
+        bar.setRange(0, 5000)
+        step_px = strip.tiles[0].maximumWidth() + strip.row.spacing()
+
+        class Wheel:
+            def __init__(self, dy):
+                self.dy = dy
+
+            def type(self):
+                return fakeqt.QEvent.Wheel
+
+            def angleDelta(self):
+                return fakeqt.QPoint(0, self.dy)
+
+        taken = strip._wheel.eventFilter(strip.scroll.viewport(), Wheel(-240))  # two notches toward you
+        probe["wheel"] = [taken, bar.value() == 2 * step_px]
+        strip._wheel.eventFilter(strip.scroll.viewport(), Wheel(120))
+        probe["wheel back"] = bar.value() == step_px
+        probe["other events"] = strip._wheel.eventFilter(
+            strip.scroll.viewport(), fakeqt.QEvent(fakeqt.QEvent.Show)
+        )
+        # A page of a set selected: the whole set, each with a double frame; a picture alone, a thin one.
+        first = next(n for n, i in enumerate(dialog.images) if i.get("set"))
+        members = strip.members(first)
+        lone = next(n for n, i in enumerate(dialog.images) if not i.get("set"))
+        strip.tiles[members[-1]].select.setChecked(True)
+        strip.tiles[lone].select.setChecked(True)
+        probe["set selected"] = [strip.selected() == sorted(members + [lone]), len(members)]
+        probe["frames"] = {
+            "set": ["double" in strip.tiles[n].styleSheet() for n in members],
+            "alone": strip.tiles[lone].styleSheet(),
+            "unselected": next(t.styleSheet() for t in strip.tiles if not t.select.isChecked()),
+        }
+        # The right-click menu of a page and of a picture alone.
+        strip.tiles[members[0]]._menu()
+        probe["page menu"] = [(a.text(), a.isEnabled()) for a in strip._last_menu._actions if a.text()]
+        strip.tiles[lone]._menu()
+        probe["alone menu"] = [(a.text(), a.isEnabled()) for a in strip._last_menu._actions if a.text()]
+        strip.select_all_or_none()
+        strip.select_all_or_none()  # none selected again
+        # Pasted into the set: its last page.
+        set_id = dialog.images[first]["set"]
+        marks = {notes_images().image_mark(i) for i in dialog.images}
+        put(1280, 720, 0xFF405060)
+        strip.paste(into=first)
+        mark = next(m for m in (notes_images().image_mark(i) for i in dialog.images) if m not in marks)
+
+        def at():
+            """Where the picture pasted is now."""
+            return next(n for n, i in enumerate(dialog.images) if notes_images().image_mark(i) == mark)
+
+        def pages():
+            return [
+                (i.get("page"), notes_images().image_mark(i) == mark)
+                for i in dialog.images
+                if i.get("set") == set_id
+            ]
+
+        probe["pasted"] = [pages(), strip.message.text()]
+        # The new page moved left, then taken out of the set.
+        strip.move_page(at(), -1)
+        probe["moved"] = pages()
+        strip.take_out_of_set(at())
+        out = at()
+        probe["taken out"] = [pages(), dialog.images[out].get("set"), out == max(strip.members(first)) + 1]
+        # Put back into the set; then it and the picture alone joined into a new set.
+        strip.put_into_set(out, set_id)
+        probe["put back"] = pages()
+        strip.take_out_of_set(at())
+        out = at()
+        lone = next(n for n, i in enumerate(dialog.images) if not i.get("set") and n != out)
+        strip.tiles[lone].select.setChecked(True)
+        strip.tiles[out].select.setChecked(True)
+        joined = strip.join_selected()
+        new_set = dialog.images[min(lone, out)].get("set")
+        probe["joined"] = [
+            joined,
+            [i.get("page") for i in dialog.images if new_set and i.get("set") == new_set],
+            new_set != set_id,
+            strip.selected() == sorted(strip.members(at())),  # still selected, now one set
+        ]
+        probe["changes"] = dialog.unsaved_changes()
+        # A page removed: the others numbered again; a set left with one page, a picture alone.
+        strip.remove([at()])
+        probe["removed"] = [any(i.get("set") == new_set for i in dialog.images), [p for p, _w in pages()]]
+        # Save Note writes the sets as they are now.
+        dialog.save()
+        kept = [i.get("page") for i in images_in_file() if i.get("set") == set_id]
+        probe["saved"] = [kept, dialog.isVisible()]
+
+    step("note window: colours, the wheel, editing sets", note_window_200)
+
+    # --- v108.200: Image Capture saves into the selected set, or separate ---
+    def capture_places():
+        probe = W()._v190["places"] = {}
+        dialog = notes.ProfileNoteDialog(W())
+        dialog.show()
+        strip = dialog.pictures
+        # Nothing selected: in this capture's set, or separate (no "selected set").
+        prompt = dialog.start_capture()["prompt"]
+        probe["choices"] = [[b.text(), not b.isHidden(), b.isChecked()] for b in prompt.place_buttons]
+        prompt.separate.setChecked(True)
+        probe["one choice"] = [b.isChecked() for b in prompt.place_buttons]
+        before = len(images_in_file())
+        put(2560 + 3840, 2160, 0xFF506070)
+        put(2560 + 3840, 2160, 0xFF607080)
+        probe["separate"] = [(i.get("set"), i.get("page")) for i in images_in_file()[before:]]
+        probe["separate count"] = prompt.count.text()
+        prompt.end_btn.click()
+        probe["separate line"] = W()._last_image_capture["line"]
+        # A set selected: its next pages.
+        first = next(n for n, i in enumerate(dialog.images) if i.get("set"))
+        set_id = dialog.images[first]["set"]
+        count = len(strip.members(first))
+        strip.tiles[first].select.setChecked(True)
+        prompt = dialog.start_capture()["prompt"]
+        probe["selected choice"] = [prompt.selected_set.text(), not prompt.selected_set.isHidden()]
+        prompt.selected_set.setChecked(True)
+        put(2560 + 3840, 2160, 0xFF708090)
+        put(2560 + 3840, 2160, 0xFF8090A0)
+        in_file = [n for n, i in enumerate(images_in_file()) if i.get("set") == set_id]
+        probe["into set"] = [[images_in_file()[n].get("page") for n in in_file], count]
+        probe["together in the file"] = in_file == list(range(in_file[0], in_file[0] + len(in_file)))
+        probe["in the window"] = [i.get("page") for i in dialog.images if i.get("set") == set_id]
+        prompt.end_btn.click()
+        probe["into line"] = W()._last_image_capture["line"]
+        probe["changes"] = dialog.unsaved_changes()
+        dialog.reject()
+
+    step("image capture: into the selected set, or separate", capture_places)
     step("exit", lambda: find_action(W(), "Options", "Exit SpaceNavigator Mapper").trigger(), 500)
 
 

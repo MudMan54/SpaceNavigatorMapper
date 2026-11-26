@@ -1379,3 +1379,28 @@ def test_the_game_settings_backup(v190):
     assert probe["share"] == [False, True]  # the copy for sharing: no game files, its screenshots kept
     assert probe["other pc"] == [False, "✖ Not restored: the backup was made on another PC."]
     assert probe["removed"] == [True, False, "none in this profile"]
+
+
+# v108.199 -----------------------------------------------------------------------
+def test_closing_the_note_window_with_changes_warns(v190):
+    probe = _v190(v190, "note window: closing with changes not saved")["unsaved"]
+    # Nothing changed: Close closes at once, no warning.
+    assert probe["unchanged"] == [False, None]
+    # Changed: Don's warning, with Save and Close, in the drop-downs' font; neither clicked
+    # (Esc, the box's ×): the window stays open and nothing is written.
+    still_open, box, untouched = probe["no click"]
+    assert still_open and untouched
+    assert box["text"] == "Your changes to the note will not be saved."
+    assert box["buttons"] == ["Save", "Close"] and box["font"] == probe["dropdown"]
+    assert box["info"].startswith("Changed: the note's text and Important.\nSave writes them into game.json")
+    # Close: closed without them (the editor no longer ghosted).
+    assert probe["close"] == [False, True, True]
+    # Save: written as Save Note writes it, then closed.
+    closed, text_saved, pictures, info = probe["save"]
+    assert not closed and text_saved and pictures == -1
+    assert info.startswith("Changed: the note's text and the pictures.")
+    # Saved: no warning the next time.
+    assert probe["after save"] == [False, None]
+    # A caption typed and not saved is a change too.
+    closed = _v190(v190, "image capture: the set in the note")["series note"]["closed"]
+    assert closed[0] is False and closed[1].startswith("Changed: the captions.")

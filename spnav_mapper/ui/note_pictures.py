@@ -793,7 +793,7 @@ class NoteThumbStrip(QWidget):
             "question",
             "Remove Screenshots",
             f"Remove {count} picture{'s' if count != 1 else ''} from the note?",
-            "Save Note writes the note without them; Close keeps the note as it was.",
+            "Save Note writes the note without them; Close asks first (v108.199).",
             default=QMessageBox.No,
         )
         if answer != QMessageBox.Yes:

@@ -1,7 +1,7 @@
 # SpaceNavigator Mapper — Full Editor README
 
 **Application:** SpaceNavigator Mapper (Windows / PyQt5)  
-**Version:** v108.198 (11/26/2026)  
+**Version:** v108.199 (11/26/2026)  
 **Purpose:** Map a 3Dconnexion SpaceNavigator's six motion axes and two hardware buttons to keyboard inputs.  
 **Interface covered:** the Full Editor, the application's only interface. Compact Mode was removed in v108.137.  
 **Logic by:** Don Muddiman  
@@ -258,7 +258,7 @@ A profile can carry a note: what the game or the Mapper needs set for the profil
 
 - **Options > Profile Note…**, or a **right-click on the profile name**, opens the note. Top to bottom (v108.197; v108.198): *Profile notes: Requirements for the SpaceNavigator Mapper to function with the game. Example: In-game configurations, such as binds and settings. The SpaceNavigator Mapper requires administrator privileges.*, **Important**, a box for the text (up to 4,000 characters; five lines high when the window opens, taller with the window), the note's pictures and their buttons, the capture settings (the monitor with its preview, the game's settings file with **Browse…** and **Clear**, the **game settings backup** line with **Backup ▾**, and the black-screen line; see *The note's screenshots*), then three lines: **Profile:**, **Note saved:** and the pictures, and under them **Save Note** and **Close** at the right. The window is as wide as the Mapper's and lined up with it. Its text, the note's included, is the size of the Auto-Profiles drop-down's (the app's text 2 points larger).
 - **How it looks** (v108.198): the title bar is **red with white letters** (Windows 11; on Windows 10, which cannot colour a title bar, a red header inside the window), and the window has a red frame. **Save Note** is red with white letters, **Backup ▾** green with white letters. Browse… is over Save Note and Clear over Close, each pair the same width; Backup ▾ is at the right, under Clear. Every line is the same distance from the next. While the window is open, the **editor behind it is ghosted** (dimmed), as it cannot be used until the note window closes.
-- **Save Note** writes the note, and only the note, into the loaded profile's file at once (the previous file goes to the backups folder, as with every save). Changes made in the editor and not yet saved stay unsaved. With no profile file loaded the note is kept with the settings, and **Save as** writes it to a profile. Saved empty, the note is removed. The three lines above it show the profile's name, when its note was saved (v108.195; *date not recorded* for a note saved before, *not yet* for none), and its pictures, with when the last was taken (v108.197; one line each from v108.198):
+- **Save Note** writes the note, and only the note, into the loaded profile's file at once (the previous file goes to the backups folder, as with every save). Changes made in the editor and not yet saved stay unsaved. With no profile file loaded the note is kept with the settings, and **Save as** writes it to a profile. Saved empty, the note is removed. **Close** (or Esc, or the title bar's ×) with changes not saved shows a warning first (v108.199): *Your changes to the note will not be saved.*, with what changed (the note's text, Important, the pictures, the captions) and two buttons: **Save** saves them as Save Note does and closes; **Close** closes without them. The warning's own Esc and × do nothing. Pictures saved by Image Capture, the capture settings and the game settings backup are written at once, so they are not counted as changes. The three lines above it show the profile's name, when its note was saved (v108.195; *date not recorded* for a note saved before, *not yet* for none), and its pictures, with when the last was taken (v108.197; one line each from v108.198):
 
   > Profile: MW4  
   > Note saved: 2026-11-25 14:05  
@@ -292,7 +292,7 @@ A note can also hold pictures: screenshots of the game's own settings (its key b
   | Black Ops Cold War | `config.ini` | `fullscreen_mode` |
   | Vanguard, Modern Warfare (2019), Battlefield 4 / 2042 / 6 | `adv_options.ini`, `config.cfg`, `PROFSAVE_profile` | `DisplayMode`, `setcl -1492172900`, `GstRender.FullscreenEnabled` |
 
-- **In the note's window** the pictures are a row of thumbnails under the text, the row as tall as a tile in the window's font. The pictures are **240 × 180** (v108.198), wider when the date, time and page need more room, every tile the same size; sizes in this window are pixels as on a 2560 × 1440 monitor at Display 100%, scaled with the rest of the Mapper. Each tile, top to bottom (v108.197): the picture, with its round **check mark** at the top right corner (faint until ticked, then white on green, with a green frame around the tile; a click on the picture ticks it too); its **caption** in a box as wide as the picture, the text scrolling as a ticker when it is longer than the box (**a double-click on it** opens a small window to type it); when it was taken, and its page in a set. **A double-click on the picture** opens it in the viewer (its tick stays as it was). The buttons under the row are spread evenly across the window: **Image Capture…**, **Add Image…** (PNG and JPEG files), **Paste** (Ctrl+V: a Win+Shift+S screenshot, a copied picture, or pictures copied from another profile's note, with their captions; in the text box too: a picture goes to the pictures, text into the note), **View**, **Compare**, **Copy** (Ctrl+C away from the text), **Copy to Profiles…**, **Select All** (it becomes **Select None** once every picture is selected) and **Remove**; they act on the selected pictures (else all, or the first). A right-click on a thumbnail has **Open**, **Caption…**, **Compare with…**, **Open in Windows**, **Copy**, **Copy to Profiles…**, **Save as File…** and **Remove**. **Save Note** writes the pictures and their captions with the note; **Close** keeps the note as it was (pictures saved by Image Capture are already in the file). A note holds up to 64 pictures. The pages of a set are selected together, and the right-click menu has **Remove this page** and **Remove the set**; each page has its own caption (v108.197). The window is modal to the editor only, so the viewer can be used beside it.
+- **In the note's window** the pictures are a row of thumbnails under the text, the row as tall as a tile in the window's font. The pictures are **240 × 180** (v108.198), wider when the date, time and page need more room, every tile the same size; sizes in this window are pixels as on a 2560 × 1440 monitor at Display 100%, scaled with the rest of the Mapper. Each tile, top to bottom (v108.197): the picture, with its round **check mark** at the top right corner (faint until ticked, then white on green, with a green frame around the tile; a click on the picture ticks it too); its **caption** in a box as wide as the picture, the text scrolling as a ticker when it is longer than the box (**a double-click on it** opens a small window to type it); when it was taken, and its page in a set. **A double-click on the picture** opens it in the viewer (its tick stays as it was). The buttons under the row are spread evenly across the window: **Image Capture…**, **Add Image…** (PNG and JPEG files), **Paste** (Ctrl+V: a Win+Shift+S screenshot, a copied picture, or pictures copied from another profile's note, with their captions; in the text box too: a picture goes to the pictures, text into the note), **View**, **Compare**, **Copy** (Ctrl+C away from the text), **Copy to Profiles…**, **Select All** (it becomes **Select None** once every picture is selected) and **Remove**; they act on the selected pictures (else all, or the first). A right-click on a thumbnail has **Open**, **Caption…**, **Compare with…**, **Open in Windows**, **Copy**, **Copy to Profiles…**, **Save as File…** and **Remove**. **Save Note** writes the pictures and their captions with the note; **Close** keeps the note as it was, after the warning when something changed (v108.199; pictures saved by Image Capture are already in the file). A note holds up to 64 pictures. The pages of a set are selected together, and the right-click menu has **Remove this page** and **Remove the set**; each page has its own caption (v108.197). The window is modal to the editor only, so the viewer can be used beside it.
 - **Captions** (v108.197): each picture has its own, at most **40 characters** (one typed before v108.197 may be longer: it is kept as it is). Type it in the caption window (a double-click on the thumbnail's caption) or in the viewer's top row.
 - **The viewer** (a double-click on a thumbnail) shows a picture in the Mapper's own window. In its top row, between the zoom buttons and **Open in Windows**, the picture's **caption** box (v108.197; Save Note writes it), the caption scrolling there too when it is longer than the box, until it is clicked to type in. Otherwise: the mouse wheel zooms about the pointer, dragging pans, a double-click switches between the whole picture and 100%, ◀ ▶ (or the arrow keys) step through the note's pictures; **F** fits, **1** is 100%, **+** / **−** zoom, **Esc** closes. **Open in Windows** opens it in Windows' own viewer (Photos). A picture edited and saved there comes back while the Profile Note window is open (v108.198): its thumbnail and the viewer show the edit, and **Save Note** writes it into the profile. Photos' *Save as copy* makes a new file, which the Mapper does not follow (add it with **Add Image…**). **Compare** shows two pictures side by side with their zoom and position linked (**Link zoom**), and **Swap**. Each window remembers its place and size, so it can stay on the second monitor while the game runs.
 - **Copy to Profiles…** lists the other profiles, those for the same game first, and writes the chosen pictures into their notes at once (after a confirm prompt; each profile's previous contents go to the backups folder). Their note text stays as it is; pictures already there are skipped, so copying twice does not double up. **Replace pictures that have the same caption** puts a new screenshot of the Movement tab in place of the old one in each profile, after a game update (a new set of pages in place of the whole old set).
@@ -355,9 +355,9 @@ The editor's title bar has no maximize button; a maximize from the keyboard (Win
 
 <!-- BEGIN FUNCTION REFERENCE: written by tools/build_readme_pdf.py -->
 
-The inventory lists every **top-level function and class method** of the `spnav_mapper` package of v108.198, with its source line and purpose (the first line of its docstring). It is written by `tools/build_readme_pdf.py` from the source, so it stays complete when the code changes. An underscore prefix means an internal helper or event handler; it does not imply a user-visible control. Nested callbacks are not listed. Line numbers refer to v108.198 and change in later releases.
+The inventory lists every **top-level function and class method** of the `spnav_mapper` package of v108.199, with its source line and purpose (the first line of its docstring). It is written by `tools/build_readme_pdf.py` from the source, so it stays complete when the code changes. An underscore prefix means an internal helper or event handler; it does not imply a user-visible control. Nested callbacks are not listed. Line numbers refer to v108.199 and change in later releases.
 
-**1139 functions and methods in 58 modules.**
+**1144 functions and methods in 58 modules.**
 
 ### 8.1. Start-up, paths and preferences
 
@@ -739,7 +739,7 @@ The inventory lists every **top-level function and class method** of the `spnav_
 
 </div>
 
-#### `ui/profile_note_dialog.py` — 40 functions
+#### `ui/profile_note_dialog.py` — 45 functions
 
 <div class="functions">
 
@@ -753,38 +753,43 @@ The inventory lists every **top-level function and class method** of the `spnav_
 | `EditorShade.__init__()` | 171 | Over the whole of `win`, following its size. |
 | `EditorShade.cover()` | 180 | Over all of the editor, in front. |
 | `EditorShade.eventFilter()` | 186 | The editor resized: still over all of it. |
-| `BUTTON_GAP()` | 196 | The gap between Save Note and Close, and between Browse… and Clear, so they line up (v108.198). |
-| `note_font()` | 206 | The Profile Note window's font (v108.188): the font of the menu bar's drop-downs (Auto-Profiles, Options, Display), which is the app's text 2 points larger. |
-| `font_css_size()` | 221 | A font's size for a style sheet: "12.0pt", or "16px" for a font sized in pixels. |
-| `message_box()` | 226 | A message in the drop-downs' font (v108.194): QMessageBox's own are in the app's smaller text. |
-| `use_dropdown_font()` | 255 | Give a window the font of the menu bar's drop-downs, as the Profile Note window has (v108.192). |
-| `NoteTextEdit.__init__()` | 276 | The note's text box in the note's window `dialog`. |
-| `NoteTextEdit.lines_height()` | 281 | The box's height for `lines` lines of its font, with its padding, frame and margins (v108.195). |
-| `NoteTextEdit.sizeHint()` | 287 | v108.195: a short box when the window opens (five lines); it grows with the window. |
-| `NoteTextEdit.canInsertFromMimeData()` | 295 | Pictures can be pasted too. |
-| `NoteTextEdit.insertFromMimeData()` | 304 | Ctrl+V: a picture is added to the screenshots, text goes into the note. |
-| `ProfileNoteDialog.__init__()` | 321 | Build the dialog for the Mapper window `win`, showing the note it has now. |
-| `ProfileNoteDialog.align_buttons()` | 428 | Browse… above Save Note, Clear above Close, Backup ▾ at the right: one width a column (v108.198). |
-| `ProfileNoteDialog.where()` | 444 | The line of the note's pictures (the last of the three; the name kept from v108.195). |
-| `ProfileNoteDialog.refresh_where()` | 448 | The three lines again (a picture added or removed, a caption typed). |
-| `ProfileNoteDialog.fit_to_app()` | 455 | As wide as the Mapper's window and lined up with it (v108.197). |
-| `ProfileNoteDialog.showEvent()` | 466 | Shown the first time: as wide as the Mapper's window, its title bar red, the editor ghosted. |
-| `ProfileNoteDialog.start_capture()` | 474 | Image Capture… (v108.197): the prompt, and each Print Screen saved into the note. |
-| `ProfileNoteDialog.done()` | 480 | Closed (Save Note or Close): a capture still running ends (its pictures are saved), the pictures opened in Windows are no longer watched, and the editor is itself again. |
-| `ProfileNoteDialog.save()` | 492 | Save Note: keep the text, Important and the screenshots, write them to the profile file, and close. |
-| `write_loaded_note()` | 498 | Write the loaded profile's note (text and screenshots) into its file; returns the status line. |
-| `save_note()` | 537 | Give the loaded profile this note, and write it into the profile's file. True when written. |
-| `note_read_here()` | 555 | True when the loaded profile's note has been opened on this PC before (v108.189). |
-| `remember_note_read()` | 563 | Remember on this PC that the loaded profile's note has been opened (v108.189). |
-| `open_profile_note()` | 586 | Open the note's dialog; opening it counts as having read the note (the flash ends), here and at the next starts on this PC. |
-| `take_note_from_profile()` | 597 | A profile is being put into the window: take its note (not yet shown; see note_loaded()). |
-| `note_loaded()` | 604 | After a load: the note counts as read when it has been opened on this PC before (v108.189). |
-| `refresh_note()` | 614 | Show the note's state on the profile name: its flash or colour, its tip, and the tray's tip. |
-| `_flash_tick()` | 633 | Twice a second while an important note is unread: the profile name's other colour. |
-| `_name_pressed()` | 640 | A click on the profile name: the note while it flashes, else the target list (a right-click: neither). |
-| `_name_right_clicked()` | 653 | A right-click on the profile name opens the note. |
-| `install_profile_note()` | 663 | Give the Mapper window its note: no note yet, the flash timer, and the profile name's clicks. |
-| `add_profile_note_option()` | 680 | Add Options > Profile Note… |
+| `note_state()` | 201 | What a note is, to tell whether it changed: its text, Important, and its pictures (each by its contents, caption and page). |
+| `unsaved_changes()` | 212 | What the Profile Note window holds that the note as saved does not ([] when nothing). |
+| `ask_unsaved()` | 232 | Don's warning before the Profile Note window closes with changes: "save", "close", or "" when neither was clicked (Esc and the box's × do nothing: there is no third choice). |
+| `BUTTON_GAP()` | 264 | The gap between Save Note and Close, and between Browse… and Clear, so they line up (v108.198). |
+| `note_font()` | 274 | The Profile Note window's font (v108.188): the font of the menu bar's drop-downs (Auto-Profiles, Options, Display), which is the app's text 2 points larger. |
+| `font_css_size()` | 289 | A font's size for a style sheet: "12.0pt", or "16px" for a font sized in pixels. |
+| `message_box()` | 294 | A message in the drop-downs' font (v108.194): QMessageBox's own are in the app's smaller text. |
+| `use_dropdown_font()` | 323 | Give a window the font of the menu bar's drop-downs, as the Profile Note window has (v108.192). |
+| `NoteTextEdit.__init__()` | 344 | The note's text box in the note's window `dialog`. |
+| `NoteTextEdit.lines_height()` | 349 | The box's height for `lines` lines of its font, with its padding, frame and margins (v108.195). |
+| `NoteTextEdit.sizeHint()` | 355 | v108.195: a short box when the window opens (five lines); it grows with the window. |
+| `NoteTextEdit.canInsertFromMimeData()` | 363 | Pictures can be pasted too. |
+| `NoteTextEdit.insertFromMimeData()` | 372 | Ctrl+V: a picture is added to the screenshots, text goes into the note. |
+| `ProfileNoteDialog.__init__()` | 389 | Build the dialog for the Mapper window `win`, showing the note it has now. |
+| `ProfileNoteDialog.align_buttons()` | 496 | Browse… above Save Note, Clear above Close, Backup ▾ at the right: one width a column (v108.198). |
+| `ProfileNoteDialog.where()` | 512 | The line of the note's pictures (the last of the three; the name kept from v108.195). |
+| `ProfileNoteDialog.refresh_where()` | 516 | The three lines again (a picture added or removed, a caption typed). |
+| `ProfileNoteDialog.fit_to_app()` | 523 | As wide as the Mapper's window and lined up with it (v108.197). |
+| `ProfileNoteDialog.showEvent()` | 534 | Shown the first time: as wide as the Mapper's window, its title bar red, the editor ghosted. |
+| `ProfileNoteDialog.start_capture()` | 542 | Image Capture… (v108.197): the prompt, and each Print Screen saved into the note. |
+| `ProfileNoteDialog.done()` | 548 | Closed (Save Note or Close): a capture still running ends (its pictures are saved), the pictures opened in Windows are no longer watched, and the editor is itself again. |
+| `ProfileNoteDialog.unsaved_changes()` | 560 | What this window holds that the note as saved does not (v108.199; [] when nothing). |
+| `ProfileNoteDialog.reject()` | 566 | Close, Esc or the title bar's ×: with changes not saved, Don's warning first (v108.199): Save saves them and closes, Close closes without them. |
+| `ProfileNoteDialog.save()` | 578 | Save Note: keep the text, Important and the screenshots, write them to the profile file, and close. |
+| `write_loaded_note()` | 584 | Write the loaded profile's note (text and screenshots) into its file; returns the status line. |
+| `save_note()` | 623 | Give the loaded profile this note, and write it into the profile's file. True when written. |
+| `note_read_here()` | 641 | True when the loaded profile's note has been opened on this PC before (v108.189). |
+| `remember_note_read()` | 649 | Remember on this PC that the loaded profile's note has been opened (v108.189). |
+| `open_profile_note()` | 672 | Open the note's dialog; opening it counts as having read the note (the flash ends), here and at the next starts on this PC. |
+| `take_note_from_profile()` | 683 | A profile is being put into the window: take its note (not yet shown; see note_loaded()). |
+| `note_loaded()` | 690 | After a load: the note counts as read when it has been opened on this PC before (v108.189). |
+| `refresh_note()` | 700 | Show the note's state on the profile name: its flash or colour, its tip, and the tray's tip. |
+| `_flash_tick()` | 719 | Twice a second while an important note is unread: the profile name's other colour. |
+| `_name_pressed()` | 726 | A click on the profile name: the note while it flashes, else the target list (a right-click: neither). |
+| `_name_right_clicked()` | 739 | A right-click on the profile name opens the note. |
+| `install_profile_note()` | 749 | Give the Mapper window its note: no note yet, the flash timer, and the profile name's clicks. |
+| `add_profile_note_option()` | 766 | Add Options > Profile Note… |
 
 </div>
 

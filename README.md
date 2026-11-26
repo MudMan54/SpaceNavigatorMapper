@@ -67,7 +67,8 @@ choose. Logic by Don Muddiman; code by Don Muddiman, ChatGPT and Claude.
   (40 characters, typed in the viewer or a small window), Select All, Ctrl+V
   to paste a screenshot, a viewer with zoom and a side-by-side compare, and
   *Copy to Profiles…* for profiles of the same game. A picture edited in
-  Windows' viewer comes back into the note. The pictures are kept in the
+  Windows' viewer comes back into the note. Closing the window with changes
+  not saved warns first, with Save and Close. The pictures are kept in the
   profile file, at full or half size.
 - **Game settings backup.** In the Profile Note window, the game's
   players folder can be zipped into the profile (named after the profile

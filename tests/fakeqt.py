@@ -3559,6 +3559,10 @@ class QMessageBox(QDialog):
         }
         kind = kinds.get(repr(getattr(self, "_box_icon", "")), "information")
         effect("message-box-info", getattr(self, "_box_info", ""))
+        added = getattr(self, "_added", [])
+        if added:  # its own buttons: the one named by CLICK is clicked
+            effect("message-box-buttons", [b.text() for b in added], QMessageBox.CLICK)
+            self._clicked = next((b for b in added if b.text() == QMessageBox.CLICK), None)
         return QMessageBox._box(kind, None, self._title, getattr(self, "_box_text", ""))
 
     exec = exec_
@@ -3566,11 +3570,15 @@ class QMessageBox(QDialog):
     def setDefaultButton(self, *a):
         pass
 
+    CLICK = None  # the text of the button a test clicks in a box built with addButton (None: none)
+
     def addButton(self, *a):
-        return QPushButton()
+        button = QPushButton(a[0]) if a and isinstance(a[0], str) else QPushButton()
+        self._added = getattr(self, "_added", []) + [button]
+        return button
 
     def clickedButton(self):
-        return None
+        return getattr(self, "_clicked", None)
 
 
 class QInputDialog(QDialog):

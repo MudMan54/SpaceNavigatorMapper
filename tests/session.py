@@ -1441,9 +1441,65 @@ def v190(W):
             "viewer box": viewer_window.caption_edit.text(),
         }
         viewer_window.close()
-        dialog.reject()
+        # v108.199: the caption typed is not saved: Don's warning, and Close closes without it.
+        fakeqt.QMessageBox.CLICK = "Close"
+        try:
+            dialog.reject()
+        finally:
+            fakeqt.QMessageBox.CLICK = None
+        W()._v190["series note"]["closed"] = [dialog.isVisible(), (dialog._unsaved_box or {}).get("info")]
 
     step("image capture: the set in the note", series_in_the_note)
+
+    # --- v108.199: closing the Profile Note window with changes not saved ---
+    def unsaved_warning():
+        QMB = fakeqt.QMessageBox
+        probe = W()._v190["unsaved"] = {}
+        saved_before = note_of(game)
+        # Nothing changed: it closes at once, without the warning.
+        dialog = notes.ProfileNoteDialog(W())
+        dialog.show()
+        dialog.reject()
+        probe["unchanged"] = [dialog.isVisible(), getattr(dialog, "_unsaved_box", None)]
+        # Text typed; the warning closed without a click (Esc and its × do nothing): still open.
+        dialog = notes.ProfileNoteDialog(W())
+        dialog.show()
+        dialog.text_edit.setPlainText(saved_before.get("text", "") + "\nCrouch: C (Toggle).")
+        dialog.important_chk.setChecked(not dialog.important_chk.isChecked())
+        dialog.reject()
+        probe["no click"] = [dialog.isVisible(), dialog._unsaved_box, note_of(game) == saved_before]
+        probe["dropdown"] = dropdown_size()
+        # Close: closed, nothing written.
+        QMB.CLICK = "Close"
+        try:
+            dialog.reject()
+        finally:
+            QMB.CLICK = None
+        probe["close"] = [dialog.isVisible(), note_of(game) == saved_before, W()._note_shade is None]
+        # Save: written, then closed (the X of the title bar, as the Close button and Esc).
+        dialog = notes.ProfileNoteDialog(W())
+        dialog.show()
+        dialog.text_edit.setPlainText(saved_before.get("text", "") + "\nCrouch: C (Toggle).")
+        dialog.pictures.remove([0])  # a picture removed too (its question answered Yes)
+        QMB.CLICK = "Save"
+        try:
+            dialog.reject()
+        finally:
+            QMB.CLICK = None
+        after = note_of(game)
+        probe["save"] = [
+            dialog.isVisible(),
+            after.get("text", "").endswith("Crouch: C (Toggle)."),
+            len(after.get("images") or []) - len(saved_before.get("images") or []),
+            dialog._unsaved_box["info"],
+        ]
+        # Saved: no warning the next time.
+        dialog = notes.ProfileNoteDialog(W())
+        dialog.show()
+        dialog.reject()
+        probe["after save"] = [dialog.isVisible(), getattr(dialog, "_unsaved_box", None)]
+
+    step("note window: closing with changes not saved", unsaved_warning)
     step("exit", lambda: find_action(W(), "Options", "Exit SpaceNavigator Mapper").trigger(), 500)
 
 

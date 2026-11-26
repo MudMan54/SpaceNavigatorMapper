@@ -5,6 +5,25 @@ with every update since. The user's README is the PDF reference manual,
 `spnav_mapper/resources/SpaceNavigator_Mapper_README.pdf`: right-click the
 "SpaceNavigator Mapper" title in the app to open it.
 
+## v108.199 — A warning before the Profile Note window closes with changes
+
+Don's request after v108.198.
+
+- **Close**, **Esc** or the title bar's **×** on the Profile Note window,
+  with changes not saved, now shows Don's warning first: *Your changes to
+  the note will not be saved.*, saying what changed (the note's text,
+  Important, the pictures, the captions) and where Save writes them, with
+  two buttons:
+  - **Save** (the default): saves them as Save Note does, and closes.
+  - **Close**: closes without them.
+  The warning's own Esc and × do nothing, so a stray key loses nothing.
+  It is in the drop-downs' font.
+- Not counted as changes: pictures saved by Image Capture (already in the
+  profile file), the monitor and the game's settings file, and the game
+  settings backup, which are all written at once. With nothing changed,
+  Close closes at once, as before.
+- Untested on Windows, like v108.178 to v108.198.
+
 ## v108.198 — The Profile Note window rearranged, in red; edits in Windows' viewer come back
 
 Don's list after v108.197.

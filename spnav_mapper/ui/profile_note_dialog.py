@@ -38,7 +38,7 @@ from PyQt5.QtWidgets import (
     QWidget,
 )
 
-from ..note_images import CLIP_MIME
+from ..note_images import CLIP_MIME, image_mark
 from ..paths import CONFIG_DIR
 from ..profile_note import (
     FLASH_MS,
@@ -191,6 +191,74 @@ class EditorShade(QWidget):
         except (AttributeError, RuntimeError):
             pass
         return False
+
+
+# --- v108.199: closing with changes not saved -------------------------------------------------
+
+UNSAVED_TEXT = "Your changes to the note will not be saved."  # Don's warning
+
+
+def note_state(text, important, images):
+    """What a note is, to tell whether it changed: its text, Important, and its pictures (each by
+    its contents, caption and page)."""
+    text = clean_note(text)
+    pictures = [
+        (image_mark(i), str(i.get("caption") or ""), str(i.get("set") or ""), int(i.get("page") or 0))
+        for i in images or []
+    ]
+    return text, bool(text and important), pictures
+
+
+def unsaved_changes(win, text, important, images):
+    """What the Profile Note window holds that the note as saved does not ([] when nothing).
+
+    Pictures saved by Image Capture are in the note as saved already, and so
+    are the capture settings and the game settings backup (written at once).
+    """
+    now = note_state(text, important, images)
+    saved = note_state(win.profile_note, win.profile_note_important, getattr(win, "profile_note_images", []))
+    changed = []
+    if now[0] != saved[0]:
+        changed.append("the note's text")
+    if now[1] != saved[1]:
+        changed.append("Important")
+    if [p[0] for p in now[2]] != [p[0] for p in saved[2]]:
+        changed.append("the pictures")
+    elif now[2] != saved[2]:
+        changed.append("the captions")
+    return changed
+
+
+def ask_unsaved(dialog, changed):
+    """Don's warning before the Profile Note window closes with changes: "save", "close", or ""
+    when neither was clicked (Esc and the box's × do nothing: there is no third choice)."""
+    from PyQt5.QtWidgets import QMessageBox
+
+    path = str(getattr(dialog.win, "profile_path", "") or "")
+    where = (
+        f"Save writes them into {os.path.basename(path)}, as Save Note does, and closes."
+        if path and os.path.isfile(path)
+        else "Save keeps them with the settings, as Save Note does (Save as writes them to a profile), and closes."
+    )
+    what = ", ".join(changed[:-1]) + (" and " if len(changed) > 1 else "") + changed[-1]
+    box = QMessageBox(dialog)
+    box.setIcon(QMessageBox.Warning)
+    box.setWindowTitle("Profile Note")
+    box.setText(UNSAVED_TEXT)
+    box.setInformativeText(f"Changed: {what}.\n{where}\nClose closes without them.")
+    save = box.addButton("Save", QMessageBox.AcceptRole)
+    close = box.addButton("Close", QMessageBox.DestructiveRole)
+    box.setDefaultButton(save)
+    use_dropdown_font(box, dialog.win)
+    box.exec_()
+    clicked = box.clickedButton()
+    dialog._unsaved_box = {
+        "text": UNSAVED_TEXT,
+        "info": box.informativeText(),
+        "buttons": [save.text(), close.text()],
+        "font": round(box.font().pointSizeF(), 2),
+    }
+    return "save" if clicked is save else "close" if clicked is close else ""
 
 
 def BUTTON_GAP():
@@ -488,6 +556,24 @@ class ProfileNoteDialog(QDialog):
             timer.stop()
         shade_editor(self.win, False)
         super().done(result)
+
+    def unsaved_changes(self):
+        """What this window holds that the note as saved does not (v108.199; [] when nothing)."""
+        return unsaved_changes(
+            self.win, self.text_edit.toPlainText(), self.important_chk.isChecked(), self.images
+        )
+
+    def reject(self):
+        """Close, Esc or the title bar's ×: with changes not saved, Don's warning first (v108.199):
+        Save saves them and closes, Close closes without them."""
+        changed = self.unsaved_changes()
+        if changed:
+            answer = ask_unsaved(self, changed)
+            if answer == "save":
+                return self.save()
+            if answer != "close":
+                return None  # neither clicked: the window stays open, nothing is lost
+        return super().reject()
 
     def save(self):
         """Save Note: keep the text, Important and the screenshots, write them to the profile file, and close."""

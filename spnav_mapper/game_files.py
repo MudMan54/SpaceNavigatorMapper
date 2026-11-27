@@ -186,6 +186,32 @@ def new_backup(folder, portable_folder, profile_name, pc=None, when=None):
     return entry, skipped
 
 
+def backup_from_zip(data, name, portable_folder, pc=None, when=None):
+    """A profile's "game_files" entry from a ZIP file's bytes (v108.203: Backup ▾ > Browse…), put
+    back into `portable_folder` (the game's settings folder) on this PC. Raises ValueError when it
+    is not a ZIP with a file in it."""
+    try:
+        with zipfile.ZipFile(io.BytesIO(data)) as archive:
+            if archive.testzip() is not None:
+                raise ValueError("The ZIP file is damaged.")
+            names = [i.filename for i in archive.infolist() if not i.is_dir()]
+    except (zipfile.BadZipFile, OSError, EOFError) as exc:
+        raise ValueError("That is not a ZIP file.") from exc
+    if not names:
+        raise ValueError("The ZIP file has no files in it.")
+    when = when or datetime.now()
+    entry = {
+        "name": os.path.basename(str(name)) or zip_name("backup", when),
+        "folder": portable_folder or "",
+        "saved": when.strftime(SAVED_FORMAT),
+        "pc": pc or this_pc(),
+        "files": len(names),
+        "size": len(data),
+        "data": base64.b64encode(data).decode("ascii"),
+    }
+    return entry
+
+
 def clean_backup(entry):
     """A profile's "game_files" entry as read from its file, or None when it is not a usable one."""
     if not isinstance(entry, dict):

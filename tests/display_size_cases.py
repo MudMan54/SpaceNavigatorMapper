@@ -16,14 +16,17 @@ import fakeqt  # noqa: E402
 from fakeqt import QFont, QRect, QScreen  # noqa: E402
 
 SBX = tempfile.mkdtemp(prefix="spnav-display-")
-os.makedirs(SBX + "/configs")
+# v108.203: the settings are in Documents\SpaceNavigator Mapper\config (here, the sandbox's).
+os.environ["SPNAV_DOCUMENTS_DIR"] = SBX + "/Documents"
+CFG = SBX + "/Documents/SpaceNavigator Mapper/config"
+os.makedirs(CFG)
 os.makedirs(SBX + "/logs")
 os.environ["LOCALAPPDATA"] = SBX + "/logs"
 for name in ("QT_SCREEN_SCALE_FACTORS", "SPNAV_AUTO_SCREEN_FACTORS", "SPNAV_UI_SCALE"):
     os.environ.pop(name, None)
 shutil.copytree(os.path.join(ROOT, "spnav_mapper"), os.path.join(SBX, "spnav_mapper"))
 shutil.copy(os.path.join(ROOT, "main.py"), os.path.join(SBX, "main.py"))
-with open(SBX + "/configs/ui_preferences.json", "w", encoding="utf-8") as stream:
+with open(CFG + "/ui_preferences.json", "w", encoding="utf-8") as stream:
     json.dump({"ui_scale_factor": FACTOR}, stream)
 
 # 1920 x 1080 at 100%, Qt's usual default font.

@@ -288,6 +288,17 @@ def _another_copy_running():
 def _start_ui() -> int:
     """Run the Qt application once this copy holds the instance lock."""
     try:
+        # v108.203: the profiles and settings are in Documents\SpaceNavigator Mapper\config; the
+        # configs folder beside the Mapper (where they were before) is copied there once, before
+        # any module reads its settings.
+        try:
+            from . import paths
+
+            copied = paths.move_old_configs()
+            moved = f" (copied from {paths.OLD_CONFIG_DIR}: {copied} files)" if copied else ""
+            note(f"Profiles and settings in {paths.CONFIG_DIR}{moved}.")
+        except Exception as exc:  # noqa: BLE001 - never stops the start
+            note("Copying the old configs folder skipped: " + repr(exc))
         note("Importing the modular UI and device components...")
         from .app import run
 

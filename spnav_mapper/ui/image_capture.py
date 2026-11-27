@@ -11,18 +11,18 @@ small window (CapturePrompt):
     it. Pressing ALT+TAB again will allow you to select and return to the
     editor.
 
-with a count of the pictures saved, "Save the image at half size", the game
-settings backup (Backup ▾) and End Capture. Until End Capture:
+with a count of the images saved, how they are saved (in this capture's
+set, the selected set, or separate) and End Capture. Until End Capture:
 
-* each picture Windows puts on the clipboard (Print Screen, Alt+Print
+* each image Windows puts on the clipboard (Print Screen, Alt+Print
   Screen, the Snipping Tool) is saved into the note and the profile file at
   once; the clipboard is watched, no key is taken from Windows (the hotkeys
   of v108.196 are gone);
-* a picture of the whole desktop (Print Screen: every monitor) is cut to the
+* an image of the whole desktop (Print Screen: every monitor) is cut to the
   chosen monitor; a smaller one (the game's window, a region) is kept as it is;
-* the pictures of one capture are one set, page 1, 2, 3… (one picture alone
-  stays a picture of its own);
-* a double beep for each picture saved, a single low tone for one that is
+* the images of one capture are one set, page 1, 2, 3… (one image alone
+  stays an image of its own);
+* a double beep for each image saved, a single low tone for one that is
   not (black, or the same as the one before);
 * there is no time limit.
 
@@ -42,7 +42,6 @@ from PyQt5.QtCore import Qt, QTimer
 from PyQt5.QtGui import QGuiApplication
 from PyQt5.QtWidgets import (
     QApplication,
-    QCheckBox,
     QComboBox,
     QDialog,
     QFileDialog,
@@ -57,7 +56,7 @@ from PyQt5.QtWidgets import (
 
 from .. import game_settings as gs
 from ..note_images import MAX_PAGES, desktop_part, image_mark, new_set_id, next_page, set_pages, tidy_sets
-from ..paths import CONFIG_DIR
+from ..paths import BACKUP_DIR
 from ..win32 import (
     documents_folder,
     monitor_friendly_names,
@@ -79,16 +78,16 @@ FILE_PLACEHOLDER = "none: Browse... example: *.txt and *.txt0; see browse button
 FILE_FILTER = "Game settings (*.txt *.txt0 *.txt1 *.cst *.ini *.cfg PROFSAVE_profile);;All files (*)"
 PREVIEW_W, PREVIEW_H = 240, 180  # the monitor's preview: Don's size, in P() pixels (v108.198)
 SETTLE_MS = 150  # after the clipboard changes, before it is read (a program may set it twice)
-# The same picture again this soon after it was saved: the same Print Screen told twice, not saved
+# The same image again this soon after it was saved: the same Print Screen told twice, not saved
 # again and with no tone. v108.201: 10 s (1.5 before): Windows 11's Snipping Tool puts each
 # screenshot on the clipboard twice, the second copy a few seconds later (Don heard a double beep and
-# a low tone for each of 10 pictures).
+# a low tone for each of 10 images).
 ECHO_S = 10.0
 SAVED_TONE = ((1175, 70), (0, 60), (1175, 70))  # (Hz, ms): a double beep, high
 NOT_SAVED_TONE = ((330, 320),)  # a single low tone
-# v108.200: how the pictures of a capture are saved (Don: "in the set or separate").
+# v108.200: how the images of a capture are saved (Don: "in the set or separate").
 IN_OWN_SET, IN_SELECTED_SET, SEPARATE = "own set", "selected set", "separate"
-PLACE_TEXT = "Save each picture:"
+PLACE_TEXT = "Save each image:"
 
 # --- Where things are -----------------------------------------------------------
 
@@ -211,7 +210,7 @@ def keep_capture_settings(win, settings):
                 cfg.pop("capture", None)
 
         try:
-            update_profile_file(str(path), change, os.path.join(CONFIG_DIR, "backups"))
+            update_profile_file(str(path), change, BACKUP_DIR)
             return True
         except (OSError, ValueError):
             return False
@@ -219,7 +218,7 @@ def keep_capture_settings(win, settings):
     return False
 
 
-# --- The picture -----------------------------------------------------------------
+# --- The image -----------------------------------------------------------------
 
 
 def looks_black(image, grid=9):
@@ -243,7 +242,7 @@ def looks_black(image, grid=9):
 
 
 def cut_to_monitor(image, screen_name):
-    """(image, cut): a picture of the whole desktop cut to the chosen monitor; any other as it is."""
+    """(image, cut): an image of the whole desktop cut to the chosen monitor; any other as it is."""
     screens = QGuiApplication.screens()
     rects, chosen, ratios = [], None, {1.0}
     for screen in screens:
@@ -445,7 +444,7 @@ class CaptureSettingsPanel(QWidget):
         self._show_preview()
 
     def _show_preview(self):
-        """A small picture of the chosen monitor as it is now."""
+        """A small image of the chosen monitor as it is now."""
         screen = screen_named(self.chosen_screen())
         if screen is None:
             self.preview.setText("No monitor")
@@ -524,8 +523,8 @@ class CaptureSettingsPanel(QWidget):
 
 
 def selected_set(note_dialog):
-    """What Image Capture can add its pictures to (v108.200): (set id, pages) for a selected set,
-    ("", [picture]) for one selected picture on its own, or None."""
+    """What Image Capture can add its images to (v108.200): (set id, pages) for a selected set,
+    ("", [image]) for one selected image on its own, or None."""
     try:
         strip = note_dialog.pictures
         chosen = strip.selected()
@@ -543,7 +542,7 @@ def selected_set(note_dialog):
 
 
 class CapturePrompt(QDialog):
-    """Don's instructions, the count of pictures saved, how they are saved, half size, and End Capture (red)."""
+    """Don's instructions, the count of images saved, how they are saved, and End Capture (red)."""
 
     def __init__(self, note_dialog):
         """The window for the Profile Note window `note_dialog` (not modal: the game is used meanwhile)."""
@@ -572,7 +571,7 @@ class CapturePrompt(QDialog):
         self.text = QLabel(PROMPT_TEXT)
         self.text.setWordWrap(True)
         layout.addWidget(self.text)
-        self.count = QLabel("No pictures saved yet.")
+        self.count = QLabel("No images saved yet.")
         self.count.setWordWrap(True)
         layout.addWidget(self.count)
         self.status = QLabel("")
@@ -584,19 +583,19 @@ class CapturePrompt(QDialog):
         place.addWidget(QLabel(PLACE_TEXT))
         self.own_set = QRadioButton("in this capture's set")
         self.own_set.setToolTip(
-            "The pictures of this capture are pages of one set (one picture alone stays a picture on its own)."
+            "The images of this capture are pages of one set (one image alone stays an image on its own)."
         )
         target = self.target
         if target and target[0]:
             self.selected_set = QRadioButton(f"in the selected set ({len(target[1])} pages)")
         else:
-            self.selected_set = QRadioButton("in a set with the selected picture")
+            self.selected_set = QRadioButton("in a set with the selected image")
         self.selected_set.setToolTip(
-            "Each picture is added to the set selected in the Profile Note window, as its next page."
+            "Each image is added to the set selected in the Profile Note window, as its next page."
         )
         self.selected_set.setVisible(target is not None)
         self.separate = QRadioButton("separate")
-        self.separate.setToolTip("Each picture is a picture on its own, in no set.")
+        self.separate.setToolTip("Each image is an image on its own, in no set.")
         self.place_buttons = (self.own_set, self.selected_set, self.separate)
         for button in self.place_buttons:
             button.toggled.connect(lambda on, b=button: on and self._placed(b))
@@ -604,13 +603,6 @@ class CapturePrompt(QDialog):
         place.addStretch(1)
         self.own_set.setChecked(True)
         layout.addLayout(place)
-        from .note_pictures import HALF_TEXT, HALF_TIP, half_wanted, set_half_wanted
-
-        self.half_chk = QCheckBox(HALF_TEXT)
-        self.half_chk.setToolTip(HALF_TIP)
-        self.half_chk.setChecked(half_wanted())
-        self.half_chk.toggled.connect(set_half_wanted)
-        layout.addWidget(self.half_chk)
         buttons = QHBoxLayout()
         buttons.addStretch(1)
         self.end_btn = QPushButton("End Capture")
@@ -644,7 +636,7 @@ class CapturePrompt(QDialog):
                 button.blockSignals(False)
 
     def place(self):
-        """How the next picture is saved: IN_OWN_SET, IN_SELECTED_SET or SEPARATE (v108.200)."""
+        """How the next image is saved: IN_OWN_SET, IN_SELECTED_SET or SEPARATE (v108.200)."""
         if self.separate.isChecked():
             return SEPARATE
         if self.selected_set.isChecked() and self.target is not None:
@@ -652,19 +644,19 @@ class CapturePrompt(QDialog):
         return IN_OWN_SET
 
     def say(self, text):
-        """What the last picture (or backup) did."""
+        """What the last image (or backup) did."""
         self.status.setText(text)
 
     def show_count(self, saved, places=()):
-        """'3 pictures saved (pages 1 to 3 of one set).'; `places`: how each was saved (v108.200)."""
+        """'3 images saved (pages 1 to 3 of one set).'; `places`: how each was saved (v108.200)."""
         if not saved:
-            self.count.setText("No pictures saved yet.")
+            self.count.setText("No images saved yet.")
         elif saved == 1:
-            self.count.setText("1 picture saved.")
+            self.count.setText("1 image saved.")
         elif places and set(places) != {IN_OWN_SET}:
-            self.count.setText(f"{saved} pictures saved.")
+            self.count.setText(f"{saved} images saved.")
         else:
-            self.count.setText(f"{saved} pictures saved (pages 1 to {saved} of one set).")
+            self.count.setText(f"{saved} images saved (pages 1 to {saved} of one set).")
 
     def reject(self):
         """Esc or the window's close button: End Capture."""
@@ -686,7 +678,7 @@ def capture_on(win):
 
 
 def start_image_capture(note_dialog):
-    """Image Capture…: the prompt opens, and each picture put on the clipboard is saved. The session."""
+    """Image Capture…: the prompt opens, and each image put on the clipboard is saved. The session."""
     win = note_dialog.win
     if capture_on(win):
         prompt = win._image_capture["prompt"]
@@ -707,19 +699,19 @@ def start_image_capture(note_dialog):
         "slot": lambda: _clipboard_told(win),
         "waiting": False,
         "saved at": 0.0,
-        "set last": None,  # v108.200: the last picture saved in this capture's own set
-        "places": [],  # how each picture saved was saved
+        "set last": None,  # v108.200: the last image saved in this capture's own set
+        "places": [],  # how each image saved was saved
     }
     session["prompt"] = CapturePrompt(note_dialog)
     win._image_capture = session
     clipboard.dataChanged.connect(session["slot"])
     session["prompt"].show()
-    note_dialog.pictures.say("Image Capture: press ALT+TAB to go to the game; Print Screen saves a picture.")
+    note_dialog.pictures.say("Image Capture: press ALT+TAB to go to the game; Print Screen saves an image.")
     return session
 
 
 def _not_saved(win, session, why, detail=""):
-    """A picture not saved: the low tone, and why in the prompt (`why` short, kept for the line at the end)."""
+    """An image not saved: the low tone, and why in the prompt (`why` short, kept for the line at the end)."""
     session["not saved"].append(why)
     tone(win, "not saved")
     session["prompt"].say(f"✖ Not saved: {why}{detail}.")
@@ -742,16 +734,16 @@ def _clipboard_told(win):
 
 
 def clipboard_changed(win):
-    """The clipboard changed: a picture from Print Screen is saved into the note (a page of the capture's set)."""
+    """The clipboard changed: an image from Print Screen is saved into the note (a page of the capture's set)."""
     session = getattr(win, "_image_capture", None)
     if session is None:
         return None
-    from .note_pictures import CLIP_MIME, add_note_images, half_wanted, image_from_qimage
+    from .note_pictures import CLIP_MIME, add_note_images, image_from_qimage
 
     clipboard = session["clipboard"]
     mime = clipboard.mimeData()
     if mime is None or not mime.hasImage() or mime.hasFormat(CLIP_MIME):
-        return None  # text, files, or the Mapper's own copy of a note's pictures
+        return None  # text, files, or the Mapper's own copy of a note's images
     image = clipboard.image()
     if image is None or image.isNull():
         return None
@@ -761,20 +753,20 @@ def clipboard_changed(win):
     image, _cut = cut_to_monitor(image, session["screen"])
     if looks_black(image):
         return _not_saved(win, session, "black", f". {WARNING_TEXT[:-1]}")
-    record = image_from_qimage(image, "", half_wanted())
+    record = image_from_qimage(image, "")
     if record is None:
-        return _not_saved(win, session, "the picture could not be stored")
+        return _not_saved(win, session, "the image could not be stored")
     last = session["last"]
     if last is not None and image_mark(record) == image_mark(last):
         if time.monotonic() - session["saved at"] < ECHO_S:
             return None  # the same Print Screen, told twice
-        return _not_saved(win, session, "the same as the picture before", " (scroll, or go to the next tab)")
+        return _not_saved(win, session, "the same as the image before", " (scroll, or go to the next tab)")
     place = session["prompt"].place()  # v108.200: in this capture's set, the selected set, or separate
     if place == IN_SELECTED_SET:
         place = _into_selected_set(win, session, record)
     elif place == IN_OWN_SET:
         _into_own_set(win, session, record)
-    what = f"Page {record['page']} saved" if record.get("page") else "Picture saved"
+    what = f"Page {record['page']} saved" if record.get("page") else "Image saved"
     report, message = add_note_images(win, [record], what, group=True)
     if not (report["added"] or report["replaced"]):
         return _not_saved(win, session, message.split(": ", 1)[-1])
@@ -791,7 +783,7 @@ def clipboard_changed(win):
 
 
 def _into_own_set(win, session, record):
-    """This capture's set: the next page after the last picture saved in it (the first picture
+    """This capture's set: the next page after the last image saved in it (the first image
     alone stays on its own until a second comes)."""
     last = session["set last"]
     if last is None:
@@ -799,7 +791,7 @@ def _into_own_set(win, session, record):
     if last.get("set") and int(last.get("page") or 0) < MAX_PAGES:
         record["set"], record["page"] = last["set"], int(last["page"]) + 1
     elif not last.get("set"):
-        set_id = new_set_id()  # the picture before is page 1 of the capture's set
+        set_id = new_set_id()  # the image before is page 1 of the capture's set
         _tag_page(win, session, last, set_id, 1)
         record["set"], record["page"] = set_id, 2
     else:
@@ -808,7 +800,7 @@ def _into_own_set(win, session, record):
 
 def _into_selected_set(win, session, record):
     """The set selected in the Profile Note window when Image Capture… was pressed: the next page
-    (v108.200). A picture on its own selected: it becomes page 1 of a set. A full set: separate."""
+    (v108.200). An image on its own selected: it becomes page 1 of a set. A full set: separate."""
     prompt = session["prompt"]
     set_id, pages = prompt.target
     if not set_id:
@@ -825,7 +817,7 @@ def _into_selected_set(win, session, record):
 
 
 def _tag_page(win, session, record, set_id, page):
-    """Make the picture saved before page `page` of a set, in the note and in the window's copy."""
+    """Make the image saved before page `page` of a set, in the note and in the window's copy."""
     mark = image_mark(record)
     record["set"], record["page"] = set_id, page
     for images in (getattr(win, "profile_note_images", []), session["dialog"].images):
@@ -835,7 +827,7 @@ def _tag_page(win, session, record, set_id, page):
 
 
 def _show_in_window(note_dialog, record):
-    """The picture saved, in the Profile Note window's thumbnails too."""
+    """The image saved, in the Profile Note window's thumbnails too."""
     try:
         strip = note_dialog.pictures
         mark = image_mark(record)
@@ -843,7 +835,7 @@ def _show_in_window(note_dialog, record):
             strip.images.append(dict(record))
         tidy_sets(strip.images, renumber=False)  # v108.200: a page added to a set goes with its set
         strip.refresh()
-        strip.scroll_to_mark(mark)  # v108.201: the row shows the picture just saved
+        strip.scroll_to_mark(mark)  # v108.201: the row shows the image just saved
     except (AttributeError, RuntimeError):  # the window is gone
         pass
 
@@ -859,7 +851,7 @@ def end_image_capture(win, why=""):
     except (TypeError, RuntimeError):
         pass
     count = session["saved"]
-    line = f"Image Capture ended: {count} picture{'s' if count != 1 else ''} saved"
+    line = f"Image Capture ended: {count} image{'s' if count != 1 else ''} saved"
     places = set(session.get("places") or ())
     if count > 1 and places == {IN_OWN_SET}:
         line += " (one set)"

@@ -1,12 +1,12 @@
 """The note's screenshots in the Mapper window (v108.190): thumbnails, clipboard, Copy to Profiles.
 
-The Profile Note window shows the note's pictures as a row of thumbnails
+The Profile Note window shows the note's images as a row of thumbnails
 under its text, each with the time it was taken and a caption that can be
-typed. Ctrl+V pastes a picture (a Win+Shift+S screenshot, a copied picture,
-or a picture copied from another profile's note, with its caption); Add
-Image… takes PNG and JPEG files. A double-click opens a picture in the
+typed. Ctrl+V pastes an image (a Win+Shift+S screenshot, a copied image,
+or an image copied from another profile's note, with its caption); Add
+Image… takes PNG and JPEG files. A double-click opens an image in the
 Mapper's own viewer (image_viewer.py). Copy to Profiles… writes the chosen
-pictures into other profiles' notes at once, so profiles for the same game
+images into other profiles' notes at once, so profiles for the same game
 do not each need their own screenshots.
 """
 
@@ -35,11 +35,9 @@ from PyQt5.QtWidgets import (
 from ..note_images import (
     CAPTION_TYPED,
     CLIP_MIME,
-    HALF_PREFERENCE,
     MAX_PAGES,
     clean_caption,
     clip_payload,
-    half_size,
     image_bytes,
     image_label,
     image_mark,
@@ -57,24 +55,18 @@ from ..note_images import (
     size_text,
     tidy_sets,
 )
-from ..paths import CONFIG_DIR
+from ..paths import BACKUP_DIR, CONFIG_DIR
 from .scaling import P, S
 
 THUMB_W, THUMB_H = 240, 180  # v108.198: Don's size, in pixels at 2560 × 1440 and Display 100% (P())
-HALF_TEXT = "Save the image at half size"  # v108.196: Don's wording
-HALF_TIP = (
-    "Unticked, a picture is saved at the screen's own resolution. Ticked, at half its width and height: "
-    "a quarter of the pixels, about a quarter of the size in the profile file (a 4K screenshot of a "
-    "settings menu is 2-5 MB at full size)."
-)
 CHECK_D = 26  # the selection's check mark on a thumbnail, round, in P() pixels (v108.195; v108.198)
-SCROLL_AGAIN_MS = 120  # v108.201: the row scrolled to a new picture again, after Qt has laid it out
+SCROLL_AGAIN_MS = 120  # v108.201: the row scrolled to a new image again, after Qt has laid it out
 BLINK_MS = 500  # v108.202: the page of a set clicked blinks, its frame this long yellow, then green
 BLINK_COLOUR = "#facc15"
 
 
 def ask_remove_which(strip, clicked, count):
-    """Remove with a set selected and one of its pages clicked (v108.201): "this" (the picture
+    """Remove with a set selected and one of its pages clicked (v108.201): "this" (the image
     clicked), "all" (all `count` selected), or "" (Cancel, Esc or the box's ×)."""
     from .profile_note_dialog import use_dropdown_font
 
@@ -158,7 +150,7 @@ def check_sheet():
     )
 
 
-_PIXMAPS = {}  # mark -> QPixmap: the last pictures decoded (a 4K one is about 33 MB in memory)
+_PIXMAPS = {}  # mark -> QPixmap: the last images decoded (a 4K one is about 33 MB in memory)
 _PIXMAPS_KEEP = 4
 _THUMBS = {}  # (mark, width, height) -> QPixmap: thumbnails, small
 _THUMBS_KEEP = 96
@@ -174,7 +166,7 @@ def _keep(cache, key, value, most):
 
 
 def pixmap_of(image):
-    """The picture as a QPixmap (the last few are kept decoded); a null QPixmap when it cannot be decoded."""
+    """The image as a QPixmap (the last few are kept decoded); a null QPixmap when it cannot be decoded."""
     mark = image_mark(image)
     pixmap = _PIXMAPS.get(mark)
     if pixmap is None:
@@ -189,7 +181,7 @@ def ROW_GAP():
 
 
 def thumbnail_of(image, width, height):
-    """The picture scaled to fit `width` x `height` (kept), or a null QPixmap."""
+    """The image scaled to fit `width` x `height` (kept), or a null QPixmap."""
     key = (image_mark(image), int(width), int(height))
     thumb = _THUMBS.get(key)
     if thumb is None:
@@ -198,29 +190,6 @@ def thumbnail_of(image, width, height):
             full if full.isNull() else full.scaled(width, height, Qt.KeepAspectRatio, Qt.SmoothTransformation)
         )
     return _keep(_THUMBS, key, thumb, _THUMBS_KEEP)
-
-
-def half_wanted():
-    """True when new pictures are saved at half size (v108.196, a preference; off: full size)."""
-    from ..display_preferences import read_preferences
-
-    return bool(read_preferences().get(HALF_PREFERENCE, False))
-
-
-def set_half_wanted(on):
-    """Remember "Save the image at half size"."""
-    from ..display_preferences import update_preference
-
-    try:
-        update_preference(HALF_PREFERENCE, bool(on))
-    except OSError:
-        pass
-
-
-def at_half_size(image):
-    """A QImage at half its width and height."""
-    width, height = half_size(image.width(), image.height())
-    return image.scaled(width, height, Qt.IgnoreAspectRatio, Qt.SmoothTransformation)
 
 
 def png_bytes(image):
@@ -233,23 +202,16 @@ def png_bytes(image):
     return bytes(data.data()) if ok else b""
 
 
-def image_from_qimage(image, caption="", half=None):
-    """A note picture from a QImage (a screenshot or a pasted picture), or None when it is empty.
-
-    v108.196: at the screen's own resolution, or at half size with `half`
-    (None: as "Save the image at half size" is set).
-    """
+def image_from_qimage(image, caption=""):
+    """A note image from a QImage (a screenshot or a pasted image), at the screen's own
+    resolution (v108.203: "Save the image at half size" removed), or None when it is empty."""
     if image is None or image.isNull():
         return None
-    if half is None:
-        half = half_wanted()
-    if half:
-        image = at_half_size(image)
     return new_image(png_bytes(image), caption, image.width(), image.height())
 
 
-def image_from_file(path, half=None):
-    """A note picture from a PNG or JPEG file (kept as it is, unless saved at half size), or None."""
+def image_from_file(path):
+    """A note image from a PNG or JPEG file (kept as it is), or None."""
     try:
         with open(path, "rb") as stream:
             data = stream.read()
@@ -259,15 +221,11 @@ def image_from_file(path, half=None):
     if not qimage.loadFromData(data) or qimage.isNull():
         return None
     caption = os.path.splitext(os.path.basename(path))[0]
-    if half is None:
-        half = half_wanted()
-    if half:
-        return image_from_qimage(qimage, caption, True)
     return new_image(data, caption, qimage.width(), qimage.height())
 
 
 def images_from_mime(mime, clipboard=None):
-    """The pictures a clipboard or drop holds: a note's copy (with captions), a picture, or image files."""
+    """The images a clipboard or drop holds: a note's copy (with captions), an image, or image files."""
     if mime is None:
         return []
     if mime.hasFormat(CLIP_MIME):
@@ -295,13 +253,13 @@ def images_from_mime(mime, clipboard=None):
 
 
 def clipboard_images():
-    """The pictures on the clipboard ([] when it holds none)."""
+    """The images on the clipboard ([] when it holds none)."""
     clipboard = QApplication.clipboard()
     return images_from_mime(clipboard.mimeData(), clipboard)
 
 
 def copy_to_clipboard(images):
-    """Put pictures on the clipboard: for another note (with captions), and the first as a picture."""
+    """Put images on the clipboard: for another note (with captions), and the first as an image."""
     if not images:
         return False
     mime = QMimeData()
@@ -314,11 +272,11 @@ def copy_to_clipboard(images):
 
 
 def open_in_windows(image, owner=None):
-    """Open the picture in Windows' own viewer (Photos, or the program set for PNG/JPEG files).
+    """Open the image in Windows' own viewer (Photos, or the program set for PNG/JPEG files).
 
     v108.198: with `owner` (the Profile Note window), the file is watched
     while that window is open: saved after an edit there (Photos' Edit,
-    then Save), the picture in the note becomes the edited one, its
+    then Save), the image in the note becomes the edited one, its
     thumbnail and any viewer showing it too; Save Note writes it.
     """
     folder = os.path.join(tempfile.gettempdir(), "SpaceNavigatorMapper")
@@ -326,7 +284,7 @@ def open_in_windows(image, owner=None):
     path = os.path.join(
         folder, f"note_{image_mark(image)}.{'jpg' if image.get('format') == 'jpg' else 'png'}"
     )
-    with open(path, "wb") as stream:  # always the picture as it is now (an older edit may be there)
+    with open(path, "wb") as stream:  # always the image as it is now (an older edit may be there)
         stream.write(image_bytes(image))
     if owner is not None:
         watch_edits(owner, path, image)
@@ -334,7 +292,7 @@ def open_in_windows(image, owner=None):
     return path
 
 
-# --- v108.198: a picture edited in Windows' viewer comes back into the note ----------------
+# --- v108.198: an image edited in Windows' viewer comes back into the note ----------------
 EDIT_CHECK_MS = 1000  # how often the files opened in Windows are looked at
 
 
@@ -348,7 +306,7 @@ def _stamp(path):
 
 
 def watch_edits(owner, path, image):
-    """Watch `path`, opened in Windows for the picture `image` of the Profile Note window `owner`."""
+    """Watch `path`, opened in Windows for the image `image` of the Profile Note window `owner`."""
     watched = getattr(owner, "_edit_watch", None)
     if watched is None:
         watched = owner._edit_watch = {}
@@ -361,7 +319,7 @@ def watch_edits(owner, path, image):
 
 
 def check_edits(owner):
-    """Look at the files opened in Windows: an edited one replaces its picture. The pictures updated."""
+    """Look at the files opened in Windows: an edited one replaces its image. The images updated."""
     updated = []
     for path, entry in list(getattr(owner, "_edit_watch", {}).items()):
         stamp = _stamp(path)
@@ -379,10 +337,10 @@ def check_edits(owner):
 
 
 def picture_edited(owner, image, data, path=""):
-    """The picture `image` (in the window's list) becomes `data`, edited in Windows. True when it did."""
+    """The image `image` (in the window's list) becomes `data`, edited in Windows. True when it did."""
     qimage = QImage()
     if not data or not qimage.loadFromData(data) or qimage.isNull():
-        return False  # still being written, or not a picture: the next look tries again
+        return False  # still being written, or not an image: the next look tries again
     if data == image_bytes(image):
         return False
     import base64
@@ -395,7 +353,7 @@ def picture_edited(owner, image, data, path=""):
         try:
             strip.refresh()
             strip.changed()
-            strip.say("✔ The picture edited in Windows' viewer is in the note now: Save Note writes it.")
+            strip.say("✔ The image edited in Windows' viewer is in the note now: Save Note writes it.")
         except RuntimeError:
             pass
     for viewer in getattr(getattr(owner, "win", None), "_note_viewers", []) or []:
@@ -407,14 +365,14 @@ def picture_edited(owner, image, data, path=""):
     return True
 
 
-# --- The note's pictures, kept and written -----------------------------------
+# --- The note's images, kept and written -----------------------------------
 
 
 def add_note_images(win, images, what="Screenshot added to the note", group=False):
-    """Add pictures to the loaded profile's note and write it into the profile file at once.
+    """Add images to the loaded profile's note and write it into the profile file at once.
 
     Returns (merge report, status message). With no profile file loaded the
-    pictures are kept with the settings, like any other change. `group`
+    images are kept with the settings, like any other change. `group`
     (v108.200): a page added to a set is put with its set's other pages.
     """
     from .profile_note_dialog import write_loaded_note
@@ -432,10 +390,10 @@ def add_note_images(win, images, what="Screenshot added to the note", group=Fals
 
 
 class NoteThumb(QFrame):
-    """One picture of the note: its thumbnail with its check mark, when it was taken, and its caption."""
+    """One image of the note: its thumbnail with its check mark, when it was taken, and its caption."""
 
     def __init__(self, strip, image, index):
-        """Build the tile for `image`, the `index`th picture of `strip`'s dialog."""
+        """Build the tile for `image`, the `index`th image of `strip`'s dialog."""
         super().__init__()
         self.strip, self.image, self.index = strip, image, index
         self.setObjectName("NoteThumb")
@@ -457,7 +415,7 @@ class NoteThumb(QFrame):
         )
         self.picture.setCursor(Qt.PointingHandCursor)
         layout.addWidget(self.picture)
-        # v108.197: the caption in a box as wide as the picture, scrolling when it is longer; a
+        # v108.197: the caption in a box as wide as the image, scrolling when it is longer; a
         # double-click on it opens a small window to type it. Then when it was taken, and its page.
         from .ticker import TickerBox
 
@@ -472,7 +430,7 @@ class NoteThumb(QFrame):
         page = page_text(image, strip.images)  # v108.191: "page 2 of 3" in a set
         self.taken = QLabel(" · ".join(p for p in (image.get("taken") or "", page) if p))
         layout.addWidget(self.taken)
-        # v108.195: the selection is a check mark on the picture (a click on the picture ticks it
+        # v108.195: the selection is a check mark on the image (a click on the image ticks it
         # too), and a selected tile has a green frame.
         self.select = QPushButton("✔", self.picture)
         self.select.setObjectName("ThumbCheck")
@@ -481,8 +439,8 @@ class NoteThumb(QFrame):
         self.select.move(width - P(CHECK_D) - S(4), S(4))
         self.select.setCursor(Qt.PointingHandCursor)
         self.select.setToolTip(
-            "Select: tick pictures for View, Compare, Copy, Copy to Profiles… and Remove "
-            "(a click on the picture ticks it too)."
+            "Select: tick images for View, Compare, Copy, Copy to Profiles… and Remove "
+            "(a click on the image ticks it too)."
         )
         self.select.toggled.connect(self._selected)
         self.picture.mousePressEvent = self._picture_pressed
@@ -492,7 +450,7 @@ class NoteThumb(QFrame):
         self.contextMenuEvent = self._menu
 
     def _picture_pressed(self, event=None):
-        """A click on the picture ticks (or unticks) it (v108.195); a right-click opens its menu."""
+        """A click on the image ticks (or unticks) it (v108.195); a right-click opens its menu."""
         try:
             if event is not None and event.button() != Qt.LeftButton:
                 return
@@ -501,7 +459,7 @@ class NoteThumb(QFrame):
         self.select.toggle()
 
     def _picture_double_clicked(self, event=None):
-        """A double-click opens the picture; its first click's tick is taken back."""
+        """A double-click opens the image; its first click's tick is taken back."""
         self.select.toggle()
         self.strip.view(self.index)
 
@@ -520,7 +478,7 @@ class NoteThumb(QFrame):
         self.select.setStyleSheet(check_sheet())
 
     def _remove_entries(self):
-        """Remove: this picture; for a page of a set, this page or the whole set."""
+        """Remove: this image; for a page of a set, this page or the whole set."""
         strip = self.strip
         members = strip.members(self.index)
         if len(members) > 1:
@@ -531,7 +489,7 @@ class NoteThumb(QFrame):
         return (("Remove", lambda: strip.remove([self.index])),)
 
     def _set_entries(self):
-        """v108.200: adding to a set, its pages' order, taking a page out, joining pictures into one."""
+        """v108.200: adding to a set, its pages' order, taking a page out, joining images into one."""
         strip, index = self.strip, self.index
         members = strip.members(index)
         entries = []
@@ -562,7 +520,7 @@ class NoteThumb(QFrame):
         return entries
 
     def _menu(self, event=None):
-        """Right-click: what can be done with this picture."""
+        """Right-click: what can be done with this image."""
         strip = self.strip
         menu = QMenu(self)
         from .profile_note_dialog import note_font
@@ -599,7 +557,7 @@ class NoteThumb(QFrame):
 
 
 class NoteThumbStrip(QWidget):
-    """The note's pictures under its text: thumbnails in a row, and what can be done with them."""
+    """The note's images under its text: thumbnails in a row, and what can be done with them."""
 
     def __init__(self, dialog, images):
         """Build the strip for the note dialog `dialog`, showing (and changing) the list `images`."""
@@ -624,8 +582,8 @@ class NoteThumbStrip(QWidget):
         self.scroll.viewport().installEventFilter(self._wheel)
         layout.addWidget(self.scroll)
         self.empty = QLabel(
-            "No pictures yet. Image Capture… saves the game's settings as you take them with Print Screen; "
-            "Paste (Ctrl+V) adds a copied picture."
+            "No images yet. Image Capture… saves the game's settings as you take them with Print Screen; "
+            "Paste (Ctrl+V) adds a copied image."
         )
         self.empty.setWordWrap(True)
         layout.addWidget(self.empty)
@@ -634,8 +592,8 @@ class NoteThumbStrip(QWidget):
         self.capture_btn = QPushButton("Image Capture…")  # v108.197
         self.capture_btn.setObjectName("RedButton")  # v108.200: red, white letters
         self.capture_btn.setToolTip(
-            "Save the game's settings as pictures: ALT+TAB to the game, then each Print Screen is saved "
-            "into the note, the pictures of one capture as one set of pages. End Capture when done."
+            "Save the game's settings as images: ALT+TAB to the game, then each Print Screen is saved "
+            "into the note, the images of one capture as one set of pages. End Capture when done."
         )
         self.capture_btn.clicked.connect(lambda: self.dialog.start_capture())
         self.add_btn = QPushButton("Add Image…")
@@ -643,33 +601,33 @@ class NoteThumbStrip(QWidget):
         self.add_btn.clicked.connect(self.add_files)
         self.paste_btn = QPushButton("Paste")
         self.paste_btn.setToolTip(
-            "Paste the picture on the clipboard (also Ctrl+V): a Win+Shift+S screenshot, a copied picture, "
-            "or pictures copied from another profile's note, with their captions."
+            "Paste the image on the clipboard (also Ctrl+V): a Win+Shift+S screenshot, a copied image, "
+            "or images copied from another profile's note, with their captions."
         )
         self.paste_btn.clicked.connect(self.paste)
         self.view_btn = QPushButton("View")
-        self.view_btn.setToolTip("Open the selected picture (else the first) in the viewer.")
+        self.view_btn.setToolTip("Open the selected image (else the first) in the viewer.")
         self.view_btn.clicked.connect(lambda: self.view(self._first_selected()))
         self.compare_btn = QPushButton("Compare")
-        self.compare_btn.setToolTip("Show two selected pictures side by side, their zoom linked.")
+        self.compare_btn.setToolTip("Show two selected images side by side, their zoom linked.")
         self.compare_btn.clicked.connect(lambda: self.compare())
         self.copy_btn = QPushButton("Copy")
         self.copy_btn.setToolTip(
-            "Copy the selected pictures (else all) to the clipboard (also Ctrl+C); "
+            "Copy the selected images (else all) to the clipboard (also Ctrl+C); "
             "Ctrl+V in another profile's note pastes them, with their captions."
         )
         self.copy_btn.clicked.connect(lambda: copy_to_clipboard(self.chosen()))
         self.copy_to_btn = QPushButton("Copy to Profiles…")
         self.copy_to_btn.setToolTip(
-            "Write the selected pictures (else all) into other profiles' notes at once: "
+            "Write the selected images (else all) into other profiles' notes at once: "
             "profiles for the same game need not each have their own screenshots."
         )
         self.copy_to_btn.clicked.connect(lambda: self.copy_to_profiles())
         self.select_btn = QPushButton("Select All")  # v108.197: Select All / Select None
-        self.select_btn.setToolTip("Select every picture; once all are selected, Select None unticks them.")
+        self.select_btn.setToolTip("Select every image; once all are selected, Select None unticks them.")
         self.select_btn.clicked.connect(self.select_all_or_none)
         self.remove_btn = QPushButton("Remove")
-        self.remove_btn.setToolTip("Remove the selected pictures from the note (Save Note writes it).")
+        self.remove_btn.setToolTip("Remove the selected images from the note (Save Note writes it).")
         self.remove_btn.clicked.connect(lambda: self.remove_selected())  # v108.201: a page alone, or its set
         for button in (
             self.capture_btn,
@@ -696,9 +654,9 @@ class NoteThumbStrip(QWidget):
 
     # --- showing ---
     def refresh(self):
-        """Show the pictures again (after one was added or removed); the selected stay selected (v108.200)."""
+        """Show the images again (after one was added or removed); the selected stay selected (v108.200)."""
         chosen = {id(tile.image) for tile in self.tiles if tile.select.isChecked()}
-        self.clicked = None  # v108.201: the tiles are new: no picture clicked among them yet
+        self.clicked = None  # v108.201: the tiles are new: no image clicked among them yet
         for tile in self.tiles:
             self.row.removeWidget(tile)
             tile.setParent(None)
@@ -727,15 +685,17 @@ class NoteThumbStrip(QWidget):
         self.selection_changed()
 
     def summary(self):
-        """'3 pictures (4.2 MB)', for the window's bottom line ("" when there are none)."""
+        """'3 images (4.2 MB)', for the window's bottom line ("" when there are none)."""
         if not self.images:
             return ""
         count = len(self.images)
-        return f"{count} picture{'s' if count != 1 else ''} ({size_text(sum(image_size(i) for i in self.images))})"
+        return (
+            f"{count} image{'s' if count != 1 else ''} ({size_text(sum(image_size(i) for i in self.images))})"
+        )
 
     def thumb_size(self):
-        """(width, height) of a thumbnail's picture (v108.198): 240 × 180 (P() pixels), wider when a
-        picture's date, time and page need more room in the window's font. The same for every tile."""
+        """(width, height) of a thumbnail's image (v108.198): 240 × 180 (P() pixels), wider when an
+        image's date, time and page need more room in the window's font. The same for every tile."""
         from PyQt5.QtGui import QFontMetrics
 
         font = getattr(self.dialog, "note_font", None) or self.font()
@@ -750,7 +710,7 @@ class NoteThumbStrip(QWidget):
         return max(P(THUMB_W), widest + S(8)), P(THUMB_H)
 
     def tile_height(self):
-        """A tile's height in the window's font: its picture, its caption and when it was taken (v108.195)."""
+        """A tile's height in the window's font: its image, its caption and when it was taken (v108.195)."""
         from PyQt5.QtGui import QFontMetrics
 
         font = getattr(self.dialog, "note_font", None) or self.font()
@@ -766,7 +726,7 @@ class NoteThumbStrip(QWidget):
         return height
 
     def fit_height(self):
-        """Make the row of pictures tall enough to show all of each tile, with the scroll bar under it."""
+        """Make the row of images tall enough to show all of each tile, with the scroll bar under it."""
         try:
             bar = self.scroll.horizontalScrollBar().sizeHint().height()
         except AttributeError:
@@ -787,7 +747,7 @@ class NoteThumbStrip(QWidget):
             return None
 
     def changed(self):
-        """A picture or a caption changed: the window's bottom line (Save Note writes it)."""
+        """An image or a caption changed: the window's bottom line (Save Note writes it)."""
         try:
             self.dialog.refresh_where()
         except AttributeError:
@@ -799,7 +759,7 @@ class NoteThumbStrip(QWidget):
         self.message.setVisible(bool(text))
 
     def selection_changed(self):
-        """Enable the buttons that need pictures or a selection."""
+        """Enable the buttons that need images or a selection."""
         has, chosen = bool(self.images), len(self.selected())
         for button in (self.view_btn, self.copy_btn, self.copy_to_btn):
             button.setEnabled(has)
@@ -809,27 +769,27 @@ class NoteThumbStrip(QWidget):
         self.select_btn.setText("Select None" if has and chosen == len(self.images) else "Select All")
 
     def select_all_or_none(self):
-        """Select All; when every picture is selected already, Select None (v108.197)."""
+        """Select All; when every image is selected already, Select None (v108.197)."""
         on = len(self.selected()) < len(self.tiles)
         for tile in self.tiles:
             tile.select.blockSignals(True)
             tile.select.setChecked(on)
             tile.select.blockSignals(False)
             tile._show_selected(on)
-        self.clicked = None  # v108.201: no one picture clicked: Remove takes all that are selected
+        self.clicked = None  # v108.201: no one image clicked: Remove takes all that are selected
         self.selection_changed()
         return on
 
     # --- choosing ---
     def members(self, index):
-        """The indexes of the pictures in the set of the `index`th one (just it, outside a set)."""
+        """The indexes of the images in the set of the `index`th one (just it, outside a set)."""
         if not 0 <= index < len(self.images):
             return []
         pages = set_pages(self.images, self.images[index])
         return [n for n, image in enumerate(self.images) if any(image is p for p in pages)]
 
     def select_set(self, index, on):
-        """Select (or unselect) a picture, and the other pages of its set with it (v108.191)."""
+        """Select (or unselect) an image, and the other pages of its set with it (v108.191)."""
         for n in self.members(index):
             if n != index and n < len(self.tiles):
                 box = self.tiles[n].select
@@ -840,7 +800,7 @@ class NoteThumbStrip(QWidget):
         self.selection_changed()
 
     def set_caption(self, index, text):
-        """The caption of one picture (v108.197: each its own; Save Note writes it)."""
+        """The caption of one image (v108.197: each its own; Save Note writes it)."""
         if not 0 <= index < len(self.images):
             return ""
         caption = clean_caption(text)
@@ -860,22 +820,22 @@ class NoteThumbStrip(QWidget):
         return self.set_caption(index, text)
 
     def selected(self):
-        """The indexes of the selected pictures."""
+        """The indexes of the selected images."""
         return [n for n, tile in enumerate(self.tiles) if tile.select.isChecked()]
 
     def _first_selected(self):
-        """The first selected picture's index, else 0."""
+        """The first selected image's index, else 0."""
         chosen = self.selected()
         return chosen[0] if chosen else 0
 
     def chosen(self):
-        """The selected pictures, else all of them."""
+        """The selected images, else all of them."""
         chosen = self.selected()
         return [self.images[n] for n in chosen] if chosen else list(self.images)
 
     # --- actions ---
     def add(self, images, what="Added"):
-        """Add pictures to the note (Save Note writes them); says what was added."""
+        """Add images to the note (Save Note writes them); says what was added."""
         merged, report = merge_images(self.images, images)
         self.images[:] = merged
         self.refresh()
@@ -884,7 +844,7 @@ class NoteThumbStrip(QWidget):
         self.say(f"{what}: {report_text(report)}. Save Note writes the note with them.")
         return report
 
-    # --- v108.201: the row brought to a picture (the last saved, as the row fills) ---
+    # --- v108.201: the row brought to an image (the last saved, as the row fills) ---
     # --- v108.202: the page of a set clicked blinks (it is the one Remove's "This Image" takes) ---
     @property
     def clicked(self):
@@ -952,7 +912,7 @@ class NoteThumbStrip(QWidget):
         return index
 
     def scroll_to_mark(self, mark):
-        """Bring the thumbnail of the picture `mark` into view (None when it is not in the row)."""
+        """Bring the thumbnail of the image `mark` into view (None when it is not in the row)."""
         index = next((n for n, image in enumerate(self.images) if image_mark(image) == mark), None)
         return None if index is None else self.scroll_to(index)
 
@@ -971,7 +931,7 @@ class NoteThumbStrip(QWidget):
         return index
 
     def add_files(self, into=None):
-        """Add Image…: PNG or JPEG files (v108.200: `into`, the index of a picture: into its set)."""
+        """Add Image…: PNG or JPEG files (v108.200: `into`, the index of an image: into its set)."""
         paths, _ = QFileDialog.getOpenFileNames(
             self.dialog, "Add Image", os.path.expanduser("~"), "Images (*.png *.jpg *.jpeg)"
         )
@@ -982,22 +942,20 @@ class NoteThumbStrip(QWidget):
         if images:
             return self.add(images, "Added")
         if paths:
-            self.say("Those files could not be read as PNG or JPEG pictures.")
+            self.say("Those files could not be read as PNG or JPEG images.")
         return None
 
     def paste(self, into=None):
-        """Paste the clipboard's picture(s) (v108.200: `into`, the index of a picture: into its set)."""
+        """Paste the clipboard's image(s) (v108.200: `into`, the index of an image: into its set)."""
         images = clipboard_images()
         if not images:
-            self.say(
-                "The clipboard holds no picture. Win+Shift+S takes a screenshot of a part of the screen."
-            )
+            self.say("The clipboard holds no image. Win+Shift+S takes a screenshot of a part of the screen.")
             return None
         if into is not None:
             return self.add_to_set(into, images, "Pasted into the set")
         return self.add(images, "Pasted")
 
-    # --- sets (v108.200): pages added, moved, taken out; pictures joined into one set ---
+    # --- sets (v108.200): pages added, moved, taken out; images joined into one set ---
     def _set_changed(self, text):
         """The sets changed: put them right, show them again, and say so (Save Note writes them)."""
         tidy_sets(self.images)
@@ -1006,7 +964,7 @@ class NoteThumbStrip(QWidget):
         self.say(f"{text}. Save Note writes the note with it.")
 
     def add_to_set(self, index, images, what="Added to the set"):
-        """Pictures added to the set of the `index`th picture, after its last page; a picture in no
+        """Images added to the set of the `index`th image, after its last page; an image in no
         set and they become a new set. The merge report."""
         if not 0 <= index < len(self.images):
             return None
@@ -1047,7 +1005,7 @@ class NoteThumbStrip(QWidget):
         return True
 
     def take_out_of_set(self, index):
-        """A page taken out of its set: a picture on its own, after the set (the set keeps the rest)."""
+        """A page taken out of its set: an image on its own, after the set (the set keeps the rest)."""
         members = self.members(index)
         if len(members) < 2:
             return False
@@ -1060,7 +1018,7 @@ class NoteThumbStrip(QWidget):
         return True
 
     def put_into_set(self, index, set_id):
-        """A picture on its own put into the set `set_id`, as its last page."""
+        """An image on its own put into the set `set_id`, as its last page."""
         if not 0 <= index < len(self.images) or self.images[index].get("set"):
             return False
         if sum(1 for i in self.images if i.get("set") == set_id) >= MAX_PAGES:
@@ -1072,7 +1030,7 @@ class NoteThumbStrip(QWidget):
         return True
 
     def can_join(self):
-        """True when two or more pictures are selected and they are not all one set already."""
+        """True when two or more images are selected and they are not all one set already."""
         chosen = self.selected()
         if len(chosen) < 2:
             return False
@@ -1080,13 +1038,13 @@ class NoteThumbStrip(QWidget):
         return not (len(sets) == 1 and None not in sets and "" not in sets)
 
     def join_selected(self):
-        """Join the Selected into One Set: the selected pictures become one set, in their order,
+        """Join the Selected into One Set: the selected images become one set, in their order,
         where the first of them is."""
         if not self.can_join():
             return False
         chosen = self.selected()
         if len(chosen) > MAX_PAGES:
-            self.say(f"A set holds {MAX_PAGES} pages: select fewer pictures.")
+            self.say(f"A set holds {MAX_PAGES} pages: select fewer images.")
             return False
         set_id = new_set_id()
         picked = [self.images[n] for n in chosen]
@@ -1096,11 +1054,11 @@ class NoteThumbStrip(QWidget):
         before = [i for n, i in enumerate(self.images) if n not in taken and n < chosen[0]]
         after = [i for n, i in enumerate(self.images) if n not in taken and n > chosen[0]]
         self.images[:] = before + picked + after
-        self._set_changed(f"{len(picked)} pictures joined into one set")
+        self._set_changed(f"{len(picked)} images joined into one set")
         return True
 
     def view(self, index=0):
-        """Open the `index`th picture in the viewer."""
+        """Open the `index`th image in the viewer."""
         if not self.images:
             return None
         from .image_viewer import open_viewer
@@ -1110,13 +1068,13 @@ class NoteThumbStrip(QWidget):
         )
 
     def compare(self, first=None):
-        """Show two pictures side by side: the two selected, else `first` and the next."""
+        """Show two images side by side: the two selected, else `first` and the next."""
         chosen = self.selected()
         if first is not None:
             chosen = [first] + [n for n in chosen if n != first]
         if len(chosen) < 2:
             if len(self.images) < 2:
-                self.say("Compare needs two pictures.")
+                self.say("Compare needs two images.")
                 return None
             start = chosen[0] if chosen else 0
             chosen = [start, (start + 1) % len(self.images)]
@@ -1125,8 +1083,8 @@ class NoteThumbStrip(QWidget):
         return open_compare(self.dialog.win, [self.images[chosen[0]], self.images[chosen[1]]], self.dialog)
 
     def remove_selected(self):
-        """Remove (v108.201): the selected pictures. With a set selected (one page selects its set)
-        and one of its pages clicked: that picture alone, or all that are selected, or neither."""
+        """Remove (v108.201): the selected images. With a set selected (one page selects its set)
+        and one of its pages clicked: that image alone, or all that are selected, or neither."""
         chosen = self.selected()
         clicked = getattr(self, "clicked", None)
         if clicked in chosen and len(chosen) > 1 and len(self.members(clicked)) > 1:
@@ -1139,7 +1097,7 @@ class NoteThumbStrip(QWidget):
         return self.remove(chosen)
 
     def remove(self, indexes, ask=True, parent=None):
-        """Remove pictures from the note, after asking (Save Note writes the note without them).
+        """Remove images from the note, after asking (Save Note writes the note without them).
         `ask` False: asked already (v108.201); `parent`: the window the question is shown over."""
         indexes = sorted(set(i for i in indexes if 0 <= i < len(self.images)), reverse=True)
         if not indexes:
@@ -1154,7 +1112,7 @@ class NoteThumbStrip(QWidget):
                 self.dialog.win,
                 "question",
                 "Remove Screenshots",
-                f"Remove {count} picture{'s' if count != 1 else ''} from the note?",
+                f"Remove {count} image{'s' if count != 1 else ''} from the note?",
                 "Save Note writes the note without them; Close asks first (v108.199).",
                 default=QMessageBox.No,
             )
@@ -1162,7 +1120,7 @@ class NoteThumbStrip(QWidget):
             return False
         for index in indexes:
             del self.images[index]
-        tidy_sets(self.images)  # v108.200: the pages left numbered again; a set of one, a picture
+        tidy_sets(self.images)  # v108.200: the pages left numbered again; a set of one, an image
         for tile in self.tiles:  # v108.201: nothing stays selected, so a second Remove takes no more
             tile.select.blockSignals(True)
             tile.select.setChecked(False)
@@ -1172,7 +1130,7 @@ class NoteThumbStrip(QWidget):
         return True
 
     def save_file(self, image):
-        """Save as File…: the picture as a PNG or JPEG file."""
+        """Save as File…: the image as a PNG or JPEG file."""
         ext = "jpg" if image.get("format") == "jpg" else "png"
         name = (clean_caption(image.get("caption")) or "screenshot").replace(" ", "_")
         path, _ = QFileDialog.getSaveFileName(
@@ -1190,7 +1148,7 @@ class NoteThumbStrip(QWidget):
         return path
 
     def copy_to_profiles(self, images=None):
-        """Copy to Profiles…: the selected pictures (else all) into other profiles' notes."""
+        """Copy to Profiles…: the selected images (else all) into other profiles' notes."""
         images = list(images or self.chosen())
         if not images:
             return None
@@ -1209,7 +1167,7 @@ def caption_limit(caption):
 
 
 def caption_prompt(parent, win, caption):
-    """A small window to type a picture's caption: the text, or None when cancelled (v108.197)."""
+    """A small window to type an image's caption: the text, or None when cancelled (v108.197)."""
     dialog = QDialog(parent)
     dialog.setWindowTitle("Caption")
     try:
@@ -1217,7 +1175,7 @@ def caption_prompt(parent, win, caption):
     except (AttributeError, TypeError):
         pass
     layout = QVBoxLayout(dialog)
-    layout.addWidget(QLabel(f"The picture's caption (at most {CAPTION_TYPED} characters):"))
+    layout.addWidget(QLabel(f"The image's caption (at most {CAPTION_TYPED} characters):"))
     box = QLineEdit(caption)
     box.setMaxLength(caption_limit(caption))
     box.setMinimumWidth(S(760))  # v108.200: room for 120 characters
@@ -1245,10 +1203,10 @@ def caption_prompt(parent, win, caption):
 
 
 class CopyToProfilesDialog(QDialog):
-    """The profiles to copy pictures into: those for the same game first."""
+    """The profiles to copy images into: those for the same game first."""
 
     def __init__(self, win, count, parent=None):
-        """List the profile files in configs/ but the loaded one."""
+        """List the profile files in the config folder but the loaded one."""
         super().__init__(parent or win)
         self.setWindowTitle("Copy to Profiles")
         try:
@@ -1264,8 +1222,8 @@ class CopyToProfilesDialog(QDialog):
         layout = QVBoxLayout(self)
         layout.setSpacing(S(8))
         intro = QLabel(
-            f"Copy {count} picture{'s' if count != 1 else ''} into the notes of these profiles. "
-            "Their text stays as it is; pictures already there are skipped."
+            f"Copy {count} image{'s' if count != 1 else ''} into the notes of these profiles. "
+            "Their text stays as it is; images already there are skipped."
         )
         intro.setWordWrap(True)
         layout.addWidget(intro)
@@ -1282,12 +1240,12 @@ class CopyToProfilesDialog(QDialog):
             self.boxes.append(box)
             column.addWidget(box)
         if not self.profiles:
-            column.addWidget(QLabel("There is no other profile in the configs folder."))
+            column.addWidget(QLabel("There is no other profile in the config folder."))
         column.addStretch(1)
         scroll.setWidget(inner)
         scroll.setMinimumSize(S(520), S(260))
         layout.addWidget(scroll, 1)
-        self.replace_chk = QCheckBox("Replace pictures that have the same caption")
+        self.replace_chk = QCheckBox("Replace images that have the same caption")
         self.replace_chk.setToolTip(
             "After a game update: the new screenshot of the Movement tab takes the place of the old one "
             "in each profile, instead of being added beside it."
@@ -1329,7 +1287,7 @@ def copy_to_profiles(win, images, parent=None, ask=True):
             win,
             "question",
             "Copy to Profiles",
-            f"Copy {count} picture{'s' if count != 1 else ''} into {places} profile{'s' if places != 1 else ''}?",
+            f"Copy {count} image{'s' if count != 1 else ''} into {places} profile{'s' if places != 1 else ''}?",
             "Each profile's previous contents go to the backups folder first.",
             default=QMessageBox.Yes,
         )
@@ -1340,9 +1298,7 @@ def copy_to_profiles(win, images, parent=None, ask=True):
     done, failed, totals = [], [], {"added": 0, "replaced": 0, "skipped": 0, "full": 0}
     for path in targets:
         try:
-            report = copy_images_to_profile(
-                path, images, os.path.join(CONFIG_DIR, "backups"), dialog.replace_chk.isChecked()
-            )
+            report = copy_images_to_profile(path, images, BACKUP_DIR, dialog.replace_chk.isChecked())
         except (OSError, ValueError) as exc:
             failed.append(f"{os.path.basename(path)} ({exc})")
             continue

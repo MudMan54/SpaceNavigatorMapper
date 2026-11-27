@@ -83,7 +83,7 @@ from ..axis_history import (
 from ..axis_history_report import report_html
 from ..display_preferences import read_preferences, update_preference
 from ..keyboard_io import combo_to_text
-from ..paths import CONFIG_DIR
+from ..paths import HISTORY_DIR, ready
 from ..settings import AXES, REVISION_DATE, VERSION
 from .editor_fit import _note
 from .placement import window_screen
@@ -378,7 +378,7 @@ class AxisHistoryWindow(QDialog):
         )
         self.time_bar.setToolTip(
             f"The graphs show {VIEW_S:g} seconds of the {KEEP_S:g} kept. Drag left to look further back; "
-            "all the way right is now. Pause first to hold the picture still."
+            "all the way right is now. Pause first to hold the image still."
         )
         self.time_bar.valueChanged.connect(lambda _value: self.refresh())
         back.addWidget(self.time_bar, 1)
@@ -1002,7 +1002,10 @@ class AxisHistoryWindow(QDialog):
             self.win.statusBar().showMessage("Tick an axis to export its history.", 3000)
             return None
         name = "-".join(axes) if len(axes) < len(AXES) else "all"
-        default = os.path.join(CONFIG_DIR, f"axis_history_{name}_{time.strftime('%Y%m%d-%H%M%S')}.csv")
+        # v108.203: Documents\\SpaceNavigator Mapper\\history
+        default = os.path.join(
+            ready(HISTORY_DIR), f"axis_history_{name}_{time.strftime('%Y%m%d-%H%M%S')}.csv"
+        )
         path, _ = QFileDialog.getSaveFileName(self, "Export axis history", default, "CSV files (*.csv)")
         if not path:
             return None

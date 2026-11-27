@@ -1,9 +1,9 @@
-"""The note's pictures in the Mapper's own viewer, and two side by side (v108.190).
+"""The note's images in the Mapper's own viewer, and two side by side (v108.190).
 
-A double-click on a thumbnail in the Profile Note window opens the picture
+A double-click on a thumbnail in the Profile Note window opens the image
 here. The mouse wheel zooms about the pointer, dragging pans, a double-click
-switches between the whole picture and 100%, and the arrow keys step through
-the note's pictures. Compare shows two pictures side by side with their zoom
+switches between the whole image and 100%, and the arrow keys step through
+the note's images. Compare shows two images side by side with their zoom
 and position linked, to compare a game's settings before and after an
 update. Each window remembers its place and size, so it can stay on the
 second monitor while the game runs.
@@ -52,10 +52,10 @@ def _point(event):
 
 
 class ImageCanvas(QWidget):
-    """One picture, zoomed and panned: the wheel zooms, dragging pans, a double-click fits or 100%."""
+    """One image, zoomed and panned: the wheel zooms, dragging pans, a double-click fits or 100%."""
 
     def __init__(self, parent=None):
-        """An empty canvas; set_pixmap() gives it a picture."""
+        """An empty canvas; set_pixmap() gives it an image."""
         super().__init__(parent)
         self.pixmap = None
         self.zoom = 1.0
@@ -68,7 +68,7 @@ class ImageCanvas(QWidget):
         self.setCursor(Qt.OpenHandCursor)
 
     def picture_size(self):
-        """(width, height) of the picture, (0, 0) without one."""
+        """(width, height) of the image, (0, 0) without one."""
         if self.pixmap is None or self.pixmap.isNull():
             return 0, 0
         return self.pixmap.width(), self.pixmap.height()
@@ -87,7 +87,7 @@ class ImageCanvas(QWidget):
         self.update()
 
     def fit_now(self, notify=True):
-        """Show the whole picture (at most 100%)."""
+        """Show the whole image (at most 100%)."""
         w, h = self.picture_size()
         vw, vh = self.view_size()
         self.fit = True
@@ -98,7 +98,7 @@ class ImageCanvas(QWidget):
             self._notify()
 
     def _clamp(self):
-        """Keep the picture covering the view (or centred where it is smaller)."""
+        """Keep the image covering the view (or centred where it is smaller)."""
         w, h = self.picture_size()
         vw, vh = self.view_size()
         self.offset = clamp_offset(self.offset, w, h, self.zoom, vw, vh)
@@ -113,7 +113,7 @@ class ImageCanvas(QWidget):
         self.update()
 
     def zoom_to(self, zoom, point=None):
-        """Zoom to `zoom`, keeping the picture's pixel under `point` (else the centre) in its place."""
+        """Zoom to `zoom`, keeping the image's pixel under `point` (else the centre) in its place."""
         vw, vh = self.view_size()
         point = point or (vw / 2.0, vh / 2.0)
         zoom = clamp_scale(zoom)
@@ -128,7 +128,7 @@ class ImageCanvas(QWidget):
         self.zoom_to(stepped(self.zoom, steps), point)
 
     def actual_size(self, point=None):
-        """100%: one picture pixel to one screen pixel."""
+        """100%: one image pixel to one screen pixel."""
         self.zoom_to(1.0, point)
 
     def _notify(self):
@@ -138,14 +138,14 @@ class ImageCanvas(QWidget):
 
     # --- Qt events ---
     def paintEvent(self, event=None):
-        """The picture at its zoom and place, on a dark background."""
+        """The image at its zoom and place, on a dark background."""
         painter = QPainter(self)
         try:
             painter.fillRect(self.rect(), QColor(BACKGROUND))
             w, h = self.picture_size()
             if not w:
                 painter.setPen(QColor("#9ca3af"))
-                painter.drawText(self.rect(), Qt.AlignCenter, "This picture cannot be shown.")
+                painter.drawText(self.rect(), Qt.AlignCenter, "This image cannot be shown.")
                 return
             painter.setRenderHint(QPainter.SmoothPixmapTransform, self.zoom < 1.0)
             ox, oy = self.offset
@@ -154,7 +154,7 @@ class ImageCanvas(QWidget):
             painter.end()
 
     def resizeEvent(self, event=None):
-        """Keep the whole picture shown (fit), or keep the view inside the picture."""
+        """Keep the whole image shown (fit), or keep the view inside the image."""
         if self.fit:
             self.fit_now(notify=False)
         else:
@@ -181,7 +181,7 @@ class ImageCanvas(QWidget):
             self.setCursor(Qt.ClosedHandCursor)
 
     def mouseMoveEvent(self, event):
-        """Panning: the picture follows the mouse."""
+        """Panning: the image follows the mouse."""
         if not self._drag:
             return
         start, offset = self._drag
@@ -200,7 +200,7 @@ class ImageCanvas(QWidget):
         self.setCursor(Qt.OpenHandCursor)
 
     def mouseDoubleClickEvent(self, event):
-        """The whole picture, or 100% about the pointer."""
+        """The whole image, or 100% about the pointer."""
         if self.fit or abs(self.zoom - 1.0) > 0.001:
             self.actual_size(_point(event))
         else:
@@ -292,10 +292,10 @@ def _button(text, tip, action):
 
 
 class ImageViewer(QWidget):
-    """One of the note's pictures at a time: ◀ ▶ through them, zoom, pan, Open in Windows."""
+    """One of the note's images at a time: ◀ ▶ through them, zoom, pan, Open in Windows."""
 
     def __init__(self, win, images, index=0, owner=None):
-        """A window for `images` (the note's pictures), showing the `index`th."""
+        """A window for `images` (the note's images), showing the `index`th."""
         super().__init__(None)
         self.win, self.images, self.index = win, list(images), 0
         self.setWindowFlags(Qt.Window)
@@ -304,19 +304,19 @@ class ImageViewer(QWidget):
         layout.setContentsMargins(S(8), S(8), S(8), S(8))
         layout.setSpacing(S(6))
         bar = QHBoxLayout()
-        self.prev_btn = _button("◀", "The previous picture (Left arrow).", lambda: self.step(-1))
-        self.next_btn = _button("▶", "The next picture (Right arrow).", lambda: self.step(1))
-        self.fit_btn = _button("Fit", "The whole picture (F).", lambda: self.canvas.fit_now())
+        self.prev_btn = _button("◀", "The previous image (Left arrow).", lambda: self.step(-1))
+        self.next_btn = _button("▶", "The next image (Right arrow).", lambda: self.step(1))
+        self.fit_btn = _button("Fit", "The whole image (F).", lambda: self.canvas.fit_now())
         self.actual_btn = _button(
-            "100%", "One picture pixel to one screen pixel (1).", lambda: self.canvas.actual_size()
+            "100%", "One image pixel to one screen pixel (1).", lambda: self.canvas.actual_size()
         )
         self.out_btn = _button("−", "Zoom out (−, or the mouse wheel).", lambda: self.canvas.zoom_steps(-1))
         self.in_btn = _button("+", "Zoom in (+, or the mouse wheel).", lambda: self.canvas.zoom_steps(1))
         self.zoom_label = QLabel("")
         self.windows_btn = _button(
-            "Open in Windows", "Open the picture in Windows' own viewer (Photos).", self.open_in_windows
+            "Open in Windows", "Open the image in Windows' own viewer (Photos).", self.open_in_windows
         )
-        # v108.197: the picture's caption, typed here, between the zoom and Open in Windows; a
+        # v108.197: the image's caption, typed here, between the zoom and Open in Windows; a
         # caption longer than the box scrolls while it is not being typed in.
         from .ticker import CaptionEdit
 
@@ -324,14 +324,14 @@ class ImageViewer(QWidget):
         self.caption_edit = CaptionEdit()
         self.caption_edit.setPlaceholderText(f"Caption (at most {CAPTION_TYPED} characters)")
         self.caption_edit.setToolTip(
-            f"The picture's caption (at most {CAPTION_TYPED} characters): shown under its thumbnail; "
+            f"The image's caption (at most {CAPTION_TYPED} characters): shown under its thumbnail; "
             "Save Note writes it."
         )
         self.caption_edit.textEdited.connect(self._caption_typed)
-        # v108.201: Remove the picture shown (only it, a page of a set too), from the note window.
+        # v108.201: Remove the image shown (only it, a page of a set too), from the note window.
         self.remove_btn = _button(
             "Remove",
-            "Remove this picture from the note (Delete): only it, also when it is a page of a set. "
+            "Remove this image from the note (Delete): only it, also when it is a page of a set. "
             "Save Note writes the note without it.",
             self.remove_shown,
         )
@@ -361,7 +361,7 @@ class ImageViewer(QWidget):
         self.show_image(index)
 
     def show_image(self, index):
-        """Show the `index`th picture, the whole of it."""
+        """Show the `index`th image, the whole of it."""
         if not self.images:
             return
         self.index = index % len(self.images)
@@ -388,7 +388,7 @@ class ImageViewer(QWidget):
         self._show_zoom()
 
     def _strip_index(self):
-        """(the Profile Note window's pictures, the index there of the picture shown), or (None, -1)
+        """(the Profile Note window's images, the index there of the image shown), or (None, -1)
         when the viewer was not opened from that window."""
         strip = getattr(self.owner, "pictures", None)
         if strip is None or not self.images:
@@ -398,18 +398,18 @@ class ImageViewer(QWidget):
         return (strip, index) if index >= 0 else (None, -1)
 
     def _strip(self):
-        """The Profile Note window's pictures this viewer shows, when it was opened from there."""
+        """The Profile Note window's images this viewer shows, when it was opened from there."""
         return self._strip_index()[0]
 
     def _caption_typed(self, text):
-        """A caption typed: kept with the picture and shown under its thumbnail (Save Note writes it)."""
+        """A caption typed: kept with the image and shown under its thumbnail (Save Note writes it)."""
         strip, index = self._strip_index()
         if strip is None:
             return ""
         return strip.set_caption(index, text)
 
     def remove_shown(self):
-        """Remove (v108.201): the picture shown, from the Profile Note window, after asking; then the
+        """Remove (v108.201): the image shown, from the Profile Note window, after asking; then the
         next one is shown (the viewer closes when none is left). True when it was removed."""
         strip, index = self._strip_index()
         if strip is None:
@@ -426,7 +426,7 @@ class ImageViewer(QWidget):
         return True
 
     def step(self, by):
-        """The next (or previous) picture."""
+        """The next (or previous) image."""
         self.show_image(self.index + by)
 
     def _show_zoom(self):
@@ -434,13 +434,13 @@ class ImageViewer(QWidget):
         self.zoom_label.setText(("Fit " if self.canvas.fit else "") + percent_text(self.canvas.zoom))
 
     def open_in_windows(self):
-        """Open the picture shown in Windows' own viewer."""
+        """Open the image shown in Windows' own viewer."""
         if self.images:
             return open_in_windows(self.images[self.index], self.owner)  # v108.198: an edit comes back
         return ""
 
     def keyPressEvent(self, event):
-        """← → pictures, F fit, 1 100%, + − zoom, Esc closes."""
+        """← → images, F fit, 1 100%, + − zoom, Esc closes."""
         key = event.key()
         actions = {
             Qt.Key_Left: lambda: self.step(-1),
@@ -473,10 +473,10 @@ class ImageViewer(QWidget):
 
 
 class CompareWindow(QWidget):
-    """Two pictures side by side, their zoom and position linked."""
+    """Two images side by side, their zoom and position linked."""
 
     def __init__(self, win, images):
-        """A window comparing the two pictures `images`."""
+        """A window comparing the two images `images`."""
         super().__init__(None)
         self.win, self.images = win, list(images)[:2]
         self.setWindowFlags(Qt.Window)
@@ -487,11 +487,11 @@ class CompareWindow(QWidget):
         bar = QHBoxLayout()
         self.link_chk = QCheckBox("Link zoom")
         self.link_chk.setChecked(True)
-        self.link_chk.setToolTip("Zoom and pan both pictures together.")
+        self.link_chk.setToolTip("Zoom and pan both images together.")
         bar.addWidget(self.link_chk)
-        bar.addWidget(_button("Fit", "Both pictures whole.", self.fit_both))
-        bar.addWidget(_button("100%", "Both at one picture pixel to one screen pixel.", self.actual_both))
-        bar.addWidget(_button("Swap", "Swap the left and right pictures.", self.swap))
+        bar.addWidget(_button("Fit", "Both images whole.", self.fit_both))
+        bar.addWidget(_button("100%", "Both at one image pixel to one screen pixel.", self.actual_both))
+        bar.addWidget(_button("Swap", "Swap the left and right images.", self.swap))
         bar.addStretch(1)
         bar.addWidget(_button("Close", "Close (Esc).", self.close))
         layout.addLayout(bar)
@@ -514,7 +514,7 @@ class CompareWindow(QWidget):
         self.show_images()
 
     def show_images(self):
-        """Put the two pictures in their canvases."""
+        """Put the two images in their canvases."""
         for label, canvas, image in zip(self.labels, self.canvases, self.images):
             label.setText(f"{image_label(image)}   ·   {image.get('width', 0)} × {image.get('height', 0)}")
             canvas.set_pixmap(pixmap_of(image))
@@ -531,17 +531,17 @@ class CompareWindow(QWidget):
                 canvas.set_view(source.zoom, source.offset, source.fit)
 
     def fit_both(self):
-        """Both pictures whole."""
+        """Both images whole."""
         for canvas in self.canvases:
             canvas.fit_now(notify=False)
 
     def actual_both(self):
-        """Both pictures at 100%."""
+        """Both images at 100%."""
         for canvas in self.canvases:
             canvas.zoom_to(1.0)
 
     def swap(self):
-        """The left picture to the right and the right to the left."""
+        """The left image to the right and the right to the left."""
         self.images.reverse()
         self.show_images()
 
@@ -593,5 +593,5 @@ def open_viewer(win, images, index=0, owner=None):
 
 
 def open_compare(win, images, owner=None):
-    """Open two pictures side by side."""
+    """Open two images side by side."""
     return _keep(win, CompareWindow(win, images))

@@ -26,17 +26,18 @@ from PyQt5.QtWidgets import (
 
 from .. import game_files as gf
 from .. import game_settings as gs
-from ..paths import CONFIG_DIR
+from ..paths import BACKUP_DIR, SHARES_DIR, ZIPS_DIR, ready, shown_path
 from ..win32 import documents_folder, program_running
 from .scaling import S
 
-BACKUP_FOLDER = ("backups", "game_settings")
+BACKUP_FOLDER = ("game_settings",)  # in the backups folder (config\\backups\\game_settings)
 MENU = (
     ("backup", "Back up the game's settings into the profile"),
     ("compare", "Compare with the game's files now…"),
     ("restore", "Restore to the game…"),
     ("export", "Export ZIP…"),
     ("remove", "Remove the backup from the profile…"),
+    ("browse", "Browse for a backup ZIP to put in the profile…"),  # v108.203 (Don)
     ("share", "Save a copy of the profile for sharing, without the game's files…"),
 )
 TIP = (
@@ -92,10 +93,11 @@ class GameBackup:
             "restore": self.restore,
             "export": self.export_zip,
             "remove": self.remove_backup,
+            "browse": self.browse_zip,
             "share": self.share_copy,
         }
         for key, text in MENU:
-            if key == "share":
+            if key == "browse":
                 self.menu.addSeparator()
             act = self.menu.addAction(text)
             act.triggered.connect(lambda _checked=False, run=runs[key]: run())
@@ -162,6 +164,7 @@ class GameBackup:
             self.label.setText(f"none in this profile; choose the game's settings file in {self.choose_hint}")
         acts = self.actions
         acts["backup"].setEnabled(has_file)
+        acts["browse"].setEnabled(has_file)  # v108.203: it goes back into the settings file's folder
         for key in ("compare", "restore", "export", "remove"):
             acts[key].setEnabled(bool(entry))
         acts["share"].setEnabled(bool(getattr(self.win, "profile_path", None)))
@@ -180,7 +183,7 @@ class GameBackup:
                 else:
                     cfg.pop("game_files", None)
 
-            update_profile_file(str(path), change, os.path.join(CONFIG_DIR, "backups"))
+            update_profile_file(str(path), change, BACKUP_DIR)
             return os.path.basename(str(path))
         win.note_profile_edit()
         return ""
@@ -274,7 +277,7 @@ class GameBackup:
             return self.refuse_open(title, exe)
         folder = self.backup_folder()
         before = gf.before_restore_name(self.profile_stem())
-        kept_in = "\\".join(("configs", *BACKUP_FOLDER, before))
+        kept_in = shown_path(os.path.join(BACKUP_DIR, *BACKUP_FOLDER, before))
         answer = self.ask(
             "question",
             title,
@@ -290,7 +293,7 @@ class GameBackup:
             return self.refuse_open(title, exe)
         try:
             result = gf.restore(
-                gf.backup_bytes(entry), folder, os.path.join(CONFIG_DIR, *BACKUP_FOLDER), before
+                gf.backup_bytes(entry), folder, os.path.join(BACKUP_DIR, *BACKUP_FOLDER), before
             )
         except OSError as exc:
             result = {"ok": False, "message": str(exc)}
@@ -323,7 +326,9 @@ class GameBackup:
         entry = self.backup_entry()
         if not entry:
             return ""
-        start = os.path.join(documents_folder() or os.path.expanduser("~"), entry["name"])
+        start = os.path.join(
+            ready(ZIPS_DIR), entry["name"]
+        )  # v108.203: Documents\\SpaceNavigator Mapper\\zips
         path, _ = QFileDialog.getSaveFileName(self.parent, "Export ZIP", start, "ZIP files (*.zip)")
         if not path:
             return ""
@@ -337,6 +342,52 @@ class GameBackup:
             return ""
         self.say(f"✔ Exported {os.path.basename(path)}")
         return path
+
+    def browse_zip(self):
+        """Browse for a backup ZIP (v108.203): a ZIP exported before, or any ZIP of the game's
+        settings folder, chosen in the zips folder or anywhere, becomes the profile's backup; it goes
+        back into the folder of the settings file chosen. The entry, or None."""
+        folder, portable = self.settings_folder()
+        if not folder:
+            self.say(
+                f"Choose the game's settings file first ({self.choose_hint}): the ZIP goes back into its folder."
+            )
+            return None
+        path, _ = QFileDialog.getOpenFileName(
+            self.parent, "Browse for a Backup ZIP", ready(ZIPS_DIR), "ZIP files (*.zip)"
+        )
+        if not path:
+            return None
+        old = self.backup_entry()
+        if old:
+            answer = self.ask(
+                "question",
+                "Browse for a Backup ZIP",
+                f"Replace the backup {old['name']} (saved {old.get('saved', '')}) with {os.path.basename(path)}?",
+                default=QMessageBox.No,
+            )
+            if answer != QMessageBox.Yes:
+                self.say("Nothing changed.")
+                return None
+        try:
+            with open(path, "rb") as stream:
+                data = stream.read()
+            entry = gf.backup_from_zip(data, os.path.basename(path), portable)
+            where = self.store_backup(entry)
+        except (OSError, ValueError) as exc:
+            self.say(f"✖ Not put in the profile: {exc}")
+            return None
+        line = (
+            f"✔ {entry['name']} ({entry['files']} file{'s' if entry['files'] != 1 else ''}) is the backup now"
+        )
+        line += f", in {where}" if where else " (kept with the settings: Save as writes it to a profile)"
+        self.refresh_backup()
+        self.say(line)
+        self.win._last_game_backup = {
+            "entry": {k: v for k, v in entry.items() if k != "data"},
+            "browsed": path,
+        }
+        return entry
 
     def remove_backup(self):
         """Remove the backup from the profile, after asking."""
@@ -369,9 +420,8 @@ class GameBackup:
             return ""
         from ..profile_note import read_profile_file
 
-        start = os.path.join(
-            documents_folder() or os.path.expanduser("~"), f"{self.profile_stem()} (for sharing).json"
-        )
+        # v108.203: Documents\\SpaceNavigator Mapper\\shares
+        start = os.path.join(ready(SHARES_DIR), f"{self.profile_stem()} (for sharing).json")
         target, _ = QFileDialog.getSaveFileName(
             self.parent, "Save a Copy for Sharing", start, "Profiles (*.json)"
         )

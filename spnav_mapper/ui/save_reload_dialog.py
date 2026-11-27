@@ -13,7 +13,7 @@ from PyQt5.QtWidgets import QDialog, QHBoxLayout, QLabel, QLineEdit, QPushButton
 
 from .scaling import S
 
-# configs/ files that hold the Mapper's own settings, never a profile.
+# config folder files that hold the Mapper's own settings, never a profile.
 SETTINGS_STEMS = {"last_config", "auto_profiles", "ui_preferences", "window_state"}
 _DEVICE_NAMES = {"con", "prn", "aux", "nul"} | {f"{port}{n}" for port in ("com", "lpt") for n in range(1, 10)}
 _BAD_CHARACTERS = re.compile(r'[<>:"/\\|?*\x00-\x1f]')

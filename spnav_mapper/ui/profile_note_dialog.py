@@ -11,7 +11,7 @@ Save Note writes the note, and only the note, into the loaded profile's
 file at once; the profile's other unsaved changes stay unsaved.
 
 v108.190: the note's screenshots are shown under its text (note_pictures.py):
-Ctrl+V pastes a picture, a double-click opens one in the viewer. The window
+Ctrl+V pastes an image, a double-click opens one in the viewer. The window
 is modal to the editor only, so the viewer it opens can be used beside it.
 
 v108.195: the window shows the profile's name and when its note was saved.
@@ -39,7 +39,7 @@ from PyQt5.QtWidgets import (
 )
 
 from ..note_images import CLIP_MIME, image_mark, tidy_sets
-from ..paths import CONFIG_DIR
+from ..paths import BACKUP_DIR
 from ..profile_note import (
     FLASH_MS,
     READ_PREFERENCE,
@@ -85,7 +85,7 @@ def profile_name(win):
 
 def where_lines(win, images=None):
     """The Profile Note window's three lines above Save Note (v108.198): the profile, when its note
-    was saved (v108.195), and its pictures with when the last was taken."""
+    was saved (v108.195), and its images with when the last was taken."""
     name = profile_name(win)
     saved = getattr(win, "profile_note_saved", "") or ""
     if images is None:
@@ -107,13 +107,13 @@ def where_lines(win, images=None):
 
         count = len(images)
         pictures = (
-            f"{count} picture{'s' if count != 1 else ''} ({size_text(sum(image_size(i) for i in images))})"
+            f"{count} image{'s' if count != 1 else ''} ({size_text(sum(image_size(i) for i in images))})"
         )
         taken = sorted(str(i.get("taken") or "") for i in images if i.get("taken"))
         if taken:
             pictures += f", last captured {taken[-1]}"
     else:
-        pictures = "0 pictures"
+        pictures = "0 images"
     return [profile, when, pictures]
 
 
@@ -199,7 +199,7 @@ UNSAVED_TEXT = "Your changes to the note will not be saved."  # Don's warning
 
 
 def note_state(text, important, images):
-    """What a note is, to tell whether it changed: its text, Important, and its pictures (each by
+    """What a note is, to tell whether it changed: its text, Important, and its images (each by
     its contents, caption and page)."""
     text = clean_note(text)
     pictures = [
@@ -212,7 +212,7 @@ def note_state(text, important, images):
 def unsaved_changes(win, text, important, images):
     """What the Profile Note window holds that the note as saved does not ([] when nothing).
 
-    Pictures saved by Image Capture are in the note as saved already, and so
+    Images saved by Image Capture are in the note as saved already, and so
     are the capture settings and the game settings backup (written at once).
     """
     now = note_state(text, important, images)
@@ -223,7 +223,7 @@ def unsaved_changes(win, text, important, images):
     if now[1] != saved[1]:
         changed.append("Important")
     if [p[0] for p in now[2]] != [p[0] for p in saved[2]]:
-        changed.append("the pictures")
+        changed.append("the images")
     else:
         if [p[1] for p in now[2]] != [p[1] for p in saved[2]]:
             changed.append("the captions")
@@ -342,7 +342,7 @@ def use_dropdown_font(window, win, sheet=""):
 
 
 class NoteTextEdit(QPlainTextEdit):
-    """The note's text box: a pasted (or dropped) picture goes to the note's screenshots (v108.190)."""
+    """The note's text box: a pasted (or dropped) image goes to the note's screenshots (v108.190)."""
 
     def __init__(self, dialog):
         """The note's text box in the note's window `dialog`."""
@@ -364,7 +364,7 @@ class NoteTextEdit(QPlainTextEdit):
         return QSize(width, self.lines_height(NOTE_LINES))
 
     def canInsertFromMimeData(self, source):
-        """Pictures can be pasted too."""
+        """Images can be pasted too."""
         try:
             if source.hasImage() or source.hasFormat(CLIP_MIME):
                 return True
@@ -373,7 +373,7 @@ class NoteTextEdit(QPlainTextEdit):
         return super().canInsertFromMimeData(source)
 
     def insertFromMimeData(self, source):
-        """Ctrl+V: a picture is added to the screenshots, text goes into the note."""
+        """Ctrl+V: an image is added to the screenshots, text goes into the note."""
         from .note_pictures import images_from_mime
 
         try:
@@ -428,11 +428,11 @@ class ProfileNoteDialog(QDialog):
         self.text_edit.setPlainText(win.profile_note)
         self.text_edit.setPlaceholderText("Type the note here.")
         self.text_edit.setTabChangesFocus(True)
-        # v108.195: a shorter box (it still grows with the window), so the pictures have the room;
+        # v108.195: a shorter box (it still grows with the window), so the images have the room;
         # its height in lines of its font, once the font is set (below).
         self.text_edit.setMinimumWidth(S(700))
         layout.addWidget(self.text_edit, 1)
-        # v108.190: the note's pictures, a copy changed here; Save Note writes them.
+        # v108.190: the note's images, a copy changed here; Save Note writes them.
         from .image_capture import CaptureSettingsPanel
         from .note_pictures import NoteThumbStrip, copy_to_clipboard
 
@@ -440,8 +440,8 @@ class ProfileNoteDialog(QDialog):
         self.note_font = note_font(win)
         self.pictures = NoteThumbStrip(self, self.images)
         layout.addWidget(self.pictures)
-        # Ctrl+V and Ctrl+C away from the text: the pictures (in the text box Ctrl+V
-        # pastes a picture too, and Ctrl+C copies text).
+        # Ctrl+V and Ctrl+C away from the text: the images (in the text box Ctrl+V
+        # pastes an image too, and Ctrl+C copies text).
         self._paste_key = QShortcut(QKeySequence(QKeySequence.Paste), self)
         self._paste_key.activated.connect(self.pictures.paste)
         self._copy_key = QShortcut(QKeySequence(QKeySequence.Copy), self)
@@ -449,7 +449,7 @@ class ProfileNoteDialog(QDialog):
         # v108.198: the monitor, the game's settings file, its backup and the black-screen line.
         self.capture_panel = CaptureSettingsPanel(win, self, say=self.pictures.say)
         layout.addWidget(self.capture_panel)
-        # The profile, when its note was saved, its pictures: a line each; then Save Note and Close.
+        # The profile, when its note was saved, its images: a line each; then Save Note and Close.
         self.profile_line, self.saved_line, self.pictures_line = QLabel(""), QLabel(""), QLabel("")
         for line in (self.profile_line, self.saved_line, self.pictures_line):
             line.setWordWrap(True)
@@ -461,7 +461,7 @@ class ProfileNoteDialog(QDialog):
         self.save_btn.setObjectName("RedButton")  # v108.198: red, white letters
         self.save_btn.setDefault(True)
         self.save_btn.setToolTip(
-            f"Write the note, with its pictures and captions, into {name} at once, and nothing else of the profile."
+            f"Write the note, with its images and captions, into {name} at once, and nothing else of the profile."
             if name
             else "No profile file is loaded: the note is kept with the settings. Save as writes it to a profile."
         )
@@ -486,7 +486,7 @@ class ProfileNoteDialog(QDialog):
             "QPlainTextEdit { background:#1f2937; color:#e5e7eb; border:1px solid #334155; "
             f"border-radius:4px; padding:4px; font-size:{size}; }}"
         )
-        # v108.190: modal to the editor only, so the picture viewer it opens can be used.
+        # v108.190: modal to the editor only, so the image viewer it opens can be used.
         try:
             self.setWindowModality(Qt.WindowModal)
         except (AttributeError, TypeError):
@@ -514,11 +514,11 @@ class ProfileNoteDialog(QDialog):
 
     @property
     def where(self):
-        """The line of the note's pictures (the last of the three; the name kept from v108.195)."""
+        """The line of the note's images (the last of the three; the name kept from v108.195)."""
         return self.pictures_line
 
     def refresh_where(self):
-        """The three lines again (a picture added or removed, a caption typed)."""
+        """The three lines again (an image added or removed, a caption typed)."""
         lines = where_lines(self.win, self.images)
         for label, text in zip((self.profile_line, self.saved_line, self.pictures_line), lines):
             label.setText(text)
@@ -550,8 +550,8 @@ class ProfileNoteDialog(QDialog):
         return start_image_capture(self)
 
     def done(self, result):
-        """Closed (Save Note or Close): a capture still running ends (its pictures are saved), the
-        pictures opened in Windows are no longer watched, and the editor is itself again."""
+        """Closed (Save Note or Close): a capture still running ends (its images are saved), the
+        images opened in Windows are no longer watched, and the editor is itself again."""
         from .image_capture import end_image_capture
 
         end_image_capture(self.win, "the Profile Note window was closed")
@@ -607,7 +607,7 @@ def write_loaded_note(win, what="Note saved", extra=None):
                 str(path),
                 text,
                 important,
-                os.path.join(CONFIG_DIR, "backups"),
+                BACKUP_DIR,
                 images=images,
                 extra=extra,
                 saved=win.profile_note_saved,

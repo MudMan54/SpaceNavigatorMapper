@@ -170,8 +170,8 @@ def write_note_to_profile(path, text, important, backup_directory, images=KEEP, 
 def copy_images_to_profile(path, images, backup_directory, replace_same_caption=False):
     """Add screenshots to the note of the profile in file `path` (v108.190); returns merge_images()' report.
 
-    The profile's note text stays as it is. Pictures already there are
-    skipped; with `replace_same_caption`, one with the caption of a picture
+    The profile's note text stays as it is. Images already there are
+    skipped; with `replace_same_caption`, one with the caption of an image
     there replaces it. Nothing is written when nothing changes.
     """
     cfg = read_profile_file(path)
@@ -187,7 +187,7 @@ def without_note_images(cfg):
     """A copy of profile data `cfg` without the note's screenshots and the game's files (for last_config.json).
 
     While a profile file is loaded, it has them: last_config.json, written at
-    every load, save and exit, does not repeat megabytes of pictures (v108.190)
+    every load, save and exit, does not repeat megabytes of images (v108.190)
     or the ZIP of the game's settings (v108.194).
     """
     note = cfg.get("note") if isinstance(cfg, dict) else None

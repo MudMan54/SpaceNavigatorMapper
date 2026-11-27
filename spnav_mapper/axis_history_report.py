@@ -4,7 +4,7 @@ Export in the Axis History window writes the CSV as before and, beside it, a
 report to open in a browser: for each axis shown a chart of the whole capture
 (the same shapes the window draws, as SVG), every setting of that axis's
 binds with the ones that fired marked, and the keys in time order with how
-long each was held. The file stands alone: no pictures or scripts to fetch.
+long each was held. The file stands alone: no images or scripts to fetch.
 """
 
 import html
@@ -46,7 +46,7 @@ def _n(value):
 
 
 def svg(shapes, width, height, font_px=CHART_FONT_PX):
-    """The shapes of axis_history.drawing() as one SVG picture `width` × `height`."""
+    """The shapes of axis_history.drawing() as one SVG image `width` × `height`."""
     background = "rgb({},{},{})".format(*OUTLINE)
     out = [
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" width="100%" '

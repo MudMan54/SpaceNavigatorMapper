@@ -1,7 +1,7 @@
 """Screenshots kept with a profile's note (v108.190; no Qt).
 
-A note can carry pictures as well as text: screenshots of the game's own
-settings (its key binds, Hold or Toggle), so the profile keeps a picture of
+A note can carry images as well as text: screenshots of the game's own
+settings (its key binds, Hold or Toggle), so the profile keeps an image of
 what the game needs set. They are kept in the profile file, inside its note,
 so they travel with a shared profile:
 
@@ -9,12 +9,12 @@ so they travel with a shared profile:
              "images": [{"format": "png", "data": "<base64>", "caption": "Movement tab",
                          "taken": "2026-11-23 18:30", "width": 2560, "height": 1440}]}
 
-"images" is written only when there are some, so a note without pictures is
+"images" is written only when there are some, so a note without images is
 written as before. last_config.json does not repeat them while a profile file
 is loaded (without_note_images() in profile_note.py): the profile file has
 them.
 
-v108.191: the game's settings are captured as a set of pictures, in order:
+v108.191: the game's settings are captured as a set of images, in order:
 the camera's prompt takes page 1, then Button 1 each next page (scrolled
 down, or the next tab). Each carries "set" (an id shared by its pages) and
 "page" (1, 2, ...). The note shows them as
@@ -32,10 +32,9 @@ from datetime import datetime
 MAX_IMAGES = 64  # per note: more are not added
 MAX_PAGES = 40  # pages in one set: a walk through a game's settings, tab after tab
 SET_ID = re.compile(r"^[0-9a-f]{4,32}$")
-MAX_IMAGE_BYTES = 16 * 1024 * 1024  # one picture, decoded; a 4K PNG of a settings menu is 2-5 MB
+MAX_IMAGE_BYTES = 16 * 1024 * 1024  # one image, decoded; a 4K PNG of a settings menu is 2-5 MB
 CAPTION_MAX = 120  # a caption as kept (v108.200; 80 before)
 CAPTION_TYPED = 120  # a caption as typed, at most (Don: 40 in v108.197, 120 from v108.200)
-HALF_PREFERENCE = "note_images_half"  # v108.196: ui_preferences.json: True to save new pictures at half size
 CLIP_MIME = "application/x-spnav-note-image"  # the clipboard's copy, with caption and date
 TAKEN_FORMAT = "%Y-%m-%d %H:%M"
 
@@ -43,7 +42,7 @@ SIGNATURES = (("png", b"\x89PNG\r\n\x1a\n"), ("jpg", b"\xff\xd8\xff"))
 
 
 def image_format(data):
-    """ "png" or "jpg" for the bytes of a PNG or JPEG picture, else ""."""
+    """ "png" or "jpg" for the bytes of a PNG or JPEG image, else ""."""
     head = bytes(data[:8]) if data else b""
     for name, signature in SIGNATURES:
         if head.startswith(signature):
@@ -59,7 +58,7 @@ def clean_caption(text):
 
 
 def taken_now(now=None):
-    """The time a picture is taken, as written: "2026-11-23 18:30"."""
+    """The time an image is taken, as written: "2026-11-23 18:30"."""
     return (now or datetime.now()).strftime(TAKEN_FORMAT)
 
 
@@ -69,9 +68,9 @@ def new_set_id():
 
 
 def new_image(data, caption="", width=0, height=0, taken=None, set_id="", page=0):
-    """A note picture from the bytes of a PNG or JPEG, or None when they are neither (or too large).
+    """A note image from the bytes of a PNG or JPEG, or None when they are neither (or too large).
 
-    `set_id` and `page` (v108.191): the picture is page `page` of a set.
+    `set_id` and `page` (v108.191): the image is page `page` of a set.
     """
     data = bytes(data or b"")
     kind = image_format(data)
@@ -91,7 +90,7 @@ def new_image(data, caption="", width=0, height=0, taken=None, set_id="", page=0
 
 
 def _head_format(text):
-    """The picture format the start of a base64 string decodes to, or ""."""
+    """The image format the start of a base64 string decodes to, or ""."""
     try:
         return image_format(base64.b64decode(text[:16], validate=True))
     except (binascii.Error, ValueError, TypeError):
@@ -99,7 +98,7 @@ def _head_format(text):
 
 
 def clean_image(entry):
-    """A picture as read from a file: its fields checked, or None when it is not one."""
+    """An image as read from a file: its fields checked, or None when it is not one."""
     if not isinstance(entry, dict):
         return None
     data = entry.get("data")
@@ -131,7 +130,7 @@ def clean_image(entry):
 
 
 def clean_images(entries):
-    """The pictures of a note as kept: each checked, each once, at most MAX_IMAGES."""
+    """The images of a note as kept: each checked, each once, at most MAX_IMAGES."""
     images, marks = [], set()
     for entry in entries if isinstance(entries, list) else ():
         image = clean_image(entry)
@@ -148,7 +147,7 @@ def clean_images(entries):
 
 
 def image_bytes(image):
-    """The picture's PNG or JPEG bytes (b"" when they cannot be decoded)."""
+    """The image's PNG or JPEG bytes (b"" when they cannot be decoded)."""
     try:
         return base64.b64decode(image.get("data") or "")
     except (binascii.Error, ValueError, TypeError, AttributeError):
@@ -156,12 +155,12 @@ def image_bytes(image):
 
 
 def image_mark(image):
-    """A short mark of a picture's contents: the same picture always has the same mark."""
+    """A short mark of an image's contents: the same image always has the same mark."""
     return hashlib.sha256(str(image.get("data", "")).encode("ascii", "replace")).hexdigest()[:16]
 
 
 def set_pages(images, image):
-    """The pictures of `images` in `image`'s set, by page ([image] when it is in none)."""
+    """The images of `images` in `image`'s set, by page ([image] when it is in none)."""
     set_id = image.get("set")
     if not set_id:
         return [image]
@@ -173,7 +172,7 @@ def tidy_sets(images, renumber=True):
 
     Each set's pages are next to each other, where its first page is, in the
     order of their page numbers, numbered 1, 2, 3… again; a set left with
-    one picture (its other pages removed or taken out) is a picture on its
+    one image (its other pages removed or taken out) is an image on its
     own again. With `renumber` False the pages are only put together.
     """
     groups, by_set = [], {}
@@ -220,7 +219,7 @@ def next_page(images, set_id):
 
 
 def page_text(image, images=None):
-    """'page 2 of 3' for a page of a set ("page 2" without the note's pictures), else ""."""
+    """'page 2 of 3' for a page of a set ("page 2" without the note's images), else ""."""
     if not image.get("set"):
         return ""
     if images is None:
@@ -237,7 +236,7 @@ def image_label(image, images=None):
 
 
 def image_size(image):
-    """The picture's share of the profile file, in bytes (its base64 text)."""
+    """The image's share of the profile file, in bytes (its base64 text)."""
     return len(image.get("data") or "")
 
 
@@ -258,11 +257,6 @@ def images_summary(images):
     return f"{count} screenshot{'s' if count != 1 else ''} · {size_text(total)}"
 
 
-def half_size(width, height):
-    """(width, height) at half size (v108.196: "Save the image at half size"), at least 1 × 1."""
-    return max(1, int(width) // 2), max(1, int(height) // 2)
-
-
 def same_caption(a, b):
     """True when two captions are the same apart from letter case (both not empty)."""
     a, b = clean_caption(a).casefold(), clean_caption(b).casefold()
@@ -270,11 +264,11 @@ def same_caption(a, b):
 
 
 def merge_images(existing, incoming, replace_same_caption=False):
-    """(pictures, report): `incoming` added to `existing`.
+    """(images, report): `incoming` added to `existing`.
 
-    A picture that is already there (the same contents) is skipped, so copying
-    twice does not double up. With `replace_same_caption`, the pictures with a
-    caption that pictures already there have take their place (after a game
+    An image that is already there (the same contents) is skipped, so copying
+    twice does not double up. With `replace_same_caption`, the images with a
+    caption that images already there have take their place (after a game
     update: the new screenshots of the Movement tab replace the old ones, a
     set of pages replacing the whole old set). The report counts what was
     added, replaced, skipped as already there and left out because the note
@@ -287,7 +281,7 @@ def merge_images(existing, incoming, replace_same_caption=False):
     def key(image):
         return clean_caption(image.get("caption")).casefold()
 
-    replacing = {}  # caption -> the indexes of the pictures it replaces
+    replacing = {}  # caption -> the indexes of the images it replaces
     if replace_same_caption:
         for caption in {key(i) for i in incoming if key(i)}:
             old = [n for n, image in enumerate(kept) if key(image) == caption]
@@ -300,7 +294,7 @@ def merge_images(existing, incoming, replace_same_caption=False):
     for n, image in enumerate(kept):
         for caption, indexes in replacing.items():
             if n == indexes[0]:
-                merged.append(slots[caption])  # the new pictures go where the old ones began
+                merged.append(slots[caption])  # the new images go where the old ones began
         if n not in gone:
             merged.append(image)
     marks = {image_mark(i) for n, i in enumerate(kept) if n not in gone}
@@ -343,12 +337,12 @@ def report_text(report):
 
 
 def clip_payload(images):
-    """The clipboard's copy of pictures (with their captions and dates): UTF-8 JSON bytes."""
+    """The clipboard's copy of images (with their captions and dates): UTF-8 JSON bytes."""
     return json.dumps({"spnav_note_images": clean_images(images)}).encode("utf-8")
 
 
 def images_from_clip(payload):
-    """The pictures in a clipboard copy made by clip_payload() ([] when it is not one)."""
+    """The images in a clipboard copy made by clip_payload() ([] when it is not one)."""
     try:
         data = json.loads(bytes(payload).decode("utf-8"))
     except (ValueError, TypeError, UnicodeDecodeError):
@@ -398,11 +392,11 @@ def profiles_for_copy(config_dir, current="", exe=""):
 
 
 def desktop_part(width, height, rects, chosen, ratios=(1.0,)):
-    """(x, y, w, h) of monitor `chosen` in a picture `width` × `height` of the whole desktop, else None.
+    """(x, y, w, h) of monitor `chosen` in an image `width` × `height` of the whole desktop, else None.
 
-    `rects` are the monitors' (x, y, w, h) on the desktop; a picture of the
+    `rects` are the monitors' (x, y, w, h) on the desktop; an image of the
     whole desktop (Print Screen) is as large as all of them together (times
-    a ratio of device pixels). A smaller picture (a window, a region) is not
+    a ratio of device pixels). A smaller image (a window, a region) is not
     one: None, it is kept as it is. One monitor alone: None too.
     """
     if not rects or chosen is None or len(rects) < 2:

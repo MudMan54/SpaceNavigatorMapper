@@ -36,11 +36,17 @@ SBX_ROOT = sys.argv[5] if len(sys.argv) > 5 else os.path.join(tempfile.gettempdi
 # "<script>_again": the next start in the sandbox <script> left (its configs/ as it exited).
 AGAIN = SCRIPT.endswith("_again")
 SBX = os.path.join(SBX_ROOT, f"{KIND}_{SCRIPT[:-6] if AGAIN else SCRIPT}")
+# v108.203: the profiles and settings are in Documents\SpaceNavigator Mapper\config (the sandbox's
+# Documents); before, in configs/ beside the launcher (OLD: the "v203" script seeds that one).
+DOCS = os.path.join(SBX, "Documents")
+CFG = os.path.join(DOCS, "SpaceNavigator Mapper", "config")
+OLD = os.path.join(SBX, "configs")
+os.environ["SPNAV_DOCUMENTS_DIR"] = DOCS
 if AGAIN:
     shutil.rmtree(SBX + "/spnav_mapper", ignore_errors=True)
 else:
     shutil.rmtree(SBX, ignore_errors=True)
-    os.makedirs(SBX + "/configs")
+    os.makedirs(OLD if SCRIPT == "v203" else CFG)
     os.makedirs(SBX + "/logs")
 os.environ["LOCALAPPDATA"] = SBX + "/logs"
 for k in ("QT_SCREEN_SCALE_FACTORS", "SPNAV_AUTO_SCREEN_FACTORS", "SPNAV_UI_SCALE"):
@@ -122,18 +128,21 @@ PROFILE = {
 }
 
 
+SEED = OLD if SCRIPT == "v203" else CFG  # v108.203: "v203" seeds the old configs folder
+
+
 def _seed():
-    with open(SBX + "/configs/game.json", "w", encoding="utf-8") as f:
+    with open(SEED + "/game.json", "w", encoding="utf-8") as f:
         json.dump(PROFILE, f, indent=2)
-    with open(SBX + "/configs/last_path.txt", "w", encoding="utf-8") as f:
-        f.write(SBX + "/configs/game.json")
+    with open(SEED + "/last_path.txt", "w", encoding="utf-8") as f:
+        f.write(SEED + "/game.json")
     NOTES = json.loads(json.dumps(PROFILE))
     NOTES["axes"]["X"] = axis([bind("Plus", ["n"], "Hold", 10, 100, "N")])
     NOTES["comment1"] = "Notes profile"
     NOTES["target_exe"] = "C:/Tools/notes.exe"
-    with open(SBX + "/configs/notes.json", "w", encoding="utf-8") as f:
+    with open(SEED + "/notes.json", "w", encoding="utf-8") as f:
         json.dump(NOTES, f, indent=2)
-    with open(SBX + "/configs/auto_profiles.json", "w", encoding="utf-8") as f:
+    with open(SEED + "/auto_profiles.json", "w", encoding="utf-8") as f:
         json.dump(
             {
                 "groups": [
@@ -154,7 +163,7 @@ def _seed():
             f,
             indent=2,
         )
-    with open(SBX + "/configs/window_state.json", "w", encoding="utf-8") as f:
+    with open(SEED + "/window_state.json", "w", encoding="utf-8") as f:
         json.dump(
             {
                 "version": 5,
@@ -178,6 +187,16 @@ def _seed():
 
 if SCRIPT != "fresh" and not AGAIN:
     _seed()
+if SCRIPT == "v203":
+    # Before v108.203: the profiles beside the Mapper; last_path.txt and a rule with full paths.
+    with open(OLD + "/auto_profiles.json", encoding="utf-8") as f:
+        RULES = json.load(f)
+    RULES["groups"][1]["profiles"][0]["path"] = OLD + "/notes.json"
+    with open(OLD + "/auto_profiles.json", "w", encoding="utf-8") as f:
+        json.dump(RULES, f, indent=2)
+    os.makedirs(OLD + "/backups")
+    with open(OLD + "/backups/game_2026-11-01_10-00-00_1.json", "w", encoding="utf-8") as f:
+        json.dump(PROFILE, f)
 
 env = fakeqt.install()
 env.win32.windows = [
@@ -189,18 +208,24 @@ CHECKPOINTS = []
 _seen = [0]
 
 
+def named(text):
+    """A text with the sandbox's folders named: <CFG> the config folder, <SBX> the rest."""
+    text = text.replace(CFG, "<CFG>").replace(CFG.replace("/", "\\\\"), "<CFG>")
+    return text.replace(SBX, "<SBX>")
+
+
 def configs_listing():
     out = {}
-    for root, _dirs, files in os.walk(SBX + "/configs"):
+    for root, _dirs, files in os.walk(CFG):
         for name in sorted(files):
             path = os.path.join(root, name)
-            rel = os.path.relpath(path, SBX + "/configs")
+            rel = os.path.relpath(path, CFG)
             rel = re.sub(r"\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}_\d+", "<stamp>", rel)
             try:
                 text = open(path, encoding="utf-8").read()
             except UnicodeDecodeError:
                 text = "<binary>"
-            out[rel] = out.get(rel, []) + [text.replace(SBX, "<SBX>")]
+            out[rel] = out.get(rel, []) + [named(text)]
     return out
 
 
@@ -212,9 +237,7 @@ def checkpoint(label):
         {
             "label": label,
             "snapshot": fakeqt.snapshot(win),
-            "effects": [
-                list(map(lambda v: v.replace(SBX, "<SBX>") if isinstance(v, str) else v, e)) for e in effects
-            ],
+            "effects": [list(map(lambda v: named(v) if isinstance(v, str) else v, e)) for e in effects],
             "errors": list(env.errors),
             "configs": configs_listing(),
             "attrs": probe(win),
@@ -240,7 +263,7 @@ def probe(win):
         "quick_key2",
     ):
         v = getattr(win, k, "<missing>")
-        out[k] = v.replace(SBX, "<SBX>") if isinstance(v, str) else repr(v)
+        out[k] = named(v) if isinstance(v, str) else repr(v)
     label, axes = getattr(win, "lbl3", None), getattr(win, "axes", {})
     if label is not None and axes:
         comment = next(iter(axes.values())).slot_comments[0]
@@ -384,6 +407,8 @@ def probe(win):
         out["v187"] = json.loads(json.dumps(win._v187, default=repr))
     if getattr(win, "_v190", None):
         out["v190"] = json.loads(json.dumps(win._v190, default=repr))
+    if getattr(win, "_v203", None):
+        out["v203"] = json.loads(json.dumps(win._v203, default=repr))
     if hasattr(win, "profile_note"):  # v108.187: the profile's note and the profile name's colour
         tray = getattr(win, "_tray", None)
         out["note"] = {
@@ -463,7 +488,7 @@ def v187(W):
     from fakeqt import QPushButton, find_action, find_widget
 
     notes = sys.modules["spnav_mapper.ui.profile_note_dialog"]
-    game, other = SBX + "/configs/game.json", SBX + "/configs/notes.json"
+    game, other = CFG + "/game.json", CFG + "/notes.json"
     W()._v187 = {}
 
     def save_reload():
@@ -538,7 +563,7 @@ def v187(W):
         # As a shared profile brings it: the note is in the file, and was never opened on this PC.
         def run():
             pure = sys.modules["spnav_mapper.profile_note"]
-            pure.write_note_to_profile(game, text, True, SBX + "/configs/backups")
+            pure.write_note_to_profile(game, text, True, CFG + "/backups")
             load_other_then_game()
 
         return run
@@ -624,7 +649,7 @@ def v187(W):
         env.advance(100)
 
     def export():
-        fakeqt.QFileDialog.ANSWERS = [SBX + "/configs/capture"]
+        fakeqt.QFileDialog.ANSWERS = [CFG + "/capture"]
         W()._axis_history_window.export()
 
     def open_history():
@@ -660,11 +685,11 @@ def v189(W):
     from fakeqt import find_action
 
     pure = sys.modules["spnav_mapper.profile_note"]
-    game, other = SBX + "/configs/game.json", SBX + "/configs/notes.json"
+    game, other = CFG + "/game.json", CFG + "/notes.json"
 
     def note_arrives(text):
         def run():
-            pure.write_note_to_profile(game, text, True, SBX + "/configs/backups")
+            pure.write_note_to_profile(game, text, True, CFG + "/backups")
             W()._load_config_from_path(other)
             W()._load_config_from_path(game)
 
@@ -704,8 +729,63 @@ MW4_SETTINGS = (
 )
 
 
+def v203(W):
+    """v108.203: the configs folder beside the Mapper copied into Documents\\SpaceNavigator Mapper\\config
+    once, and every save and load in its folder."""
+    from fakeqt import find_action
+
+    def read(path):
+        with open(path, encoding="utf-8") as stream:
+            return json.load(stream)
+
+    def listing(folder):
+        out = []
+        for root, _dirs, files in os.walk(folder):
+            out += [os.path.relpath(os.path.join(root, f), folder).replace(os.sep, "/") for f in files]
+        return sorted(out)
+
+    def where_moved():
+        rules = read(CFG + "/auto_profiles.json")
+        W()._v203 = {
+            "new": listing(CFG),
+            "old": listing(OLD),
+            "last path": named(open(CFG + "/last_path.txt", encoding="utf-8").read()),
+            "old last path": named(open(OLD + "/last_path.txt", encoding="utf-8").read()),
+            "rule paths": [named(g["profiles"][0]["path"]) for g in rules["groups"]],
+            "loaded": named(W().profile_path or ""),
+            "note": open(CFG + "/copied_from.txt", encoding="utf-8").read().replace(SBX, "<SBX>"),
+        }
+
+    step("moved: the configs folder copied", where_moved)
+
+    def saves():
+        probe = W()._v203["saves"] = {}
+        before_old = open(OLD + "/game.json", encoding="utf-8").read()
+        fakeqt.QFileDialog.STARTS.clear()
+        W().save_config_quick()  # Save/Reload's save: the profile and its backup
+        probe["quick"] = [named(W().profile_path), len(os.listdir(CFG + "/backups"))]
+        fakeqt.QFileDialog.ANSWERS = [CFG + "/copy.json"]
+        W().save_config()  # Save as…
+        fakeqt.QFileDialog.ANSWERS = [CFG + "/game.json"]
+        W().load_config()  # Load…
+        fakeqt.QFileDialog.ANSWERS = [""]
+        find_action(W(), "Options", "Load Backup")._submenu.aboutToShow.emit()  # filled when it opens
+        find_action(W(), "Options", "Load Backup", "Browse all backups…").trigger()
+        find_action(W(), "Options", "Axis History").trigger()
+        env.advance(300)
+        fakeqt.QFileDialog.ANSWERS = [""]
+        W()._axis_history_window.export()
+        probe["starts"] = [[title, named(start)] for _kind, title, start in fakeqt.QFileDialog.STARTS]
+        probe["old untouched"] = open(OLD + "/game.json", encoding="utf-8").read() == before_old
+        probe["folders"] = sorted(os.listdir(DOCS + "/SpaceNavigator Mapper"))
+        W()._axis_history_window.close()
+
+    step("saves and loads: each in its folder", saves)
+    step("exit", lambda: find_action(W(), "Options", "Exit SpaceNavigator Mapper").trigger(), 500)
+
+
 def v190(W):
-    """v108.190, v108.197: Image Capture in the Profile Note window, the note's pictures, the viewer, Copy to Profiles."""
+    """v108.190, v108.197: Image Capture in the Profile Note window, the note's images, the viewer, Copy to Profiles."""
     import importlib
 
     from fakeqt import QPushButton, QRect, QScreen, find_action
@@ -715,7 +795,7 @@ def v190(W):
     notes = importlib.import_module("spnav_mapper.ui.profile_note_dialog")
     viewer = importlib.import_module("spnav_mapper.ui.image_viewer")
     D1, D2 = r"\\.\DISPLAY1", r"\\.\DISPLAY2"
-    game, other = SBX + "/configs/game.json", SBX + "/configs/notes.json"
+    game, other = CFG + "/game.json", CFG + "/notes.json"
     players = SBX + "/logs/Activision/Call of Duty/players"  # LOCALAPPDATA is <SBX>/logs here
     mw4 = players + "/s.1.0.cod26.txt"
     W()._v190 = {}
@@ -906,7 +986,7 @@ def v190(W):
     step("note window: capture settings, Image Capture…, Select All", note_layout)
 
     def put(width, height, colour=None):
-        """Print Screen, in the game: Windows puts a picture on the clipboard."""
+        """Print Screen, in the game: Windows puts an image on the clipboard."""
         image = fakeqt.QImage(width, height)
         if colour is not None:
             image._c = colour
@@ -972,9 +1052,7 @@ def v190(W):
         ]
         probe["text"] = saved["note"]["text"]
         probe["capture"] = saved.get("capture")
-        probe["last_config has them"] = "images" in (
-            read(SBX + "/configs/last_config.json").get("note") or {}
-        )
+        probe["last_config has them"] = "images" in (read(CFG + "/last_config.json").get("note") or {})
         probe["tip"] = W().profile_display.toolTip()
         W()._v190["captured"] = probe
 
@@ -1079,17 +1157,17 @@ def v190(W):
         fakeqt.CLIPBOARD.setMimeData(mime)
         dialog.text_edit.insertFromMimeData(mime)  # Ctrl+V in the text box
         text_only = fakeqt.QMimeData()
-        text_only.setText("not a picture")
+        text_only.setText("not an image")
         W()._v190["paste"] = {
             "count": len(dialog.images),
             "message": dialog.pictures.message.text(),
-            "can paste a picture": dialog.text_edit.canInsertFromMimeData(mime),
+            "can paste an image": dialog.text_edit.canInsertFromMimeData(mime),
         }
         dialog.pictures.set_caption(2, "Pasted one")
         dialog.save()
         W()._v190["saved"] = [(i["width"], i["caption"]) for i in note_of(game)["images"]]
 
-    step("note: pasted pictures, then Save Note", paste_a_screenshot)
+    step("note: pasted images, then Save Note", paste_a_screenshot)
 
     def viewer_window():
         window = viewer.open_viewer(W(), W().profile_note_images, 0)
@@ -1108,11 +1186,11 @@ def v190(W):
             "fit": fit,
             "zoomed": zoomed,
             "stepped": caption,
-            "geometry saved": "note_viewer_geometry" in read(SBX + "/configs/ui_preferences.json"),
+            "geometry saved": "note_viewer_geometry" in read(CFG + "/ui_preferences.json"),
             "kept": len(getattr(W(), "_note_viewers", [])),
         }
 
-    step("viewer: fit, zoom, the next picture", viewer_window)
+    step("viewer: fit, zoom, the next image", viewer_window)
 
     def compare():
         window = viewer.open_compare(W(), W().profile_note_images[:2])
@@ -1157,7 +1235,7 @@ def v190(W):
             try:
                 images = [dict(i) for i in W().profile_note_images]
                 if replace:
-                    images[0]["data"] = images[1]["data"][:-8] + "AAAAAA=="  # a new picture, the same caption
+                    images[0]["data"] = images[1]["data"][:-8] + "AAAAAA=="  # a new image, the same caption
                 line = pictures.copy_to_profiles(W(), images)
             finally:
                 dialogs.exec_ = saved
@@ -1186,7 +1264,7 @@ def v190(W):
         dialog.save()
         W()._v190["removed"] = [i["caption"] for i in note_of(game)["images"]]
 
-    step("note: a picture removed", remove)
+    step("note: an image removed", remove)
 
     def profile_popup():
         # v108.193: the Profile pop-up lists programs by name, in the drop-downs' font; a
@@ -1219,7 +1297,7 @@ def v190(W):
             "app": round(fakeqt.QApplication.font().pointSizeF(), 2),
         }
         dialogs = sys.modules["spnav_mapper.ui.save_reload_dialog"]
-        prompt = dialogs.SaveReloadDialog(win, SBX + "/configs/game.json")
+        prompt = dialogs.SaveReloadDialog(win, CFG + "/game.json")
         W()._v190["save reload fonts"] = fonts_of(prompt)
 
     step("header: the drop-downs' font", header_fonts)
@@ -1270,7 +1348,7 @@ def v190(W):
             "folder": entry["folder"],
             "files": entry["files"],
             "names": names,
-            "last_config has it": "game_files" in read(SBX + "/configs/last_config.json"),
+            "last_config has it": "game_files" in read(CFG + "/last_config.json"),
             "label": backup.label.text(),
             "status": prompt.status.text(),
             "enabled": {k: a.isEnabled() for k, a in acts.items()},
@@ -1290,7 +1368,7 @@ def v190(W):
         with open(mw4, "rb") as stream:
             probe["file back"] = stream.read() == original
         probe["new file kept"] = os.path.isfile(account + "/new.txt")
-        kept = SBX + "/configs/backups/game_settings"
+        kept = CFG + "/backups/game_settings"
         befores = sorted(n for n in os.listdir(kept) if "before-restore" in n)
         probe["before"] = befores
         with zipfile.ZipFile(kept + "/" + befores[-1]) as archive, archive.open("s.1.0.cod26.txt") as member:
@@ -1301,6 +1379,31 @@ def v190(W):
         fakeqt.QFileDialog.ANSWERS = [SBX + "/logs/game for sharing.json"]
         shared = read(backup.share_copy())
         probe["share"] = ["game_files" in shared, "images" in (shared.get("note") or {})]
+        # v108.203: Export ZIP opens in Documents\SpaceNavigator Mapper\zips, the copy for sharing in
+        # ...\shares; Browse for a backup ZIP (above it in the menu) opens in zips and puts the ZIP in
+        # the profile as its backup.
+        starts = [s for s in fakeqt.QFileDialog.STARTS if s[1] in ("Export ZIP", "Save a Copy for Sharing")]
+        probe["starts"] = [[title, named(start)] for _kind, title, start in starts[-2:]]
+        probe["menu"] = [a.text() for a in backup.menu._actions if a.text()]
+        fakeqt.QFileDialog.ANSWERS = [exported]
+        fakeqt.QMessageBox.ANSWER = fakeqt.QMessageBox.Yes  # replace the backup there
+        browsed = backup.browse_zip()
+        kept = read(game).get("game_files") or {}
+        probe["browse"] = {
+            "start": named(fakeqt.QFileDialog.STARTS[-1][2]),
+            "entry": [browsed["name"], browsed["files"], browsed["folder"] == entry["folder"]],
+            "in the file": [kept.get("name"), kept.get("files")],
+            "status": prompt.status.text(),
+            "zips made": os.path.isdir(DOCS + "/SpaceNavigator Mapper/zips"),
+        }
+        with open(SBX + "/logs/not a zip.zip", "w", encoding="utf-8") as stream:
+            stream.write("plain text")
+        fakeqt.QFileDialog.ANSWERS = [SBX + "/logs/not a zip.zip"]
+        probe["browse bad"] = [
+            backup.browse_zip(),
+            prompt.status.text(),
+            (read(game).get("game_files") or {}).get("name"),
+        ]
         W().game_files = dict(W().game_files, pc="000000000000")
         probe["other pc"] = [backup.restore(), prompt.status.text()]
         probe["removed"] = [backup.remove_backup(), "game_files" in read(game), backup.label.text()]
@@ -1343,11 +1446,11 @@ def v190(W):
                 check.maximumHeight(),
                 importlib.import_module("spnav_mapper.ui.scaling").P(26),
             ],
-            "on the picture": check.parent() is tile.picture,
+            "on the image": check.parent() is tile.picture,
             "sheet": "#16a34a" in check.styleSheet(),
         }
         frames = [tile.styleSheet()]
-        tile.picture.mousePressEvent(None)  # a click on the picture ticks it
+        tile.picture.mousePressEvent(None)  # a click on the image ticks it
         frames.append(tile.styleSheet())
         probe["clicked"] = [check.isChecked(), strip.selected(), strip.remove_btn.isEnabled()]
         before = len(getattr(W(), "_note_viewers", []))
@@ -1357,7 +1460,7 @@ def v190(W):
         if opened:
             W()._note_viewers[-1].close()
         probe["frames"] = ["#16a34a" in f for f in frames]
-        # v108.198: a picture opened in Windows' viewer, edited and saved there, comes back.
+        # v108.198: an image opened in Windows' viewer, edited and saved there, comes back.
         path = pictures.open_in_windows(dialog.images[0], dialog)
         viewer_window = viewer.open_viewer(W(), dialog.images, 0, dialog)
         before_edit = [dialog.images[0]["width"], dialog.images[0]["height"]]
@@ -1424,11 +1527,13 @@ def v190(W):
             1
         )  # the game's monitor again: the hand-picked one forgotten
         prompt = dialog.start_capture()["prompt"]
-        prompt.half_chk.setChecked(True)  # half size
+        probe0 = {"half box": hasattr(prompt, "half_chk")}  # v108.203: removed
         W()._tones.clear()
         before = len(images_in_file())
-        put(2560 + 3840, 2160, 0xFF101820)  # page 1 (alone, a picture of its own)
-        probe = {"one in the file": [len(images_in_file()) - before, images_in_file()[-1].get("set")]}
+        put(2560 + 3840, 2160, 0xFF101820)  # page 1 (alone, an image of its own)
+        probe = dict(
+            probe0, **{"one in the file": [len(images_in_file()) - before, images_in_file()[-1].get("set")]}
+        )
         put(2560 + 3840, 2160, 0xFF203040)  # scrolled: page 2; page 1 joins the set
         probe["two"] = [i.get("page") for i in images_in_file()[before:]]
         fakeqt.CLIPBOARD.put_from_windows(fakeqt.CLIPBOARD.image())  # the same, told twice at once
@@ -1444,7 +1549,7 @@ def v190(W):
             dialog.pictures._scroll_target == len(dialog.pictures.tiles) - 1,
         ]
         env.advance(11000)
-        put(2560 + 3840, 2160, 0xFF203040)  # Print Screen again, not scrolled: the same picture
+        put(2560 + 3840, 2160, 0xFF203040)  # Print Screen again, not scrolled: the same image
         probe["same"] = prompt.status.text()
         put(1600, 900, 0xFF304050)  # Alt+Print Screen: the game's window only, kept as it is
         press(1)  # the puck's Button 1 sends its keys while capturing
@@ -1455,11 +1560,11 @@ def v190(W):
         probe["tones"] = list(W()._tones)
         probe["ended"] = W()._last_image_capture["line"]
         probe["screen"] = read(game).get("capture", {}).get("screen")
-        probe["half"] = read(SBX + "/configs/ui_preferences.json").get("note_images_half")
+        probe["half"] = read(CFG + "/ui_preferences.json").get("note_images_half")  # v108.203: never written
         dialog.reject()
         W()._v190["series"] = probe
 
-    step("image capture: pages of one set, at half size", series_pages)
+    step("image capture: pages of one set", series_pages)
 
     def series_in_the_note():
         dialog = notes.ProfileNoteDialog(W())
@@ -1518,7 +1623,7 @@ def v190(W):
         dialog = notes.ProfileNoteDialog(W())
         dialog.show()
         dialog.text_edit.setPlainText(saved_before.get("text", "") + "\nCrouch: C (Toggle).")
-        dialog.pictures.remove([0])  # a picture removed too (its question answered Yes)
+        dialog.pictures.remove([0])  # an image removed too (its question answered Yes)
         QMB.CLICK = "Save"
         try:
             dialog.reject()
@@ -1597,7 +1702,7 @@ def v190(W):
         probe["other events"] = strip._wheel.eventFilter(
             strip.scroll.viewport(), fakeqt.QEvent(fakeqt.QEvent.Show)
         )
-        # A page of a set selected: the whole set, each with a double frame; a picture alone, a thin one.
+        # A page of a set selected: the whole set, each with a double frame; an image alone, a thin one.
         first = next(n for n, i in enumerate(dialog.images) if i.get("set"))
         members = strip.members(first)
         lone = next(n for n, i in enumerate(dialog.images) if not i.get("set"))
@@ -1609,7 +1714,7 @@ def v190(W):
             "alone": strip.tiles[lone].styleSheet(),
             "unselected": next(t.styleSheet() for t in strip.tiles if not t.select.isChecked()),
         }
-        # The right-click menu of a page and of a picture alone.
+        # The right-click menu of a page and of an image alone.
         strip.tiles[members[0]]._menu()
         probe["page menu"] = [(a.text(), a.isEnabled()) for a in strip._last_menu._actions if a.text()]
         strip.tiles[lone]._menu()
@@ -1624,7 +1729,7 @@ def v190(W):
         mark = next(m for m in (notes_images().image_mark(i) for i in dialog.images) if m not in marks)
 
         def at():
-            """Where the picture pasted is now."""
+            """Where the image pasted is now."""
             return next(n for n, i in enumerate(dialog.images) if notes_images().image_mark(i) == mark)
 
         def pages():
@@ -1641,7 +1746,7 @@ def v190(W):
         strip.take_out_of_set(at())
         out = at()
         probe["taken out"] = [pages(), dialog.images[out].get("set"), out == max(strip.members(first)) + 1]
-        # Put back into the set; then it and the picture alone joined into a new set.
+        # Put back into the set; then it and the image alone joined into a new set.
         strip.put_into_set(out, set_id)
         probe["put back"] = pages()
         strip.take_out_of_set(at())
@@ -1658,7 +1763,7 @@ def v190(W):
             strip.selected() == sorted(strip.members(at())),  # still selected, now one set
         ]
         probe["changes"] = dialog.unsaved_changes()
-        # A page removed: the others numbered again; a set left with one page, a picture alone.
+        # A page removed: the others numbered again; a set left with one page, an image alone.
         strip.remove([at()])
         probe["removed"] = [any(i.get("set") == new_set for i in dialog.images), [p for p, _w in pages()]]
         # Save Note writes the sets as they are now.
@@ -1707,7 +1812,7 @@ def v190(W):
 
     step("image capture: into the selected set, or separate", capture_places)
 
-    # --- v108.201: a picture of a set removed alone, from the Remove button and from the viewer ---
+    # --- v108.201: an image of a set removed alone, from the Remove button and from the viewer ---
     def remove_from_set():
         probe = W()._v190["remove 201"] = {}
         QMB = fakeqt.QMessageBox
@@ -1746,7 +1851,7 @@ def v190(W):
         finally:
             QMB.CLICK = None
         marks = [notes_images().image_mark(i) for i in dialog.images]
-        probe["this picture"] = [before - pages(), gone in marks, strip.message.text(), strip.selected()]
+        probe["this image"] = [before - pages(), gone in marks, strip.message.text(), strip.selected()]
         probe["blink after"] = [
             strip._blink_timer.isActive(),
             any(yellow(n) for n in range(len(strip.tiles))),
@@ -1754,7 +1859,7 @@ def v190(W):
         probe["dropdown"] = round(
             importlib.import_module("spnav_mapper.ui.window_chrome").dropdown_font(W()).pointSizeF(), 2
         )
-        # Pictures alone selected: the plain question, as before (no "This Image"); no blink.
+        # Images alone selected: the plain question, as before (no "This Image"); no blink.
         strip._remove_box = None
         lone = next(n for n, i in enumerate(dialog.images) if not i.get("set"))
         strip.tiles[lone]._picture_pressed()
@@ -1762,7 +1867,7 @@ def v190(W):
         count = len(dialog.images)
         strip.remove_selected()
         probe["alone"] = [strip._remove_box, count - len(dialog.images)]
-        # The viewer's Remove: the picture shown only (a page of the set), then the next is shown.
+        # The viewer's Remove: the image shown only (a page of the set), then the next is shown.
         first = next(n for n, i in enumerate(dialog.images) if i.get("set") == set_id)
         viewer_window = viewer.open_viewer(W(), dialog.images, first, dialog)
         shown = notes_images().image_mark(dialog.images[first])
@@ -1797,7 +1902,7 @@ def v190(W):
         finally:
             fakeqt.QMessageBox.CLICK = None
 
-    step("note window: a picture of a set removed alone", remove_from_set)
+    step("note window: an image of a set removed alone", remove_from_set)
     step("exit", lambda: find_action(W(), "Options", "Exit SpaceNavigator Mapper").trigger(), 500)
 
 
@@ -1813,6 +1918,8 @@ def session(app):
         return v189(W)
     if SCRIPT == "v190":
         return v190(W)
+    if SCRIPT == "v203":
+        return v203(W)
     if SCRIPT == "tray":
         step(
             "restore from login tray",
@@ -1982,13 +2089,13 @@ def session(app):
     step("save/reload", lambda: save_reload(), 400)
 
     def save_as():
-        fakeqt.QFileDialog.ANSWERS = [SBX + "/configs/copy.json"]
+        fakeqt.QFileDialog.ANSWERS = [CFG + "/copy.json"]
         find_widget(W(), QPushButton, text="Save as").click()
 
     step("save as", save_as)
 
     def load():
-        fakeqt.QFileDialog.ANSWERS = [SBX + "/configs/game.json"]
+        fakeqt.QFileDialog.ANSWERS = [CFG + "/game.json"]
         find_widget(W(), QPushButton, text="Load").click()
 
     step("load", load)
@@ -2163,9 +2270,9 @@ def session(app):
     def racer_in_front():
         racer = json.loads(json.dumps(PROFILE))
         racer.update(comment1="Racer", auto_select_mode="Auto Load", auto_mode=True, target_exe=RACER[3])
-        with open(SBX + "/configs/racer.json", "w", encoding="utf-8") as f:
+        with open(CFG + "/racer.json", "w", encoding="utf-8") as f:
             json.dump(racer, f, indent=2)
-        rules_path = SBX + "/configs/auto_profiles.json"
+        rules_path = CFG + "/auto_profiles.json"
         with open(rules_path, encoding="utf-8") as f:
             rules = json.load(f)
         rules["groups"].append(
@@ -2232,7 +2339,7 @@ def session(app):
     def history_csv():
         window = W()._axis_history_window
         window.set_axes(["X", "Ry"])
-        fakeqt.QFileDialog.ANSWERS = [SBX + "/configs/x_history.csv"]
+        fakeqt.QFileDialog.ANSWERS = [CFG + "/x_history.csv"]
         window.export()  # v108.187: the CSV and, beside it, the chart report
 
     def history_together():
@@ -2383,7 +2490,7 @@ def session(app):
 
     # v108.148: Save/Reload's prompt can change the file name.
     def rename_setup():
-        W()._load_config_from_path(SBX + "/configs/game.json")
+        W()._load_config_from_path(CFG + "/game.json")
         W().comment2.setText("Renamed copy")
 
     step("save/reload: load game.json", rename_setup, 200)
@@ -2433,9 +2540,9 @@ def session(app):
         def two_racer_profiles():
             racer2 = json.loads(json.dumps(PROFILE))
             racer2.update(comment1="Racer two", auto_select_mode="Auto Load", auto_mode=True)
-            with open(SBX + "/configs/racer2.json", "w", encoding="utf-8") as f:
+            with open(CFG + "/racer2.json", "w", encoding="utf-8") as f:
                 json.dump(racer2, f, indent=2)
-            rules_path = SBX + "/configs/auto_profiles.json"
+            rules_path = CFG + "/auto_profiles.json"
             with open(rules_path, encoding="utf-8") as f:
                 rules = json.load(f)
             racer_rule = next(g for g in rules["groups"] if g["name"] == "Racer")
@@ -2486,8 +2593,8 @@ def session(app):
         # v108.170: two profiles saved with the same target are both in Switch to….
         def two_profiles_one_target():
             W().auto_chk.choose("Manual On")
-            W()._load_config_from_path(SBX + "/configs/game.json")
-            fakeqt.QFileDialog.ANSWERS = [SBX + "/configs/game_two.json"]
+            W()._load_config_from_path(CFG + "/game.json")
+            fakeqt.QFileDialog.ANSWERS = [CFG + "/game_two.json"]
             W().save_config()
             env.advance(300)
             env.win32.windows.append(MAPPER_WINDOW)

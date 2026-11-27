@@ -14,7 +14,7 @@ PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 40
 JPG = b"\xff\xd8\xff\xe0" + b"\x01" * 40
 
 
-# --- The note's pictures ----------------------------------------------------------
+# --- The note's images ----------------------------------------------------------
 def test_a_picture_is_kept_as_base64_with_its_caption_and_time():
     image = ni.new_image(PNG, "  Movement   tab ", 2560, 1440, taken="2026-11-23 18:30")
     assert image["format"] == "png" and image["caption"] == "Movement tab"
@@ -54,10 +54,9 @@ def test_the_clipboard_copy_keeps_captions():
     assert ni.images_from_clip(b"not json") == [] and ni.images_from_clip(b'{"x": 1}') == []
 
 
-def test_sizes_and_half_size():
-    # v108.196: "Save the image at half size": half the width and the height, whatever the screen.
-    assert ni.half_size(3840, 2160) == (1920, 1080)
-    assert ni.half_size(2560, 1440) == (1280, 720) and ni.half_size(1, 1) == (1, 1)
+def test_sizes():
+    # v108.203: "Save the image at half size" removed: no half_size any more.
+    assert not hasattr(ni, "half_size") and not hasattr(ni, "HALF_PREFERENCE")
     assert ni.size_text(0) == "0 KB" and ni.size_text(5 * 1024 * 1024) == "5.0 MB"
     assert ni.images_summary([ni.new_image(PNG)]) == "1 screenshot · 1 KB" and ni.images_summary([]) == ""
 
@@ -85,13 +84,13 @@ def test_a_note_with_pictures_is_written_into_the_profile(tmp_path):
     saved = json.loads(path.read_text())
     assert saved["note"] == {"text": "Bind Prone", "important": True, "images": [image]}
     assert saved["comment1"] == "kept"
-    # Only the text changed: the file's pictures stay (KEEP), and other fields can come with it.
+    # Only the text changed: the file's images stay (KEEP), and other fields can come with it.
     profile_note.write_note_to_profile(
         str(path), "Bind Prone to Ctrl", False, str(tmp_path / "b"), extra={"capture": {"screen": "D2"}}
     )
     saved = json.loads(path.read_text())
     assert saved["note"]["images"] == [image] and saved["capture"] == {"screen": "D2"}
-    # Pictures without text are a note too; no text and no pictures: no note.
+    # Images without text are a note too; no text and no images: no note.
     assert profile_note.note_to_config("", True, [image]) == {
         "text": "",
         "important": False,
@@ -241,7 +240,7 @@ def test_fit_zoom_and_pan():
     assert zoom.stepped(1.0, 1) == 1.25 and zoom.stepped(1.0, -100) == zoom.MIN_SCALE
     # The pixel under the pointer stays there.
     offset = zoom.zoom_about((0.0, 0.0), (640, 360), 0.5, 1.0)
-    assert offset == (-640.0, -360.0)  # picture pixel (1280, 720) was at 640,360 and still is
+    assert offset == (-640.0, -360.0)  # image pixel (1280, 720) was at 640,360 and still is
     # Kept covering the view, or centred where it is smaller.
     assert zoom.clamp_offset((50, -9999), 3840, 2160, 1.0, 1280, 720) == (0.0, 720 - 2160)
     assert zoom.clamp_offset((0, 0), 640, 360, 1.0, 1280, 720) == (320.0, 180.0)
@@ -397,7 +396,7 @@ def test_the_pc_mark():
 
 def test_the_note_keeps_when_it_was_saved(tmp_path):
     # v108.195: "saved" is written with the note when known, kept by a write that does not give it,
-    # and stamped when pictures are copied into another profile's note.
+    # and stamped when images are copied into another profile's note.
     import datetime
 
     when = profile_note.note_saved_now(datetime.datetime(2020, 11, 25, 14, 5))
@@ -457,7 +456,7 @@ def test_captions_are_typed_up_to_120_characters():
 
 def test_sets_are_put_right():
     # v108.200: each set's pages together where its first page is, in page order, numbered again;
-    # a set of one, a picture on its own; renumber=False only puts the pages together.
+    # a set of one, an image on its own; renumber=False only puts the pages together.
     a = {"data": "a", "set": "aaaa", "page": 2}
     b = {"data": "b"}
     c = {"data": "c", "set": "aaaa", "page": 5}

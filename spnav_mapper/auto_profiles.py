@@ -1,6 +1,6 @@
 """Auto-Profiles rules: pick a profile for the foreground program (no Qt).
 
-configs/auto_profiles.json holds groups. Each group has a match (exe, title
+config\\auto_profiles.json (Documents\\SpaceNavigator Mapper; v108.203) holds groups. Each group has a match (exe, title
 or product-name wildcards) and profiles with priorities; the first enabled
 profile by ascending priority wins when a group matches. The file is created
 from the existing profiles on first use and hot-reloaded when edited.
@@ -16,7 +16,7 @@ import json
 import ntpath
 import os
 
-from .paths import CONFIG_DIR
+from .paths import CONFIG_DIR, moved
 from .settings import ensure_dir
 
 AUTO_PROFILES_FILE = os.path.join(CONFIG_DIR, "auto_profiles.json")
@@ -34,11 +34,11 @@ def _lower(s):
 
 
 def profile_abs_path(path, config_dir=None):
-    """Resolve a profile path relative to the configs folder."""
+    """Resolve a profile path relative to the config folder (one in the old configs folder: its copy)."""
     if not path:
         return ""
     if os.path.isabs(path):
-        return path
+        return moved(path)  # v108.203: one in the old configs folder, from the new config folder
     return os.path.join(config_dir or CONFIG_DIR, path)
 
 
@@ -80,7 +80,7 @@ def _same_file(a, b):
 
 
 def _rule_path(profile_path, config_dir=None):
-    """How a rule names a profile: its file name in the configs folder, else its full path."""
+    """How a rule names a profile: its file name in the config folder, else its full path."""
     full = os.path.abspath(profile_path)
     folder = os.path.abspath(config_dir or CONFIG_DIR)
     if os.path.normcase(os.path.dirname(full)) == os.path.normcase(folder):
@@ -184,7 +184,7 @@ def unlink_profile_from_program(profile_path, exe_path, cfg_path=AUTO_PROFILES_F
 
 class AutoProfileManager:
     """
-    Load groups from configs/auto_profiles.json and pick first enabled profile
+    Load groups from config\\auto_profiles.json and pick first enabled profile
     by ascending 'priority' when a group's match passes.
     """
 

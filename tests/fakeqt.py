@@ -1215,7 +1215,7 @@ class QScreen(QObject):
         return self._g.size()
 
     def grabWindow(self, window=0, *a):
-        """A picture of the screen: its size, in the colour W32.screen_colours gives it (v108.190)."""
+        """An image of the screen: its size, in the colour W32.screen_colours gives it (v108.190)."""
         effect("screen-grab", self._n)
         g = self._g
         out = QPixmap(g.width(), g.height())
@@ -1356,7 +1356,7 @@ class QImage(QPixmap):
         return self._c
 
     def copy(self, *a):
-        """A part of the picture (x, y, w, h), or all of it; the copy records where it was cut."""
+        """A part of the image (x, y, w, h), or all of it; the copy records where it was cut."""
         out = QImage(self)
         if len(a) == 4:
             x, y, w, h = (int(v) for v in a)
@@ -1482,7 +1482,7 @@ class FakeClipboard(QObject):
         self.dataChanged.emit()
 
     def put_from_windows(self, image):
-        """What Print Screen does: a picture on the clipboard from another program (no effect logged)."""
+        """What Print Screen does: an image on the clipboard from another program (no effect logged)."""
         mime = QMimeData()
         mime.setImageData(image)
         self._mime = mime
@@ -3496,10 +3496,13 @@ QGuiApplication = QApplication = QCoreApplication
 class QFileDialog(QDialog):
     ANSWERS = []
 
+    STARTS = []  # (kind, title, the folder or file it opened at): where each dialog started
+
     @staticmethod
     def _answer(kind, *a):
         ans = QFileDialog.ANSWERS.pop(0) if QFileDialog.ANSWERS else ""
         effect("file-dialog", kind, ans)
+        QFileDialog.STARTS.append((kind, str(a[1]) if len(a) > 1 else "", str(a[2]) if len(a) > 2 else ""))
         return ans
 
     @staticmethod

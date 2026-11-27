@@ -15,7 +15,7 @@ from ..backups import restore_backup, save_with_backup
 from ..game_files import clean_backup
 from ..game_settings import clean_capture
 from ..keyboard_io import combo_to_text
-from ..paths import CONFIG_DIR, LAST_CONFIG_FILE, LAST_PATH_FILE
+from ..paths import BACKUP_DIR, CONFIG_DIR, LAST_CONFIG_FILE, LAST_PATH_FILE, moved
 from ..profile_note import put_note, without_note_images
 from ..settings import AXES, REVISION_DATE, VERSION, ensure_dir
 from ..win32 import best_program_name, version_info_strings
@@ -201,7 +201,7 @@ class ProfilesMixin:
         if not path:
             try:
                 with open(LAST_PATH_FILE, encoding="utf-8") as lf:
-                    path = lf.read().strip()
+                    path = moved(lf.read().strip())  # v108.203
             except OSError:
                 path = None
         if path:
@@ -216,10 +216,10 @@ class ProfilesMixin:
         if path is None:
             path, _fallback = self._quick_save_destination()
         try:
-            save_with_backup(path, cfg, os.path.join(CONFIG_DIR, "backups"))
+            save_with_backup(path, cfg, BACKUP_DIR)
             with open(LAST_PATH_FILE, "w", encoding="utf-8") as lf:
                 lf.write(str(path))
-            with open(LAST_CONFIG_FILE, "w", encoding="utf-8") as f:  # v108.190: the file has the pictures
+            with open(LAST_CONFIG_FILE, "w", encoding="utf-8") as f:  # v108.190: the file has the images
                 json.dump(without_note_images(cfg), f, indent=2, ensure_ascii=False)
             self.statusBar().showMessage(f"✔ Saved to {path}", 3000)
             self._link_to_its_program(path, cfg)
@@ -305,7 +305,7 @@ class ProfilesMixin:
         try:
             cfg, changed = self._read_profile(path)
             self._apply_profile(cfg)
-            with open(LAST_CONFIG_FILE, "w", encoding="utf-8") as f:  # v108.190: the file has the pictures
+            with open(LAST_CONFIG_FILE, "w", encoding="utf-8") as f:  # v108.190: the file has the images
                 json.dump(without_note_images(cfg), f, indent=2, ensure_ascii=False)
             self.statusBar().showMessage(
                 f"✔ Config loaded{' (migrated)' if changed else ''} from {path}", 3000
@@ -370,7 +370,7 @@ class ProfilesMixin:
         # v108.194: the ZIP of the game's settings folder, when the profile has one.
         if getattr(self, "game_files", None):
             cfg["game_files"] = dict(self.game_files)
-        # v108.187: the profile's note, written only when there is one (v108.190: with its pictures).
+        # v108.187: the profile's note, written only when there is one (v108.190: with its images).
         return put_note(
             cfg,
             self.profile_note,
@@ -413,6 +413,8 @@ class ProfilesMixin:
         return cfg, changed
 
     def _suggest_save_path(self):
-        """Default Save as path: the loaded profile, else configs/config.json."""
+        """Default Save as path: the loaded profile's name, else config.json, in the config folder
+        (v108.203: Documents\\SpaceNavigator Mapper\\config, wherever the profile was loaded from)."""
         ensure_dir(CONFIG_DIR)
-        return self.profile_path or os.path.join(CONFIG_DIR, "config.json")
+        name = os.path.basename(str(self.profile_path)) if self.profile_path else "config.json"
+        return os.path.join(CONFIG_DIR, name or "config.json")

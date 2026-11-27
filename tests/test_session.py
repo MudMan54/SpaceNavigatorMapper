@@ -133,11 +133,11 @@ def test_save_reload_with_a_new_name(full):
     assert prompt["enabled"] and prompt["note"] == (
         "A new profile, game race.json, is saved and loaded. game.json stays as it is."
     )
-    assert renamed["attrs"]["profile_path"] == "<SBX>/configs/game race.json"
+    assert renamed["attrs"]["profile_path"] == "<CFG>/game race.json"
     assert renamed["configs"]["game.json"] == before["configs"]["game.json"]
     saved = json.loads(renamed["configs"]["game race.json"][-1])
     assert saved["comment2"] == "Renamed copy"
-    assert renamed["configs"]["last_path.txt"] == ["<SBX>/configs/game race.json"]
+    assert renamed["configs"]["last_path.txt"] == ["<CFG>/game race.json"]
     assert renamed["snapshot"]["status"] == "✔ Saved as game race.json and reloaded"
     assert "game race" in renamed["snapshot"]["title"]
     # The next Save/Reload offers the new name.
@@ -259,7 +259,7 @@ def test_readme_window_when_no_pdf_viewer(full):
 def test_delete_linked_program(full):
     # v108.145: removes the program linked to the profile, then saves and reloads it.
     cancelled, done = full["unlink program cancelled"], full["delete linked program"]
-    name = full["taskbar restore"]["attrs"]["profile_path"].replace("<SBX>/configs/", "")
+    name = full["taskbar restore"]["attrs"]["profile_path"].replace("<CFG>/", "")
     for checkpoint in (cancelled, done):
         prompts = [e for e in checkpoint["effects"] if e[1] == "message-box"]
         assert len(prompts) == 1 and prompts[0][2:4] == ["question", "Delete Linked Program"]
@@ -312,10 +312,10 @@ def test_display_menu_has_no_separator_line(full):
 def test_auto_load_ignores_the_mapper_itself(full):
     # v108.147: Auto Load loaded racer.json for the racer. Editing in the Mapper
     # (in front) and going back to the racer keeps the edit: no reload.
-    assert full["auto load: racer in front"]["attrs"]["profile_path"] == "<SBX>/configs/racer.json"
+    assert full["auto load: racer in front"]["attrs"]["profile_path"] == "<CFG>/racer.json"
     assert full["auto load: racer in front"]["attrs"]["comment1"] == "Racer"
     back = full["auto load: back to the game"]["attrs"]
-    assert back["profile_path"] == "<SBX>/configs/racer.json"
+    assert back["profile_path"] == "<CFG>/racer.json"
     assert back["comment1"] == "edited in the Mapper"
 
 
@@ -1054,8 +1054,8 @@ def test_targets_row_has_no_camera_button(v190):
 
 def test_the_note_window_holds_the_capture_settings(v190):
     layout = _v190(v190, "note window: capture settings, Image Capture…, Select All")["layout"]
-    # Don's order: the text above, Important, the note box, the pictures, the capture settings
-    # (with the backup), the profile, when the note was saved, the pictures, then Save Note and
+    # Don's order: the text above, Important, the note box, the images, the capture settings
+    # (with the backup), the profile, when the note was saved, the images, then Save Note and
     # Close at the right (v108.198).
     assert layout["order"] == [
         "QLabel: Profile notes: Requireme",
@@ -1065,10 +1065,10 @@ def test_the_note_window_holds_the_capture_settings(v190):
         "CaptureSettingsPanel",
         "QLabel: Profile: game",
         "QLabel: Note saved: not yet",
-        "QLabel: 0 pictures",
+        "QLabel: 0 images",
         "row: QPushButton, QPushButton",
     ]
-    assert layout["lines"] == ["Profile: game", "Note saved: not yet", "0 pictures"]
+    assert layout["lines"] == ["Profile: game", "Note saved: not yet", "0 images"]
     # v108.200: Close, then Save Note at the right; Browse… over Close, Clear over Save Note,
     # Backup ▾ at the right: one width a column.
     assert layout["bottom"] == ["Close", "Save Note"]
@@ -1135,7 +1135,7 @@ def test_the_note_window_holds_the_capture_settings(v190):
         "sizes": [layout["dropdown"]],
         "sheet": f"font-size:{layout['dropdown']:.1f}pt",
     }
-    assert layout["where"] == "0 pictures"
+    assert layout["where"] == "0 images"
 
 
 def test_image_capture_saves_each_print_screen(v190):
@@ -1147,17 +1147,17 @@ def test_image_capture_saves_each_print_screen(v190):
         "will capture the next Print Screen and save it. Pressing ALT+TAB again will allow you to select "
         "and return to the editor."
     )
-    assert prompt["checks"] == ["Save the image at half size"]
+    assert prompt["checks"] == []  # v108.203: "Save the image at half size" removed
     # v108.198: End Capture red, the title bar red; the backup is in the Profile Note window now.
     assert prompt["buttons"] == ["End Capture"] and prompt["end"] == "RedButton"
     assert prompt["red title"] is True
     assert len(prompt["fonts"]["sizes"]) == 1 and probe["watching"]
     # Print Screen: the whole desktop (6400 × 2160) is cut to the game's monitor and saved at once.
     count, status, tones = probe["after print"]
-    assert count == "1 picture saved." and status == "✔ Picture saved in game.json" and tones == ["saved"]
+    assert count == "1 image saved." and status == "✔ Image saved in game.json" and tones == ["saved"]
     assert probe["in the file"] == [[3840, 2160]] and probe["thumbnails"] == 1
     # End Capture: the clipboard is no longer watched.
-    assert probe["ended"] == [False, False, "Image Capture ended: 1 picture saved."]
+    assert probe["ended"] == [False, False, "Image Capture ended: 1 image saved."]
     assert probe["after end"] == 1
     # A double-click on the caption: a small window to type it, at most 120 characters (v108.200).
     assert probe["caption window"] == ["Caption", 120, "Movement tab"]
@@ -1175,7 +1175,7 @@ def test_a_black_picture_text_and_the_mappers_own_copy_are_not_saved(v190):
     )
     assert tones == ["not saved"] and probe["tones"] == ["not saved"]  # text and the copy: no tone
     assert probe["added"] == 0 and probe["watching"] is False  # closing the window ended the capture
-    assert probe["ended"]["line"] == "Image Capture ended: 0 pictures saved, 1 not saved (black)."
+    assert probe["ended"]["line"] == "Image Capture ended: 0 images saved, 1 not saved (black)."
     assert probe["ended"]["why"] == "the Profile Note window was closed"
 
 
@@ -1200,20 +1200,18 @@ def test_the_note_window_shows_pastes_and_saves_the_pictures(v190):
     assert [c for _t, c in dialog["tiles"]] == ["Movement tab", "Combat tab"]
     profile, saved, pictures = dialog["lines"]
     assert profile == "Profile: game" and re.fullmatch(r"Note saved: \S+ \S+", saved)
-    assert (
-        re.fullmatch(r"2 pictures \(1 KB\), last captured \S+ \S+", pictures) and dialog["where"] == pictures
-    )
+    assert re.fullmatch(r"2 images \(1 KB\), last captured \S+ \S+", pictures) and dialog["where"] == pictures
     assert dialog["modality"] == "Qt.WindowModal" and len(dialog["fonts"]) == 1  # all in the note's font
     assert dialog["buttons"]["Remove"] is False and dialog["buttons"]["Compare"] is True
     menu = _v190(v190, "note: the window shows the screenshots")["thumbnail menu items"]
     assert menu[:2] == ["Open", "Caption…"]  # right-click as before, and the caption
-    pasted = _v190(v190, "note: pasted pictures, then Save Note")
-    assert pasted["paste"]["count"] == 4 and pasted["paste"]["can paste a picture"]
+    pasted = _v190(v190, "note: pasted images, then Save Note")
+    assert pasted["paste"]["count"] == 4 and pasted["paste"]["can paste an image"]
     assert pasted["saved"] == [[3840, "Movement tab"], [2560, "Combat tab"], [1920, "Pasted one"], [1280, ""]]
 
 
 def test_the_viewer_and_compare(v190):
-    viewer = _v190(v190, "viewer: fit, zoom, the next picture")["viewer"]
+    viewer = _v190(v190, "viewer: fit, zoom, the next image")["viewer"]
     assert viewer["fit"] == [0.3333, [0.0, 0.0]] and viewer["zoomed"] == 0.5208
     assert viewer["stepped"].endswith("Combat tab  (2 of 4)   ·   2560 × 1440")
     assert viewer["geometry saved"] and viewer["kept"] == 0
@@ -1231,36 +1229,38 @@ def test_pictures_go_into_other_profiles(v190):
     assert first[0] == "✔ Copied into 1 profile: 3 added, 1 already there"
     assert first[1] == ["Movement tab", "Combat tab", "Pasted one", ""] and first[2] == "Notes' own note."
     assert again[0] == "✔ Copied into 1 profile: 4 already there" and again[1] == first[1]
-    assert _v190(v190, "note: a picture removed")["removed"] == ["Combat tab", "Pasted one", ""]
+    assert _v190(v190, "note: an image removed")["removed"] == ["Combat tab", "Pasted one", ""]
 
 
 # v108.191, v108.197 -----------------------------------------------------------
 def test_one_capture_is_one_set_of_pages(v190):
-    step = v190["image capture: pages of one set, at half size"]
+    step = v190["image capture: pages of one set"]
     probe = step["attrs"]["v190"]["series"]
-    # The first picture alone is a picture of its own; with the second, both are pages of one set.
+    # The first image alone is an image of its own; with the second, both are pages of one set.
     assert probe["one in the file"] == [1, None] and probe["two"] == [1, 2]
-    # The same picture told twice at once (a program setting the clipboard twice): nothing, no tone.
+    # The same image told twice at once (a program setting the clipboard twice): nothing, no tone.
     assert probe["echo"] == ["✔ Page 2 saved in game.json", ["saved", "saved"]]
     # v108.201: the Snipping Tool's second copy of the same screenshot, seconds later: nothing,
-    # no low tone, not counted (Don: a double beep and a low tone for each of 10 pictures).
+    # no low tone, not counted (Don: a double beep and a low tone for each of 10 images).
     assert probe["snipping tool"] == [
         "✔ Page 2 saved in game.json",
         ["saved", "saved"],
-        "2 pictures saved (pages 1 to 2 of one set).",
+        "2 images saved (pages 1 to 2 of one set).",
     ]
-    # The row of thumbnails scrolled to the picture just saved.
+    # The row of thumbnails scrolled to the image just saved.
     assert probe["scrolled to"] == [True, True]
-    assert probe["same"] == "✖ Not saved: the same as the picture before (scroll, or go to the next tab)."
-    # Half size: the monitor's 3840 to 1920; Alt+Print Screen's window (1600 wide) kept as it is, halved.
-    assert probe["pages"] == [[1, True, 1920], [2, True, 1920], [3, True, 800]]
-    assert probe["count"] == "3 pictures saved (pages 1 to 3 of one set)."
+    assert probe["same"] == "✖ Not saved: the same as the image before (scroll, or go to the next tab)."
+    # v108.203: "Save the image at half size" removed: the monitor's 3840 wide; Alt+Print Screen's
+    # window (1600 wide) kept as it is.
+    assert probe["half box"] is False
+    assert probe["pages"] == [[1, True, 3840], [2, True, 3840], [3, True, 1600]]
+    assert probe["count"] == "3 images saved (pages 1 to 3 of one set)."
     assert probe["tones"] == ["saved", "saved", "not saved", "saved"]  # a double beep each; a low tone
     assert probe["ended"] == (
-        "Image Capture ended: 3 pictures saved (one set), 1 not saved (the same as the picture before)."
+        "Image Capture ended: 3 images saved (one set), 1 not saved (the same as the image before)."
     )
     assert probe["screen"] is None  # the game's monitor chosen again: the hand-picked one forgotten
-    assert probe["half"] is True
+    assert probe["half"] is None
     # The puck's Button 1 sends its keys while capturing (Ctrl+S).
     keys = [e for e in step["effects"] if e[1] == "keys"]
     assert keys and keys[0][2] == [[29, "down", ""], [31, "down", ""]]
@@ -1283,7 +1283,7 @@ def test_the_new_windows_use_the_dropdowns_font(v190):
     sheet = f"font-size:{size:.1f}pt"
     prompt = _v190(v190, "image capture: Print Screen saved, cut to the game's monitor")["captured"]["prompt"]
     assert prompt["fonts"] == {"sizes": [size], "sheet": sheet}
-    last = _v190(v190, "note: a picture removed")
+    last = _v190(v190, "note: an image removed")
     for key in ("copy fonts", "viewer fonts", "compare fonts"):
         assert last[key] == {"sizes": [size], "sheet": sheet}, key
     assert last["thumbnail menu"] == [size, size]
@@ -1327,24 +1327,24 @@ def test_the_profile_note_window(v190):
         "Example: In-game configurations, such as binds and settings. "
         "The SpaceNavigator Mapper requires administrator privileges."
     )
-    # v108.198: three lines: the profile, when its note was saved, its pictures and the last one's date.
+    # v108.198: three lines: the profile, when its note was saved, its images and the last one's date.
     profile, saved_line, pictures = probe["lines"]
     assert profile == "Profile: game" and re.fullmatch(r"Note saved: \S+ \S+", saved_line)
-    assert re.fullmatch(r"3 pictures \(1 KB\), last captured \S+ \S+", pictures)
+    assert re.fullmatch(r"3 images \(1 KB\), last captured \S+ \S+", pictures)
     # Thumbnails 240 × 180 (P() pixels), wider only when the date needs it.
     (width, height), (least_w, least_h) = probe["thumb"]
     assert width >= least_w and height == least_h
-    # Edited and saved in Windows' viewer: the picture, its thumbnail and the open viewer follow.
+    # Edited and saved in Windows' viewer: the image, its thumbnail and the open viewer follow.
     edited = probe["edited"]
     assert edited["before"] == [2560, 1440] and edited["after"] == [1000, 500] and edited["temp"]
-    assert edited["message"].startswith("✔ The picture edited in Windows' viewer is in the note now")
+    assert edited["message"].startswith("✔ The image edited in Windows' viewer is in the note now")
     assert edited["viewer"] == "1000 × 500"
-    assert probe["save tip"].startswith("Write the note, with its pictures and captions, into game.json")
+    assert probe["save tip"].startswith("Write the note, with its images and captions, into game.json")
     saved, where, kept = probe["saved"]
     assert re.fullmatch(r"\d{4}-\d\d-\d\d \d\d:\d\d", saved) and where == f"Note saved: {saved}" and kept
     least, opens, before, line = probe["note box"]
     assert (least, opens) == (4 * line + 18, 5 * line + 18) and opens < before
-    # A tile: the picture (its check mark on it), the caption box as wide as the picture, the date.
+    # A tile: the image (its check mark on it), the caption box as wide as the image, the date.
     assert probe["tile order"] == ["QLabel", "TickerBox", "QLabel"]
     assert probe["caption width"][0] == probe["caption width"][1]
     scroll, tile = probe["heights"]
@@ -1356,7 +1356,7 @@ def test_the_profile_note_window(v190):
         "✔",
         True,
     )
-    assert check["size"][0] == check["size"][1] == check["size"][2] and check["on the picture"]
+    assert check["size"][0] == check["size"][1] == check["size"][2] and check["on the image"]
     assert probe["clicked"] == [True, [0], True]
     assert probe["double-clicked"] == [False, [], 1]
     assert probe["frames"] == [False, True]
@@ -1377,6 +1377,7 @@ def test_the_game_settings_backup(v190):
         "restore": False,
         "export": False,
         "remove": False,
+        "browse": True,  # v108.203: Browse for a backup ZIP (the settings file is chosen)
         "share": True,
     }
     assert probe["menu font"][0] == probe["menu font"][1]  # the drop-downs' font
@@ -1404,6 +1405,22 @@ def test_the_game_settings_backup(v190):
     assert probe["before has the changed file"] and probe["before"][0].startswith("game_before-restore_")
     assert probe["export"] == ["exported.zip", 2]
     assert probe["share"] == [False, True]  # the copy for sharing: no game files, its screenshots kept
+    # v108.203: Export ZIP opens in ...\zips, the copy for sharing in ...\shares.
+    assert probe["starts"] == [
+        ["Export ZIP", "<SBX>/Documents/SpaceNavigator Mapper/zips/" + backup["name"]],
+        ["Save a Copy for Sharing", "<SBX>/Documents/SpaceNavigator Mapper/shares/game (for sharing).json"],
+    ]
+    # Browse for a backup ZIP… is above Save a copy for sharing; it opens in ...\zips, and the ZIP
+    # chosen is the profile's backup, going back into the settings file's folder.
+    assert probe["menu"][-2:] == [
+        "Browse for a backup ZIP to put in the profile…",
+        "Save a copy of the profile for sharing, without the game's files…",
+    ]
+    browse = probe["browse"]
+    assert browse["start"] == "<SBX>/Documents/SpaceNavigator Mapper/zips" and browse["zips made"]
+    assert browse["entry"] == ["exported.zip", 2, True] and browse["in the file"] == ["exported.zip", 2]
+    assert browse["status"] == "✔ exported.zip (2 files) is the backup now, in game.json"
+    assert probe["browse bad"] == [None, "✖ Not put in the profile: That is not a ZIP file.", "exported.zip"]
     assert probe["other pc"] == [False, "✖ Not restored: the backup was made on another PC."]
     assert probe["removed"] == [True, False, "none in this profile"]
 
@@ -1425,7 +1442,7 @@ def test_closing_the_note_window_with_changes_warns(v190):
     # Save: written as Save Note writes it, then closed.
     closed, text_saved, pictures, info = probe["save"]
     assert not closed and text_saved and pictures == -1
-    assert info.startswith("Changed: the note's text and the pictures.")
+    assert info.startswith("Changed: the note's text and the images.")
     # Saved: no warning the next time.
     assert probe["after save"] == [False, None]
     # A caption typed and not saved is a change too.
@@ -1450,7 +1467,7 @@ def test_the_note_windows_colours_wheel_and_sets(v190):
     # The wheel scrolls the thumbnails sideways, a thumbnail a notch; other events pass.
     assert probe["wheel"] == [True, True] and probe["wheel back"] is True
     assert probe["other events"] is False
-    # One page selected: its whole set, each with a double frame; a picture alone, a thin line.
+    # One page selected: its whole set, each with a double frame; an image alone, a thin line.
     assert probe["set selected"] == [True, 3]
     assert probe["frames"]["set"] == [True, True, True]
     assert "solid #16a34a" in probe["frames"]["alone"] and "solid #334155" in probe["frames"]["unselected"]
@@ -1480,10 +1497,10 @@ def test_the_note_windows_colours_wheel_and_sets(v190):
     assert probe["moved"] == [[1, False], [2, False], [3, True], [4, False]]
     assert probe["taken out"] == [[[1, False], [2, False], [3, False]], None, True]
     assert probe["put back"][-1] == [4, True]
-    # Two pictures joined into a new set, still selected; a change Save Note writes.
+    # Two images joined into a new set, still selected; a change Save Note writes.
     assert probe["joined"] == [True, [1, 2], True, True]
-    assert probe["changes"] == ["the pictures"]
-    # One of its two pages removed: the other is a picture on its own again.
+    assert probe["changes"] == ["the images"]
+    # One of its two pages removed: the other is an image on its own again.
     assert probe["removed"] == [False, [1, 2, 3]]
     # Saved: the set in the file numbered 1, 2, 3.
     assert probe["saved"] == [[1, 2, 3], False]
@@ -1494,32 +1511,32 @@ def test_image_capture_saves_in_the_set_or_separate(v190):
     # Nothing selected: this capture's set (ticked) or separate; one choice at a time.
     assert probe["choices"] == [
         ["in this capture's set", True, True],
-        ["in a set with the selected picture", False, False],
+        ["in a set with the selected image", False, False],
         ["separate", True, False],
     ]
     assert probe["one choice"] == [False, False, True]
-    # Separate: each picture in no set.
+    # Separate: each image in no set.
     assert probe["separate"] == [[None, None], [None, None]]
-    assert probe["separate count"] == "2 pictures saved."
-    assert probe["separate line"] == "Image Capture ended: 2 pictures saved (separate)."
-    # A set selected: the pictures are its next pages, with its other pages in the file and window.
+    assert probe["separate count"] == "2 images saved."
+    assert probe["separate line"] == "Image Capture ended: 2 images saved (separate)."
+    # A set selected: the images are its next pages, with its other pages in the file and window.
     assert probe["selected choice"] == ["in the selected set (3 pages)", True]
     assert probe["into set"] == [[1, 2, 3, 4, 5], 3] and probe["together in the file"] is True
     assert probe["in the window"] == [1, 2, 3, 4, 5]
-    assert probe["into line"] == "Image Capture ended: 2 pictures saved (added to the selected set)."
+    assert probe["into line"] == "Image Capture ended: 2 images saved (added to the selected set)."
     assert probe["changes"] == []  # saved as they came: nothing for Save Note
 
 
 # v108.201 -----------------------------------------------------------------------
 def test_a_picture_of_a_set_can_be_removed_alone(v190):
-    probe = _v190(v190, "note window: a picture of a set removed alone")["remove 201"]
+    probe = _v190(v190, "note window: an image of a set removed alone")["remove 201"]
     # A click on the second page selects the whole set (v108.200), and it is the page clicked.
     assert probe["selected"] == [True, True]
     # v108.202: the page clicked blinks (yellow, green, yellow…); the set's other pages do not.
     (first, second, third), running, page = probe["blink"]
     assert running and first == third and first == [n == 1 for n in range(len(first))]
     assert not any(second)
-    # Remove asks which: the picture clicked, all selected, or Cancel (the default), in the
+    # Remove asks which: the image clicked, all selected, or Cancel (the default), in the
     # drop-downs' font.
     box = probe["box"]
     # v108.202: "image" (Don's wording).
@@ -1527,15 +1544,53 @@ def test_a_picture_of_a_set_can_be_removed_alone(v190):
     assert box["buttons"] == ["This Image", "All 5 Selected", "Cancel"] and box["font"] == probe["dropdown"]
     assert probe["cancel"] == [True, True]  # still selected, still blinking
     # This Image: that page only; then nothing is selected, and nothing blinks.
-    removed, still_there, said, selected = probe["this picture"]
+    removed, still_there, said, selected = probe["this image"]
     assert removed == 1 and not still_there and said.startswith("1 removed.") and selected == []
     assert probe["blink after"] == [False, False]
-    assert probe["alone blink"] is False  # a picture on its own does not blink
-    # A picture on its own: the plain question, as before.
+    assert probe["alone blink"] is False  # an image on its own does not blink
+    # An image on its own: the plain question, as before.
     assert probe["alone"] == [None, 1]
-    # The viewer's Remove: the picture shown only (a page of a set), then the next one; Delete too.
+    # The viewer's Remove: the image shown only (a page of a set), then the next one; Delete too.
     assert probe["viewer"] == [True, False, True, True, "Remove"]
     assert probe["delete key"] == 1
     # A viewer not opened from the note window: Remove ghosted, and it does nothing.
     assert probe["no owner"] == [False, False]
-    assert probe["changes"] == ["the pictures"]
+    assert probe["changes"] == ["the images"]
+
+
+# v108.203 -----------------------------------------------------------------------
+@pytest.fixture(scope="module")
+def v203(tmp_path_factory):
+    return run_session(tmp_path_factory.mktemp("v203"), "v203")
+
+
+def test_the_old_configs_folder_is_copied_once(v203):
+    for label, checkpoint in v203.items():
+        assert not checkpoint.get("errors"), (label, checkpoint["errors"])
+    moved = v203["moved: the configs folder copied"]["attrs"]["v203"]
+    # Everything in configs/ beside the Mapper is in Documents\SpaceNavigator Mapper\config now,
+    # the profiles' backups in config\backups; the old folder is left as it was.
+    for name in ("game.json", "notes.json", "auto_profiles.json", "window_state.json", "last_path.txt"):
+        assert name in moved["new"] and name in moved["old"]
+    assert "backups/game_2026-11-01_10-00-00_1.json" in moved["new"]
+    assert "copied_from.txt" in moved["new"] and moved["note"].startswith("Copied from <SBX>/configs on ")
+    # The paths kept in the old folder point into the new one; the profile used last is loaded from it.
+    assert moved["last path"] == "<CFG>/game.json" and moved["old last path"] == "<SBX>/configs/game.json"
+    assert moved["rule paths"] == ["game.json", "<CFG>/notes.json"]
+    assert moved["loaded"] == "<CFG>/game.json"
+
+
+def test_every_save_and_load_uses_its_folder(v203):
+    probe = v203["saves and loads: each in its folder"]["attrs"]["v203"]["saves"]
+    # Save/Reload's save: the profile in config, its backup in config\backups.
+    assert probe["quick"][0] == "<CFG>/game.json" and probe["quick"][1] >= 2
+    history = probe["starts"][-1]
+    assert probe["starts"][:-1] == [
+        ["Save Config", "<CFG>/game.json"],
+        ["Load Config", "<CFG>"],
+        ["Load Backup Configuration", "<CFG>/backups"],
+    ]
+    assert history[0] == "Export axis history"
+    assert history[1].startswith("<SBX>/Documents/SpaceNavigator Mapper/history/axis_history_")
+    assert probe["old untouched"] is True
+    assert probe["folders"] == ["config", "history"]

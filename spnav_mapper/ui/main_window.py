@@ -30,7 +30,7 @@ from PyQt5.QtWidgets import (
 
 from ..devices import SpaceNavigator
 from ..keyboard_io import send_combo
-from ..paths import CONFIG_DIR, LAST_PATH_FILE
+from ..paths import CONFIG_DIR, LAST_PATH_FILE, moved
 from ..settings import (
     AXES,
     GUI_MS,
@@ -502,7 +502,7 @@ class MainWindow(ProfilesMixin, TargetsMixin, AutoProfilesMixin, WindowChromeMix
         # Open the profile used last (last_path.txt), else last_config.json.
         try:
             with open(LAST_PATH_FILE, encoding="utf-8") as lf:
-                last_path = lf.read().strip()
+                last_path = moved(lf.read().strip())  # v108.203: the new config folder's copy
         except OSError:
             last_path = ""
         if last_path and os.path.exists(last_path):

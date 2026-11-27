@@ -125,7 +125,7 @@ def test_tray_profiles_menu_loads_the_chosen_profile(results):
         "loaded": ["Notes.json"],
         "message": ["Active profile: Notes"],
         "after": [["Game", False], ["Notes", True]],
-        "none": [["No profiles in the configs folder", False]],
+        "none": [["No profiles in the config folder", False]],  # v108.203: "config"
     }
 
 

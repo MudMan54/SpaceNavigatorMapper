@@ -1,7 +1,7 @@
-"""Zoom and pan of a picture in the note's viewer (v108.190; no Qt).
+"""Zoom and pan of an image in the note's viewer (v108.190; no Qt).
 
-A picture of `width` x `height` pixels is shown at `scale` with its top
-left corner at `offset` (x, y) in the view: a picture pixel (px, py) is at
+An image of `width` x `height` pixels is shown at `scale` with its top
+left corner at `offset` (x, y) in the view: an image pixel (px, py) is at
 offset + scale * (px, py) on the screen.
 """
 
@@ -15,7 +15,7 @@ def clamp_scale(scale):
 
 
 def fit_scale(width, height, view_width, view_height):
-    """The scale that shows the whole picture in the view, never larger than 100%."""
+    """The scale that shows the whole image in the view, never larger than 100%."""
     if width <= 0 or height <= 0 or view_width <= 0 or view_height <= 0:
         return 1.0
     return clamp_scale(min(1.0, view_width / width, view_height / height))
@@ -27,7 +27,7 @@ def stepped(scale, steps):
 
 
 def zoom_about(offset, point, old_scale, new_scale):
-    """The offset that keeps the picture pixel under `point` there when the scale changes."""
+    """The offset that keeps the image pixel under `point` there when the scale changes."""
     ox, oy = offset
     px, py = point
     if old_scale <= 0:
@@ -37,7 +37,7 @@ def zoom_about(offset, point, old_scale, new_scale):
 
 
 def clamp_offset(offset, width, height, scale, view_width, view_height):
-    """The offset kept so the picture covers the view, or is centred where it is smaller."""
+    """The offset kept so the image covers the view, or is centred where it is smaller."""
     shown_w, shown_h = width * scale, height * scale
 
     def one(value, shown, view):
@@ -49,7 +49,7 @@ def clamp_offset(offset, width, height, scale, view_width, view_height):
 
 
 def centred(width, height, scale, view_width, view_height):
-    """The offset that centres the picture in the view."""
+    """The offset that centres the image in the view."""
     return ((view_width - width * scale) / 2.0, (view_height - height * scale) / 2.0)
 
 

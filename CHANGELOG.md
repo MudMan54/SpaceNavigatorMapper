@@ -5,6 +5,40 @@ with every update since. The user's README is the PDF reference manual,
 `spnav_mapper/resources/SpaceNavigator_Mapper_README.pdf`: right-click the
 "SpaceNavigator Mapper" title in the app to open it.
 
+## v108.203 — Everything in Documents\SpaceNavigator Mapper; "image"; Browse for a backup ZIP
+
+Don's requests after v108.202.
+
+- **Folders** (in the Documents folder Windows has, also when it is in
+  OneDrive):
+  - `Documents\SpaceNavigator Mapper\config`: the profiles (Load… and Save
+    as… open here; Save/Reload saves here) and the Mapper's settings
+    (last_path.txt, last_config.json, auto_profiles.json, window_state.json,
+    ui_preferences.json). Save as… now always opens here, with the loaded
+    profile's name, wherever the profile was loaded from.
+  - `…\config\backups`: the profiles' backups on every save (Load Backup >
+    Browse all backups… opens here), and `backups\game_settings` for the
+    game's files kept before a Restore.
+  - `…\shares`: Save a copy of the profile for sharing (was Documents).
+  - `…\zips`: Export ZIP (was Documents), and the new Browse for a backup ZIP.
+  - `…\history`: the Axis History exports (CSV and chart; was configs).
+- **Moving over**: at its first start, when `config` has no profile yet,
+  the Mapper copies the old `configs` folder beside it (main.py, the .py or
+  the EXE), backups included, into `config`; points last_path.txt and the
+  Auto-Profiles rules at the copies; writes `copied_from.txt`. The old folder
+  is left as it was and not used after that.
+- **Backup ▾ > Browse for a backup ZIP to put in the profile…**, above *Save a
+  copy of the profile for sharing…*: a ZIP chosen (starting in `zips`)
+  becomes the profile's game settings backup, after asking when it replaces
+  one; it goes back into the folder of the game's settings file.
+- **"Save the image at half size" removed**, with its checkbox, its setting
+  and its code: images are saved at the screen's own resolution, captured,
+  added or pasted.
+- **"picture" is "image"** in all the Mapper's text: windows, buttons,
+  messages, tips, the README (and its PDF) and the code's descriptions;
+  "the configs folder" is "the config folder".
+- Untested on Windows, like v108.178 to v108.202.
+
 ## v108.202 — "Remove the image you clicked"; the image clicked blinks
 
 Don's requests after v108.201.

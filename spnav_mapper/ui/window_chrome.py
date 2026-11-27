@@ -31,7 +31,7 @@ from ..display_preferences import (
     set_auto_start,
     update_preference,
 )
-from ..paths import APP_DIR, CONFIG_DIR, LAST_CONFIG_FILE, RESOURCE_DIR
+from ..paths import APP_DIR, BACKUP_DIR, CONFIG_DIR, LAST_CONFIG_FILE, RESOURCE_DIR, ready
 from ..profile_note import tray_line
 from ..settings import ensure_dir
 from ..single_instance import exit_message_id, is_exit_message, is_restore_message, restore_message_id
@@ -130,7 +130,7 @@ def restore_from_taskbar(win):
     check_monitors_soon(win)
 
 
-# configs/ files that are not profiles.
+# config folder files that are not profiles.
 NOT_PROFILES = {
     "last_config.json",
     "auto_profiles.json",
@@ -140,7 +140,7 @@ NOT_PROFILES = {
 
 
 def profile_items():
-    """(name, path, modified) for every profile in the configs folder, sorted by name."""
+    """(name, path, modified) for every profile in the config folder, sorted by name."""
     items = []
     try:
         ensure_dir(CONFIG_DIR)
@@ -201,13 +201,13 @@ def show_for_second_launch(win):
 
 
 def fill_tray_profiles(win, menu):
-    """The tray's Profiles submenu: every profile in the configs folder, the active one checked."""
+    """The tray's Profiles submenu: every profile in the config folder, the active one checked."""
     menu.clear()
     current = getattr(win, "profile_path", "") or ""
     current = os.path.abspath(current) if current else ""
     items = profile_items()
     if not items:
-        menu.addAction("No profiles in the configs folder").setEnabled(False)
+        menu.addAction("No profiles in the config folder").setEnabled(False)
         return
     group = QActionGroup(menu)
     group.setExclusive(True)
@@ -419,7 +419,7 @@ def _add_display_menu(win):
         win.load_backup_config(str(path))
 
     def browse_backups():
-        directory = os.path.join(CONFIG_DIR, "backups")
+        directory = ready(BACKUP_DIR)  # v108.203: Documents\\SpaceNavigator Mapper\\config\\backups
         path, _ = QFileDialog.getOpenFileName(
             win, "Load Backup Configuration", directory, "JSON Files (*.json)"
         )
@@ -429,7 +429,7 @@ def _add_display_menu(win):
     def refresh_backups():
         backup_menu.clear()
         try:
-            backups = list_backups(os.path.join(CONFIG_DIR, "backups"))
+            backups = list_backups(BACKUP_DIR)
             for path in backups[:30]:
                 choice = backup_menu.addAction(path.name.replace("&", "&&"))
                 choice.triggered.connect(lambda checked=False, p=path: load_backup(p))
@@ -727,7 +727,7 @@ class WindowChromeMixin:
         # Button 1/2 and every bind's held key are released and macros stop,
         # so exiting never leaves a key down in the game.
         self.release_all_keys()
-        try:  # v108.197: Image Capture stops watching the clipboard (its pictures are saved)
+        try:  # v108.197: Image Capture stops watching the clipboard (its images are saved)
             from .image_capture import end_image_capture
 
             end_image_capture(self, "the Mapper exited")
@@ -743,7 +743,7 @@ class WindowChromeMixin:
             if self.profile_path and os.path.isfile(str(self.profile_path)):
                 from ..profile_note import without_note_images
 
-                data = without_note_images(data)  # v108.190: the profile file has the pictures
+                data = without_note_images(data)  # v108.190: the profile file has the images
             with open(LAST_CONFIG_FILE, "w", encoding="utf-8") as f:
                 json.dump(data, f, indent=2, ensure_ascii=False)
         except OSError:

@@ -58,7 +58,7 @@ choose. Logic by Don Muddiman; code by Don Muddiman, ChatGPT and Claude.
 - **Screenshots in the note.** In the Profile Note window, *Image
   Capture…* opens a small window: Alt+Tab to the game, and each Print
   Screen is saved into the profile's note (the whole desktop cut to the
-  chosen monitor), the pictures of one capture as one set of pages, with a
+  chosen monitor), the images of one capture as one set of pages, with a
   double beep; End Capture when done. The note window also chooses the
   monitor (with a preview) and the game's own settings file, whose display
   mode it reads; its title bar is red, Save Note red, Backup ▾ green, and the
@@ -66,17 +66,18 @@ choose. Logic by Don Muddiman; code by Don Muddiman, ChatGPT and Claude.
   thumbnails with check marks and scrolling captions
   (40 characters, typed in the viewer or a small window), Select All, Ctrl+V
   to paste a screenshot, a viewer with zoom and a side-by-side compare, and
-  *Copy to Profiles…* for profiles of the same game. A picture edited in
+  *Copy to Profiles…* for profiles of the same game. An image edited in
   Windows' viewer comes back into the note. Closing the window with changes
   not saved warns first, with Save and Close. Sets of pages can be edited
-  (pages added, moved, taken out, removed; pictures joined into a set), and
-  Image Capture can save into the selected set or as separate pictures.
-  **Profile Edit**, after Target, opens the note. The pictures are kept in the
-  profile file, at full or half size.
+  (pages added, moved, taken out, removed; images joined into a set), and
+  Image Capture can save into the selected set or as separate images.
+  **Profile Edit**, after Target, opens the note. The images are kept in the
+  profile file, at the screen's own resolution.
 - **Game settings backup.** In the Profile Note window, the game's
   players folder can be zipped into the profile (named after the profile
   and the day), compared with the files now, restored on the same PC with
-  the game closed, exported, or left out of a copy for sharing.
+  the game closed, exported as a ZIP, taken back from a ZIP (Browse), or left
+  out of a copy for sharing.
 - **Axis History beside the editor.** *Options > Axis History* moves the
   editor to the top left of its monitor and opens a window over the rest of
   it (closing it puts the editor back): the last 5 of 10 seconds of any axes as
@@ -135,7 +136,7 @@ choose. Logic by Don Muddiman; code by Don Muddiman, ChatGPT and Claude.
 - **Targets.** Output goes only to the chosen program while it is in front
   (*Auto Load*), always (*Manual On*), or never (*Off*).
 - **Auto-Profiles.** Load a profile automatically for the program in front,
-  using rules in `configs/auto_profiles.json` (menu: Auto-Profiles).
+  using rules in `config\auto_profiles.json` (menu: Auto-Profiles).
 - **One window, saved position.** In *Display > Positions Saved*, check a
   monitor: the editor's position on it is saved and it always opens there, at
   start-up too (the primary monitor if it is not connected). With no saved
@@ -192,38 +193,47 @@ py tools\build_single_file.py
 ```
 
 This writes `dist\SpaceNavigator_Mapper_<version>_Complete.py`: one file with
-every module and the icon inside. It runs with `py <file>` and keeps its own
-`configs\` folder beside itself.
+every module and the icon inside. It runs with `py <file>`; like every
+edition, it keeps its profiles and settings in `Documents\SpaceNavigator Mapper`
+(see *Your settings*).
 
 ### EXE
 
 Double-click `BUILD_EXE_WINDOWS.bat`. It installs [Nuitka](https://nuitka.net/)
 and the app's packages, compiles the Python code to C and then to one
 `SpaceNavigatorMapper.exe` (with the app's icon and its version in the file's
-properties), and puts the EXE beside `main.py`, so both use the same
-`configs\` folder. You need Python 3.10 or newer and a C compiler: Visual
+properties), and puts the EXE beside `main.py`; both use the same folder in
+Documents. You need Python 3.10 or newer and a C compiler: Visual
 Studio Build Tools ("Desktop development with C++"), or answer Yes when Nuitka
 offers to download MinGW64. The first build takes several minutes; the
 generated C code stays in `build\main.build`.
 
-The EXE runs without Python installed. Compiled builds keep `configs\` beside
-the EXE, and restart and auto-start use the EXE itself. Some antivirus tools
+The EXE runs without Python installed. Restart and auto-start use the EXE
+itself. Some antivirus tools
 are suspicious of new single-file EXEs; if yours quarantines it, allow it for
 this folder.
 
 ## Your settings
 
-Everything is in `configs\` beside `main.py` (or the EXE). The folder is in
-`.gitignore`, so your profiles are never committed.
+From v108.203 everything is in your Documents folder (Windows' own, also when
+it is in OneDrive), in `SpaceNavigator Mapper`, outside the repository:
 
-| File | Holds |
+| Folder or file | Holds |
 |---|---|
-| `*.json` | Your profiles |
-| `last_path.txt`, `last_config.json` | The profile to open at start, and the state at the last exit |
-| `auto_profiles.json` | Auto-Profiles rules |
-| `window_state.json` | Each view's saved position on each monitor |
-| `ui_preferences.json` | Interface size, close-to-tray, LED |
-| `backups\` | A copy of the previous file on every save (never pruned) |
+| `config\*.json` | Your profiles |
+| `config\last_path.txt`, `config\last_config.json` | The profile to open at start, and the state at the last exit |
+| `config\auto_profiles.json` | Auto-Profiles rules |
+| `config\window_state.json` | Each view's saved position on each monitor |
+| `config\ui_preferences.json` | Interface size, close-to-tray, LED |
+| `config\backups\` | The profiles' backups: a copy of the previous file on every save (never pruned) |
+| `shares\` | Copies of profiles saved for sharing |
+| `zips\` | Game settings backups exported as ZIPs |
+| `history\` | Axis History exports |
+
+Before v108.203 these were in `configs\` beside `main.py` (or the EXE): the
+first start copies that folder into `config` once, when `config` has no
+profile yet, and leaves the old one as it was. `SPNAV_DOCUMENTS_DIR` puts the
+Documents folder elsewhere (the tests use it).
 
 Environment variables for troubleshooting:
 
@@ -241,7 +251,7 @@ spnav_mapper/
   bootstrap.py              logged startup, single-instance lock, error dialog
   app.py                    DPI setup, QApplication, main window, deferred scans
   version.py                VERSION and REVISION_DATE (the only place to change them)
-  settings.py, paths.py     constants; where configs/ and the launcher are
+  settings.py, paths.py     constants; the folders in Documents\SpaceNavigator Mapper, the launcher
   devices.py                HID reading and decoding, LED
   keyboard_io.py            scan codes and SendInput
   macros.py                 macro steps and their non-blocking player

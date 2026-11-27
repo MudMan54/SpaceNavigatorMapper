@@ -1,19 +1,19 @@
-"""Qt's default font after the Windows scale changed since sign-in (v108.152).
+"""Qt's default font: the one PyQt5 gave the Mapper, also under PyQt6 (v108.152, v108.204).
 
-Qt 5.15 builds its default font from Windows' default GUI font. Windows makes
-that font for the DPI the user signed in with (the system DPI), which stays
-the same until the next sign-in, but Qt converts it to points with the
-monitor's current DPI. So after the Windows scale is changed without signing
-out (or the resolution is changed and Windows picks another scale), every Qt
-program started afterwards gets a default font too large or too small by the
-ratio of the two (QTBUG-101951): from 225% down to 100%, 2.25 times too large.
+Qt 5.15 builds its default font from Windows' default GUI font ("MS Shell Dlg 2",
+which Windows shows as Tahoma, 8 pt). Qt 6 picks another one (Segoe UI 9 pt, larger
+again from Qt 6.8 on), which would make every text of the Mapper bigger and cut
+some off. use_windows_gui_font() gives Qt the font Qt 5 had, so v108.204 looks as
+v108.203 did. The family goes through Windows' font substitutes ("MS Shell Dlg 2"
+is not a real font, and Qt 6's DirectWrite text engine finds only real ones).
 
-A program that was already running keeps its fonts, which is why the Mapper
-looked right when brought back from the tray and too large when started again.
-
-fix_stale_default_font() measures the size Windows meant and gives Qt that
-size when the two disagree. When nothing changed since sign-in, the two agree
-and nothing is touched.
+The size, too, is the one Windows meant. Windows makes its GUI font for the DPI
+the user signed in with (the system DPI), which stays the same until the next
+sign-in, but Qt 5 converted it to points with the monitor's current DPI. So after
+the Windows scale was changed without signing out, every Qt program started
+afterwards got a default font too large or too small by the ratio of the two
+(QTBUG-101951): from 225% down to 100%, 2.25 times too large. The size used here
+is the GUI font's height at the sign-in DPI, as v108.152 made it.
 """
 
 import ctypes
@@ -22,6 +22,7 @@ import sys
 DEFAULT_GUI_FONT = 17  # GetStockObject index
 LOGPIXELSY = 90  # GetDeviceCaps index
 TOLERANCE = 0.05  # Qt's rounding stays well inside 5%
+SUBSTITUTES_KEY = r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\FontSubstitutes"
 
 
 class LOGFONTW(ctypes.Structure):
@@ -98,48 +99,66 @@ def _family_key(name):
     return str(name or "").strip().lower().removesuffix(" 2")
 
 
-def corrected_default_points(qt_points, qt_family, gui_font):
-    """The point size Qt's default font should have, or None when Qt's is right (or unknown)."""
+def font_substitute(family):
+    """The real font Windows draws for a substitute name ("MS Shell Dlg 2" -> "Tahoma"), else the name."""
+    try:
+        import winreg
+
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, SUBSTITUTES_KEY) as key:
+            value, _kind = winreg.QueryValueEx(key, family)
+        real = str(value or "").split(",")[0].strip()
+        return real or family
+    except (ImportError, OSError, TypeError, ValueError, AttributeError):
+        return family
+
+
+def windows_default_font(gui_font, substitute=font_substitute):
+    """(family, points) of the font Qt 5 gave the Mapper, from Windows' GUI font; None when unknown."""
     if not gui_font:
         return None
     try:
         height, face, dpi = gui_font
-        points, height, dpi = float(qt_points), abs(int(height)), float(dpi)
+        height, dpi = abs(int(height)), float(dpi)
     except (TypeError, ValueError):
         return None
-    if points <= 0 or height <= 0 or dpi < 48:
+    face = str(face or "").strip()
+    if height <= 0 or dpi < 48 or not face:
         return None
-    if _family_key(qt_family) != _family_key(face):
-        return None  # not the font Qt made from it: nothing to compare
-    wanted = round(height * 72.0 / dpi, 2)
-    if abs(points - wanted) <= TOLERANCE * wanted:
-        return None
-    return wanted
+    if face == "MS Shell Dlg":
+        face = "MS Shell Dlg 2"  # as Qt 5 named it: the version 2 mapping since Windows 2000
+    return substitute(face), round(height * 72.0 / dpi, 2)
 
 
-def fix_stale_default_font(app, note=None):
-    """Give Qt's default font the size Windows meant; returns the new size, or None."""
+def use_windows_gui_font(app, note=None):
+    """Give Qt the default font PyQt5 had (family and size); returns (family, points) when changed."""
     gui_font = windows_gui_font()
-    if gui_font is None:
+    wanted = windows_default_font(gui_font)
+    if wanted is None:
         return None
     try:
         font = app.font()
-        points = float(font.pointSizeF())
-        wanted = corrected_default_points(points, font.family(), gui_font)
+        family, points = font.family(), float(font.pointSizeF())
         if note is not None:
             note(
-                f"Default font: {font.family()} {points:g} pt; Windows' GUI font {gui_font[1]} "
+                f"Default font: {family} {points:g} pt; Windows' GUI font {gui_font[1]} "
                 f"{abs(gui_font[0])} px at the sign-in DPI {gui_font[2]}"
             )
-        if wanted is None:
+        same_family = _family_key(font_substitute(family)) == _family_key(wanted[0])
+        if same_family and abs(points - wanted[1]) <= TOLERANCE * wanted[1]:
             return None
-        font.setPointSizeF(wanted)
+        font.setFamily(wanted[0])
+        font.setPointSizeF(wanted[1])
         app.setFont(font)
         if note is not None:
-            note(
-                f"The Windows scale changed since sign-in: Qt's default font was {points:g} pt, "
-                f"now {wanted:g} pt. Sign out of Windows and back in to finish the change."
-            )
+            if same_family or _family_key(family) == _family_key(gui_font[1]):
+                note(
+                    f"The Windows scale changed since sign-in: Qt's default font was {points:g} pt, "
+                    f"now {wanted[1]:g} pt. Sign out of Windows and back in to finish the change."
+                )
+            else:
+                note(
+                    f"Default font {wanted[0]} {wanted[1]:g} pt, as with PyQt5 (Qt gave {family} {points:g} pt)."
+                )
         return wanted
     except (AttributeError, RuntimeError, TypeError, ValueError):
         return None

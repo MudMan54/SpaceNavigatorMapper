@@ -8,7 +8,7 @@ methods.
 import json
 import os
 
-from PyQt5.QtWidgets import QFileDialog, QMessageBox
+from PyQt6.QtWidgets import QFileDialog, QMessageBox
 
 from ..auto_profiles import link_profile_to_program, unlink_profile_from_program
 from ..backups import restore_backup, save_with_backup
@@ -130,11 +130,15 @@ class ProfilesMixin:
         text += "The profile's previous contents are kept in the backups folder."
         try:
             answer = QMessageBox.question(
-                self, "Delete Linked Program", text, QMessageBox.Yes | QMessageBox.No, QMessageBox.No
+                self,
+                "Delete Linked Program",
+                text,
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No,
             )
         except Exception:
             return False
-        if answer != QMessageBox.Yes:
+        if answer != QMessageBox.StandardButton.Yes:
             self.statusBar().showMessage("Delete Linked Program cancelled", 2000)
             return False
         self.restore_target(None)

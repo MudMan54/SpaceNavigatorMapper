@@ -12,10 +12,18 @@ home monitor keeps exactly its Windows scaling factor, so it looks as before.
 
 Opt out with SPNAV_PER_MONITOR_SCALE=0.  A QT_SCREEN_SCALE_FACTORS value set
 by the user is always respected.
+
+v108.204 (PyQt6): Qt 6.4 and later name a screen by its monitor's model
+("DELL P2418HT", "Name (2)" for a second one alike) where Qt 5 named it as
+Windows does (\\\\.\\DISPLAY1). The factors are therefore handed to Qt as a plain
+list in Qt's own order of the screens (the primary monitor first, then the
+others as Windows lists them), and screen_name() gives every QScreen its Windows
+name again, so the files that remember monitors keep working.
 """
 
 import json
 import os
+import time
 
 ENV_DISABLE = "SPNAV_PER_MONITOR_SCALE"
 ENV_MARK = "SPNAV_AUTO_SCREEN_FACTORS"  # value we wrote, so restarts recompute
@@ -30,7 +38,7 @@ STALE_SHARE = 0.02
 
 
 def native_monitors():
-    """[{name, dpi, primary, width, height, work_w, work_h}] in physical pixels (Windows only)."""
+    """[{name, dpi, primary, left, top, width, height, work_w, work_h}] in physical pixels (Windows only)."""
     import ctypes
     from ctypes import wintypes
 
@@ -85,6 +93,8 @@ def native_monitors():
                 "name": info.szDevice,
                 "dpi": dpi,
                 "primary": bool(info.dwFlags & 1),
+                "left": int(whole.left),
+                "top": int(whole.top),
                 "width": int(whole.right - whole.left),
                 "height": int(whole.bottom - whole.top),
                 "work_w": int(work.right - work.left),
@@ -177,7 +187,7 @@ def screen_factors(monitors, home_name, ui_factor):
         home = next((m for m in monitors if m["primary"]), monitors[0])
     factors = factors_for(home)
     if min(factors.values()) < 0.999:
-        # Qt 5 can lose 1-px borders below a factor of 1. Build the layout for
+        # Qt 5 could lose 1-px borders below a factor of 1 (kept under Qt 6). Build the layout for
         # the monitor with the smallest one and let Qt enlarge it elsewhere:
         # every monitor still gets the same physical size.
         home = min(monitors, key=lambda m: layout[m["name"]])
@@ -186,16 +196,29 @@ def screen_factors(monitors, home_name, ui_factor):
 
 
 def format_factors(factors):
-    """Monitor scale factors as one text line for the log."""
-    # Qt 5.14+: "name=factor;name=factor"; names are like \\.\DISPLAY1.
+    """Monitor scale factors as one text line for the log: "\\\\.\\DISPLAY1=1.5000;..."."""
     return ";".join(f"{name}={value:.4f}" for name, value in sorted(factors.items()))
 
 
+def qt_order(monitors):
+    """The monitors in the order Qt makes its screens: the primary one first, then Windows' order."""
+    return [m for m in monitors if m.get("primary")] + [m for m in monitors if not m.get("primary")]
+
+
+def factor_list(factors, monitors):
+    """QT_SCREEN_SCALE_FACTORS as Qt 6 reads it: one factor per screen, in Qt's order (v108.204).
+
+    Qt 6 matches a "name=factor" entry with QScreen.name(), which is no longer
+    Windows' \\\\.\\DISPLAY1 name; a plain list is matched by position instead.
+    """
+    return ";".join(f"{factors[m['name']]:.4f}" for m in qt_order(monitors) if m["name"] in factors)
+
+
 def _set_pass_through_rounding():
-    """Use 125%/150%/175% as-is; Qt 5 otherwise rounds them to 100%/200%."""
+    """Use 125%/150%/175% as-is (Qt 6's default; Qt 5 rounded them to 100%/200%)."""
     try:
-        from PyQt5.QtCore import Qt
-        from PyQt5.QtGui import QGuiApplication
+        from PyQt6.QtCore import Qt
+        from PyQt6.QtGui import QGuiApplication
 
         QGuiApplication.setHighDpiScaleFactorRoundingPolicy(Qt.HighDpiScaleFactorRoundingPolicy.PassThrough)
         return True
@@ -223,18 +246,20 @@ def configure_before_qapplication(config_dir, ui_factor, note=print):
     elif os.environ.get("QT_ENABLE_HIGHDPI_SCALING", "").strip() == "0":
         INFO["reason"] = "QT_ENABLE_HIGHDPI_SCALING=0"
     elif not pass_through:
-        INFO["reason"] = "Qt older than 5.14"
+        INFO["reason"] = "Qt without per-screen factors"
     else:
         try:
             monitors = native_monitors()
             factors, home = screen_factors(monitors, saved_home_name(config_dir), ui_factor)
             INFO["monitors"] = monitors
             if len(factors) > 1 and any(abs(m["relative"] - 1.0) > 0.005 for m in monitors):
-                spec = format_factors(factors)
-                os.environ[QT_ENV] = spec
-                os.environ[ENV_MARK] = spec
+                listed = factor_list(factors, monitors)
+                os.environ[QT_ENV] = listed
+                os.environ[ENV_MARK] = listed
                 HOME_NAME = home
-                INFO.update(active=True, reason=PER_MONITOR, home=home, spec=spec)
+                INFO.update(
+                    active=True, reason=PER_MONITOR, home=home, spec=format_factors(factors), qt_list=listed
+                )
             else:
                 HOME_NAME = home
                 INFO.update(reason=SHARED_LAYOUT, home=home)
@@ -245,7 +270,13 @@ def configure_before_qapplication(config_dir, ui_factor, note=print):
             "Monitor scaling: "
             + INFO["reason"]
             + (
-                " " + INFO.get("spec", "") + " (home " + INFO.get("home", "") + ")"
+                " "
+                + INFO.get("spec", "")
+                + " (home "
+                + INFO.get("home", "")
+                + "; to Qt "
+                + INFO.get("qt_list", "")
+                + ")"
                 if INFO.get("active")
                 else ""
             )
@@ -325,3 +356,74 @@ def stale_monitors(info, monitors):
             why = "sized for the monitors as they were"
         stale.append((monitor, why))
     return stale
+
+
+# --------------------------------------------------------------------------
+# v108.204: a QScreen's Windows name under Qt 6
+# --------------------------------------------------------------------------
+
+NAMES_KEEP_S = 1.0  # how long the monitors' corners are trusted before Windows is asked again
+_CORNERS = {"at": None, "names": {}}
+
+
+def _corner_names():
+    """{(left, top): Windows name} of the monitors now, asked again after NAMES_KEEP_S."""
+    now = time.monotonic()
+    at = _CORNERS["at"]
+    if at is None or now - at > NAMES_KEEP_S or now < at:
+        try:
+            monitors = native_monitors()
+        except (OSError, AttributeError, ValueError, TypeError):
+            monitors = []
+        _CORNERS["names"] = {(m.get("left"), m.get("top")): m["name"] for m in monitors if "left" in m}
+        _CORNERS["at"] = now
+    return _CORNERS["names"]
+
+
+def forget_screen_names():
+    """The monitors changed: ask Windows again at the next screen_name()."""
+    _CORNERS["at"] = None
+
+
+def screen_name(screen):
+    """A QScreen's monitor as Windows names it ("\\\\.\\DISPLAY1"), the name the Mapper's files keep.
+
+    Qt 5 gave this name itself. Qt 6 gives the monitor's model instead, but its
+    screen's top-left corner is still in Windows' physical pixels, so the monitor
+    is the one with that corner. Qt's own name when no monitor matches.
+    """
+    if screen is None:
+        return ""
+    try:
+        name = str(screen.name() or "")
+    except (RuntimeError, AttributeError):
+        return ""
+    if name.startswith("\\\\.\\"):
+        return name
+    try:
+        corner = (screen.geometry().x(), screen.geometry().y())
+    except (RuntimeError, AttributeError):
+        return name
+    found = _corner_names().get(corner)
+    if found is None:
+        forget_screen_names()  # a monitor moved since: one fresh look
+        found = _corner_names().get(corner)
+    return found or name
+
+
+def factors_check(screens, info=None):
+    """Log lines for every screen Qt drew at another factor than the one handed to it (v108.204)."""
+    info = INFO if info is None else info
+    if not info.get("active"):
+        return []
+    wanted = factors_in_use(info, info.get("monitors") or ())
+    lines = []
+    for screen in screens:
+        name = screen_name(screen)
+        try:
+            used = float(screen.devicePixelRatio())
+        except (RuntimeError, AttributeError, TypeError, ValueError):
+            continue
+        if name in wanted and abs(used - wanted[name]) > STALE_SHARE * wanted[name]:
+            lines.append(f"Monitor scaling: Qt draws {name} at {used:.4f}, not {wanted[name]:.4f}")
+    return lines

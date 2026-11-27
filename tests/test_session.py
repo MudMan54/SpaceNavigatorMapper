@@ -1141,7 +1141,11 @@ def test_the_note_window_holds_the_capture_settings(v190):
 def test_image_capture_saves_each_print_screen(v190):
     probe = _v190(v190, "image capture: Print Screen saved, cut to the game's monitor")["captured"]
     prompt = probe["prompt"]
-    assert prompt["title"] == "Image Capture" and prompt["modality"] == "Qt.NonModal" and prompt["visible"]
+    assert (
+        prompt["title"] == "Image Capture"
+        and prompt["modality"] == "Qt.WindowModality.NonModal"
+        and prompt["visible"]
+    )
     assert prompt["text"] == (
         "Press ALT+TAB to bring the game to the foreground. Each time Print Screen is pressed, the app "
         "will capture the next Print Screen and save it. Pressing ALT+TAB again will allow you to select "
@@ -1201,7 +1205,9 @@ def test_the_note_window_shows_pastes_and_saves_the_pictures(v190):
     profile, saved, pictures = dialog["lines"]
     assert profile == "Profile: game" and re.fullmatch(r"Note saved: \S+ \S+", saved)
     assert re.fullmatch(r"2 images \(1 KB\), last captured \S+ \S+", pictures) and dialog["where"] == pictures
-    assert dialog["modality"] == "Qt.WindowModal" and len(dialog["fonts"]) == 1  # all in the note's font
+    assert (
+        dialog["modality"] == "Qt.WindowModality.WindowModal" and len(dialog["fonts"]) == 1
+    )  # all in the note's font
     assert dialog["buttons"]["Remove"] is False and dialog["buttons"]["Compare"] is True
     menu = _v190(v190, "note: the window shows the screenshots")["thumbnail menu items"]
     assert menu[:2] == ["Open", "Caption…"]  # right-click as before, and the caption

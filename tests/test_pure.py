@@ -332,39 +332,49 @@ def test_axis_history_window_view_and_size():
     assert ahw.fit_size([2400, 1300], (1920, 1032)) == (1920, 1032)
 
 
-# --- Qt's default font after the Windows scale changed since sign-in (v108.152) ---------------------
-@pytest.mark.parametrize(
-    "qt_points, gui_font",
-    [
-        (8.0, (-24, "MS Shell Dlg", 216)),  # 225%
-        (8.0, (-16, "MS Shell Dlg", 144)),  # 150%
-        (8.0, (-13, "MS Shell Dlg", 120)),  # 125%: Windows' 7.8 pt, rounded by Qt
-        (7.8, (-13, "MS Shell Dlg", 120)),
-        (8.25, (-11, "MS Shell Dlg", 96)),  # 100%
-    ],
-)
-def test_default_font_left_alone_when_nothing_changed(qt_points, gui_font):
-    assert system_font.corrected_default_points(qt_points, "MS Shell Dlg 2", gui_font) is None
+# --- Qt's default font: the one PyQt5 had, at the size Windows meant (v108.152, v108.204) ----------
+def no_substitute(family):
+    return family
 
 
 @pytest.mark.parametrize(
-    "qt_points, gui_font, wanted",
+    "gui_font, wanted",
     [
-        (18.0, (-24, "MS Shell Dlg", 216), 8.0),  # signed in at 225%, now 100%
-        (14.4, (-24, "MS Shell Dlg", 216), 8.0),  # signed in at 225%, now 125%
-        (5.5, (-11, "MS Shell Dlg", 96), 8.25),  # signed in at 100%, now 150%
+        ((-24, "MS Shell Dlg", 216), 8.0),  # 225%
+        ((-16, "MS Shell Dlg", 144), 8.0),  # 150%
+        ((-13, "MS Shell Dlg", 120), 7.8),  # 125%
+        ((-11, "MS Shell Dlg", 96), 8.25),  # 100%
     ],
 )
-def test_default_font_gets_the_size_windows_meant(qt_points, gui_font, wanted):
-    assert system_font.corrected_default_points(qt_points, "MS Shell Dlg 2", gui_font) == wanted
+def test_default_font_is_windows_gui_font_at_the_sign_in_dpi(gui_font, wanted):
+    # Qt 5 named Windows' "MS Shell Dlg" "MS Shell Dlg 2"; the size is the GUI font's height at the
+    # DPI Windows was signed in with (v108.152), whatever the monitor's scale is now.
+    assert system_font.windows_default_font(gui_font, no_substitute) == ("MS Shell Dlg 2", wanted)
 
 
-def test_default_font_needs_windows_answer_and_the_same_family():
-    assert system_font.corrected_default_points(18.0, "Segoe UI", (-24, "MS Shell Dlg", 216)) is None
-    assert system_font.corrected_default_points(18.0, "MS Shell Dlg 2", None) is None
-    assert system_font.corrected_default_points(18.0, "MS Shell Dlg 2", (-24, "MS Shell Dlg", 0)) is None
-    assert system_font.corrected_default_points(-1, "MS Shell Dlg 2", (-24, "MS Shell Dlg", 216)) is None
-    assert system_font.corrected_default_points("x", "MS Shell Dlg 2", (-24, "MS Shell Dlg", 216)) is None
+def test_default_font_is_the_real_font_windows_draws():
+    # v108.204: "MS Shell Dlg 2" is a substitute name; Qt 6's DirectWrite engine finds only real fonts.
+    real = {"MS Shell Dlg 2": "Tahoma"}.get
+    assert system_font.windows_default_font((-11, "MS Shell Dlg", 96), lambda f: real(f, f)) == (
+        "Tahoma",
+        8.25,
+    )
+    assert system_font.windows_default_font((-12, "Segoe UI", 96), no_substitute) == ("Segoe UI", 9.0)
+
+
+def test_default_font_needs_windows_answer():
+    for gui_font in (
+        None,
+        (-24, "MS Shell Dlg", 0),
+        (0, "MS Shell Dlg", 96),
+        (-24, "", 96),
+        ("x", "Arial", 96),
+    ):
+        assert system_font.windows_default_font(gui_font, no_substitute) is None
+
+
+def test_font_substitute_off_windows_is_the_name():
+    assert system_font.font_substitute("MS Shell Dlg 2") in ("MS Shell Dlg 2", "Tahoma")
 
 
 def test_home_monitor_keeps_its_windows_scale():
@@ -437,7 +447,7 @@ def test_build_exe_batch_file():
     raw = (root / "BUILD_EXE_WINDOWS.bat").read_bytes()
     assert b"\r\n" in raw and b"\n" not in raw.replace(b"\r\n", b"")  # Windows line endings throughout
     text = raw.decode("ascii")
-    for needed in ("--onefile", "--enable-plugin=pyqt5", "--windows-console-mode=disable", "main.py"):
+    for needed in ("--onefile", "--enable-plugin=pyqt6", "--windows-console-mode=disable", "main.py"):
         assert needed in text
     # Every file it names exists.
     icon = re.search(r"--windows-icon-from-ico=(\S+)", text).group(1)

@@ -20,12 +20,13 @@ next one up quickly, as Qt's did.
 
 import time
 
-from PyQt5.QtCore import QEvent, QObject, QPoint, QRect, Qt, QTimer
-from PyQt5.QtGui import QColor, QCursor, QPalette
-from PyQt5.QtWidgets import QApplication, QFrame, QLabel, QMenu, QWidget
+from PyQt6.QtCore import QEvent, QObject, QPoint, QRect, Qt, QTimer
+from PyQt6.QtGui import QColor, QCursor, QPalette
+from PyQt6.QtWidgets import QApplication, QFrame, QLabel, QMenu, QWidget
 
 from ..tip_place import place_tip
 from .menu_tips import has_own_tip
+from .qt_compat import global_point
 
 TIP_MARGIN = 6  # around the text, inside the tip's border
 MIN_WRAP = 200  # the narrowest width a tip is wrapped at
@@ -38,12 +39,12 @@ NOTHING = object()  # a place that must show no tip (a drop-down's item without 
 
 # Any of these, anywhere in the Mapper, takes the tip away.
 HIDE_ON = (
-    QEvent.MouseButtonPress,
-    QEvent.MouseButtonDblClick,
-    QEvent.KeyPress,
-    QEvent.Wheel,
-    QEvent.WindowDeactivate,
-    QEvent.ApplicationDeactivate,
+    QEvent.Type.MouseButtonPress,
+    QEvent.Type.MouseButtonDblClick,
+    QEvent.Type.KeyPress,
+    QEvent.Type.Wheel,
+    QEvent.Type.WindowDeactivate,
+    QEvent.Type.ApplicationStateChange,  # Qt 6: ApplicationDeactivate is deprecated
 )
 
 
@@ -62,19 +63,27 @@ class TipLabel(QLabel):
 
     def __init__(self, font=None):
         """A frameless tip window that never takes the focus or the mouse."""
-        super().__init__(None, Qt.ToolTip | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint)
-        self.setAttribute(Qt.WA_ShowWithoutActivating, True)
-        self.setAttribute(Qt.WA_TransparentForMouseEvents, True)
-        self.setFocusPolicy(Qt.NoFocus)
-        self.setAlignment(Qt.AlignLeft | Qt.AlignVCenter)
+        super().__init__(
+            None,
+            Qt.WindowType.ToolTip | Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowStaysOnTopHint,
+        )
+        self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating, True)
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
+        self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
         self.setMargin(TIP_MARGIN)
-        self.setFrameStyle(QFrame.Box | QFrame.Plain)
+        self.setFrameShape(QFrame.Shape.Box)  # PyQt6: a shape and a shadow cannot be OR-ed
+        self.setFrameShadow(QFrame.Shadow.Plain)
         self.setLineWidth(1)
         palette = QPalette(self.palette())
-        for group in (QPalette.Active, QPalette.Inactive, QPalette.Disabled):
-            for role in (QPalette.Window, QPalette.Base, QPalette.ToolTipBase):
+        for group in (QPalette.ColorGroup.Active, QPalette.ColorGroup.Inactive, QPalette.ColorGroup.Disabled):
+            for role in (QPalette.ColorRole.Window, QPalette.ColorRole.Base, QPalette.ColorRole.ToolTipBase):
                 palette.setColor(group, role, QColor(0, 0, 0))
-            for role in (QPalette.WindowText, QPalette.Text, QPalette.ToolTipText):
+            for role in (
+                QPalette.ColorRole.WindowText,
+                QPalette.ColorRole.Text,
+                QPalette.ColorRole.ToolTipText,
+            ):
                 palette.setColor(group, role, QColor(255, 255, 255))
         self.setPalette(palette)
         self.setAutoFillBackground(True)
@@ -132,19 +141,19 @@ class Tips(QObject):
         """Answer Qt's ToolTip events; take the tip away when the pointer leaves or a key or button is pressed."""
         try:
             kind = event.type()
-            if kind == QEvent.ToolTip:
+            if kind == QEvent.Type.ToolTip:
                 return self.tip_event(watched, event)
             if self.anchor is None:
                 return False  # no tip shown: nothing to watch
-            if kind == QEvent.MouseMove:
-                if not self.anchor.contains(event.globalPos()):
+            if kind == QEvent.Type.MouseMove:
+                if not self.anchor.contains(global_point(event)):
                     self.hide_tip(quick_next=True)
             elif kind in HIDE_ON:
                 self.hide_tip()
             elif watched is self.widget:
-                if kind == QEvent.Leave:
+                if kind == QEvent.Type.Leave:
                     self.hide_tip(quick_next=True)
-                elif kind in (QEvent.Hide, QEvent.Close):
+                elif kind in (QEvent.Type.Hide, QEvent.Type.Close):
                     self.hide_tip()
         except (RuntimeError, AttributeError, TypeError):
             pass  # a tip must never get in the way of the event

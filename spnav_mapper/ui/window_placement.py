@@ -1,11 +1,13 @@
 """Monitor-relative placement records for window_state.json."""
 
+from .monitor_scale import screen_name
+
 
 def screen_record(screen):
     """Name, serial number and geometry of a monitor."""
     g = screen.geometry()
     return {
-        "screen_name": screen.name(),
+        "screen_name": screen_name(screen),
         "serial": getattr(screen, "serialNumber", lambda: "")(),
         "screen_geometry": dict(x=g.x(), y=g.y(), w=g.width(), h=g.height()),
     }

@@ -11,16 +11,9 @@ second monitor while the game runs.
 The windows have no parent: they stay open when the note's window closes.
 """
 
-from PyQt5.QtCore import QRectF, Qt
-from PyQt5.QtGui import QColor, QGuiApplication, QPainter
-from PyQt5.QtWidgets import (
-    QCheckBox,
-    QHBoxLayout,
-    QLabel,
-    QPushButton,
-    QVBoxLayout,
-    QWidget,
-)
+from PyQt6.QtCore import QRectF, Qt
+from PyQt6.QtGui import QColor, QGuiApplication, QPainter
+from PyQt6.QtWidgets import QCheckBox, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from ..image_zoom import (
     centred,
@@ -33,6 +26,7 @@ from ..image_zoom import (
 )
 from ..note_images import CAPTION_TYPED, image_label
 from .note_pictures import open_in_windows, pixmap_of
+from .qt_compat import flags_int
 from .scaling import S
 
 VIEWER_PREFERENCE = "note_viewer_geometry"
@@ -64,8 +58,8 @@ class ImageCanvas(QWidget):
         self._drag = None
         self.on_view_changed = None  # called with the canvas after the user zoomed or panned
         self.setMinimumSize(S(240), S(160))
-        self.setFocusPolicy(Qt.StrongFocus)
-        self.setCursor(Qt.OpenHandCursor)
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        self.setCursor(Qt.CursorShape.OpenHandCursor)
 
     def picture_size(self):
         """(width, height) of the image, (0, 0) without one."""
@@ -145,9 +139,11 @@ class ImageCanvas(QWidget):
             w, h = self.picture_size()
             if not w:
                 painter.setPen(QColor("#9ca3af"))
-                painter.drawText(self.rect(), Qt.AlignCenter, "This image cannot be shown.")
+                painter.drawText(
+                    self.rect(), flags_int(Qt.AlignmentFlag.AlignCenter), "This image cannot be shown."
+                )
                 return
-            painter.setRenderHint(QPainter.SmoothPixmapTransform, self.zoom < 1.0)
+            painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, self.zoom < 1.0)
             ox, oy = self.offset
             painter.drawPixmap(QRectF(ox, oy, w * self.zoom, h * self.zoom), self.pixmap, QRectF(0, 0, w, h))
         finally:
@@ -176,9 +172,9 @@ class ImageCanvas(QWidget):
 
     def mousePressEvent(self, event):
         """The left button starts panning."""
-        if event.button() == Qt.LeftButton:
+        if event.button() == Qt.MouseButton.LeftButton:
             self._drag = (_point(event), self.offset)
-            self.setCursor(Qt.ClosedHandCursor)
+            self.setCursor(Qt.CursorShape.ClosedHandCursor)
 
     def mouseMoveEvent(self, event):
         """Panning: the image follows the mouse."""
@@ -197,7 +193,7 @@ class ImageCanvas(QWidget):
     def mouseReleaseEvent(self, event):
         """Panning ends."""
         self._drag = None
-        self.setCursor(Qt.OpenHandCursor)
+        self.setCursor(Qt.CursorShape.OpenHandCursor)
 
     def mouseDoubleClickEvent(self, event):
         """The whole image, or 100% about the pointer."""
@@ -257,7 +253,7 @@ def _window_setup(window, title):
     Closing it never ends the Mapper, even when it is the last window shown
     (the editor hidden in the tray).
     """
-    window.setAttribute(Qt.WA_QuitOnClose, False)
+    window.setAttribute(Qt.WidgetAttribute.WA_QuitOnClose, False)
     window.setWindowTitle(title)
     try:
         from .window_chrome import application_icon
@@ -298,7 +294,7 @@ class ImageViewer(QWidget):
         """A window for `images` (the note's images), showing the `index`th."""
         super().__init__(None)
         self.win, self.images, self.index = win, list(images), 0
-        self.setWindowFlags(Qt.Window)
+        self.setWindowFlags(Qt.WindowType.Window)
         _window_setup(self, "Note Screenshot")
         layout = QVBoxLayout(self)
         layout.setContentsMargins(S(8), S(8), S(8), S(8))
@@ -443,15 +439,15 @@ class ImageViewer(QWidget):
         """← → images, F fit, 1 100%, + − zoom, Esc closes."""
         key = event.key()
         actions = {
-            Qt.Key_Left: lambda: self.step(-1),
-            Qt.Key_Right: lambda: self.step(1),
-            Qt.Key_F: self.canvas.fit_now,
-            Qt.Key_1: self.canvas.actual_size,
-            Qt.Key_Plus: lambda: self.canvas.zoom_steps(1),
-            Qt.Key_Equal: lambda: self.canvas.zoom_steps(1),
-            Qt.Key_Minus: lambda: self.canvas.zoom_steps(-1),
-            Qt.Key_Escape: self.close,
-            Qt.Key_Delete: self.remove_shown,  # v108.201
+            Qt.Key.Key_Left: lambda: self.step(-1),
+            Qt.Key.Key_Right: lambda: self.step(1),
+            Qt.Key.Key_F: self.canvas.fit_now,
+            Qt.Key.Key_1: self.canvas.actual_size,
+            Qt.Key.Key_Plus: lambda: self.canvas.zoom_steps(1),
+            Qt.Key.Key_Equal: lambda: self.canvas.zoom_steps(1),
+            Qt.Key.Key_Minus: lambda: self.canvas.zoom_steps(-1),
+            Qt.Key.Key_Escape: self.close,
+            Qt.Key.Key_Delete: self.remove_shown,  # v108.201
         }
         action = actions.get(key)
         if action is None:
@@ -479,7 +475,7 @@ class CompareWindow(QWidget):
         """A window comparing the two images `images`."""
         super().__init__(None)
         self.win, self.images = win, list(images)[:2]
-        self.setWindowFlags(Qt.Window)
+        self.setWindowFlags(Qt.WindowType.Window)
         _window_setup(self, "Compare Screenshots")
         layout = QVBoxLayout(self)
         layout.setContentsMargins(S(8), S(8), S(8), S(8))
@@ -548,11 +544,11 @@ class CompareWindow(QWidget):
     def keyPressEvent(self, event):
         """Esc closes; F fits both; 1 shows both at 100%."""
         key = event.key()
-        if key == Qt.Key_Escape:
+        if key == Qt.Key.Key_Escape:
             self.close()
-        elif key == Qt.Key_F:
+        elif key == Qt.Key.Key_F:
             self.fit_both()
-        elif key == Qt.Key_1:
+        elif key == Qt.Key.Key_1:
             self.actual_both()
 
     def closeEvent(self, event):

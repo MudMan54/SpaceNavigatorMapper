@@ -4,11 +4,10 @@ import math
 import time
 from functools import partial
 
-from PyQt5 import QtWidgets
-from PyQt5.QtCore import QEvent, QPoint, Qt, QTimer
-from PyQt5.QtGui import QCursor
-from PyQt5.QtWidgets import (
-    QActionGroup,
+from PyQt6 import QtWidgets
+from PyQt6.QtCore import QEvent, QPoint, Qt, QTimer
+from PyQt6.QtGui import QActionGroup, QCursor
+from PyQt6.QtWidgets import (
     QComboBox,
     QGroupBox,
     QHBoxLayout,
@@ -385,7 +384,7 @@ class AxisPanel(QGroupBox):
         super().__init__("")
         self.axis_name = name
         self.mainwin = mainwin
-        self.setSizePolicy(QtWidgets.QSizePolicy.Maximum, QtWidgets.QSizePolicy.Preferred)
+        self.setSizePolicy(QtWidgets.QSizePolicy.Policy.Maximum, QtWidgets.QSizePolicy.Policy.Preferred)
         self._status_cb = _status_ignored
         self._reset_noback()
         self.dead = 5
@@ -449,7 +448,12 @@ class AxisPanel(QGroupBox):
 
     def eventFilter(self, watched, event):
         """Re-align the bind rows after the panel is shown, moved or resized."""
-        if event.type() in (QEvent.Show, QEvent.Move, QEvent.Resize, QEvent.LayoutRequest):
+        if event.type() in (
+            QEvent.Type.Show,
+            QEvent.Type.Move,
+            QEvent.Type.Resize,
+            QEvent.Type.LayoutRequest,
+        ):
             if not self._align_pending:
                 self._align_pending = True
                 QTimer.singleShot(0, self._align_bind_rows)
@@ -493,16 +497,16 @@ class AxisPanel(QGroupBox):
         for i in range(BINDS_PER_AXIS):
             btn = BindButton(f"Bind #{i + 1}")
             set_readable_height(btn, S(50))
-            btn.setSizePolicy(QtWidgets.QSizePolicy.Maximum, QtWidgets.QSizePolicy.Fixed)
+            btn.setSizePolicy(QtWidgets.QSizePolicy.Policy.Maximum, QtWidgets.QSizePolicy.Policy.Fixed)
             btn.setStyleSheet(self._style_gray)
             btn.clicked.connect(partial(self._select_slot, i))
             btn.doubleClicked.connect(partial(self._open_picker_for, i))
             btn.rightClicked.connect(partial(self._show_bind_menu, i))
-            grid.addWidget(btn, i, 0, Qt.AlignLeft)
+            grid.addWidget(btn, i, 0, Qt.AlignmentFlag.AlignLeft)
             cmt = ScrollingLineEdit()  # long comments scroll, like the profile name
             cmt.setPlaceholderText(f"comment for bind #{i + 1}")
             cmt.setMaxLength(60)
-            cmt.setSizePolicy(QtWidgets.QSizePolicy.Expanding, QtWidgets.QSizePolicy.Fixed)
+            cmt.setSizePolicy(QtWidgets.QSizePolicy.Policy.Expanding, QtWidgets.QSizePolicy.Policy.Fixed)
             cmt.textChanged.connect(lambda txt, ii=i: self._on_comment_change(ii, txt))
             cmt.textEdited.connect(self._edited)  # typed, not set by a load
             # The display field is narrower, but hovering reveals all saved text.
@@ -511,7 +515,7 @@ class AxisPanel(QGroupBox):
             # All 36 axis comments use a narrower measured column,
             # including Bind #1/#2. Keep the whole string; QLineEdit scrolls.
             fit_axis_comment_field(cmt, S(50), preferred_chars=26, min_chars=1)
-            cmt.setSizePolicy(QtWidgets.QSizePolicy.Preferred, QtWidgets.QSizePolicy.Fixed)
+            cmt.setSizePolicy(QtWidgets.QSizePolicy.Policy.Preferred, QtWidgets.QSizePolicy.Policy.Fixed)
             cmt.setMinimumWidth(1)
             cmt.setMaximumWidth(16777215)
             grid.addWidget(cmt, i, 1)  # the same row as its Bind button
@@ -534,7 +538,7 @@ class AxisPanel(QGroupBox):
         self.qb_dir.currentIndexChanged.connect(self._qb_changed)
         self.qb_dir.setStyleSheet("QComboBox { padding-left: 2px; padding-right: 2px; }")
         fit_axis_combo_width(self.qb_dir)
-        self.qb_dir.setSizePolicy(QtWidgets.QSizePolicy.Fixed, QtWidgets.QSizePolicy.Fixed)
+        self.qb_dir.setSizePolicy(QtWidgets.QSizePolicy.Policy.Fixed, QtWidgets.QSizePolicy.Policy.Fixed)
 
         # Mode dropdown
         self.qb_mode = QComboBox()
@@ -547,7 +551,7 @@ class AxisPanel(QGroupBox):
         for widget in (self, qb_group, self.qb_mode, self.bind_rows):
             widget.installEventFilter(self)
 
-        self.qb_mode.setSizePolicy(QtWidgets.QSizePolicy.Fixed, QtWidgets.QSizePolicy.Fixed)
+        self.qb_mode.setSizePolicy(QtWidgets.QSizePolicy.Policy.Fixed, QtWidgets.QSizePolicy.Policy.Fixed)
         # Top line: Bind Dir and Mode.
         qb_row0 = QHBoxLayout()
         qb_row0.setSpacing(S(8))
@@ -596,9 +600,9 @@ class AxisPanel(QGroupBox):
         self.min_inc.setAutoRepeatInterval(60)
         self.min_inc.clicked.connect(lambda: self._change_min(+1))
         self.min_text = QLabel("Min%:")
-        self.min_text.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+        self.min_text.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         self.min_val = QLabel("0")
-        self.min_val.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+        self.min_val.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
 
         # Max controls
         self.max_dec, self.max_inc = step_buttons()
@@ -611,9 +615,9 @@ class AxisPanel(QGroupBox):
         self.max_inc.setAutoRepeatInterval(60)
         self.max_inc.clicked.connect(lambda: self._change_max(+1))
         self.max_text = QLabel("Max%:")
-        self.max_text.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+        self.max_text.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         self.max_val = QLabel("100")
-        self.max_val.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+        self.max_val.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
 
         for key, widgets in (
             ("min", (self.min_text, self.min_val)),
@@ -645,32 +649,36 @@ class AxisPanel(QGroupBox):
         grid.setContentsMargins(0, 0, 0, 0)
 
         # Row 0: Min
-        grid.addWidget(self.min_text, 0, 0, Qt.AlignRight | Qt.AlignVCenter)
-        grid.addWidget(self.min_val, 0, 1, Qt.AlignRight | Qt.AlignVCenter)
+        grid.addWidget(self.min_text, 0, 0, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        grid.addWidget(self.min_val, 0, 1, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         grid.addWidget(self.min_dec, 0, 2)
         grid.addWidget(self.min_inc, 0, 3)
         grid.addItem(
-            QtWidgets.QSpacerItem(S(12), 1, QtWidgets.QSizePolicy.Expanding, QtWidgets.QSizePolicy.Minimum),
+            QtWidgets.QSpacerItem(
+                S(12), 1, QtWidgets.QSizePolicy.Policy.Expanding, QtWidgets.QSizePolicy.Policy.Minimum
+            ),
             0,
             4,
         )
         # Tap Dwell, above DZone (v108.166).
-        grid.addWidget(self.tap_lbl, 0, 5, Qt.AlignLeft | Qt.AlignVCenter)
+        grid.addWidget(self.tap_lbl, 0, 5, Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
         grid.addWidget(self.tap_dec, 0, 6)
         grid.addWidget(self.tap_inc, 0, 7)
         grid.setColumnStretch(9, 1)
 
         # Row 1: Max + DZone
-        grid.addWidget(self.max_text, 1, 0, Qt.AlignRight | Qt.AlignVCenter)
-        grid.addWidget(self.max_val, 1, 1, Qt.AlignRight | Qt.AlignVCenter)
+        grid.addWidget(self.max_text, 1, 0, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        grid.addWidget(self.max_val, 1, 1, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         grid.addWidget(self.max_dec, 1, 2)
         grid.addWidget(self.max_inc, 1, 3)
         grid.addItem(
-            QtWidgets.QSpacerItem(S(12), 1, QtWidgets.QSizePolicy.Expanding, QtWidgets.QSizePolicy.Minimum),
+            QtWidgets.QSpacerItem(
+                S(12), 1, QtWidgets.QSizePolicy.Policy.Expanding, QtWidgets.QSizePolicy.Policy.Minimum
+            ),
             1,
             4,
         )
-        grid.addWidget(self.dead_lbl, 1, 5, Qt.AlignLeft | Qt.AlignVCenter)
+        grid.addWidget(self.dead_lbl, 1, 5, Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
         grid.addWidget(self.dead_dec, 1, 6)
         grid.addWidget(self.dead_inc, 1, 7)
         grid.setColumnStretch(9, 1)
@@ -917,7 +925,7 @@ class AxisPanel(QGroupBox):
             self.binds[idx]["combo"] = tokens or None
             self._refresh_slot_btn(idx, force=True)
 
-        KeyboardPopup(self, set_combo, initial=self.binds[idx].get("combo")).exec_()
+        KeyboardPopup(self, set_combo, initial=self.binds[idx].get("combo")).exec()
         btn.setStyleSheet(orig)
 
     def reset_axis(self):
@@ -1062,7 +1070,7 @@ class AxisPanel(QGroupBox):
         self._panel_menu = menu  # kept alive while it is open
         if event is not None:
             event.accept()
-        menu.exec_(event.globalPos() if event is not None else QCursor.pos())
+        menu.exec(event.globalPos() if event is not None else QCursor.pos())
 
     def _show_value(self, value):
         """The axis name and its value, in the panel's border."""
@@ -1249,7 +1257,7 @@ class AxisPanel(QGroupBox):
         keep_open(self, menu)
         autoclose_popup(menu)
         self._bind_menu = menu  # kept alive while it is open
-        menu.exec_(self._bind_menu_position(idx))
+        menu.exec(self._bind_menu_position(idx))
 
     def _bind_menu_position(self, idx):
         """Where Bind button `idx`'s menu opens: its left edge at the button's right edge, level with its top."""
@@ -1501,7 +1509,7 @@ class AxisPanel(QGroupBox):
         except IndexError:
             return
         title = f"{self.axis_name} Bind #{idx + 1}: macro"
-        MacroEditor(self, b.get("macro") or [], lambda steps: self.set_macro(idx, steps), title=title).exec_()
+        MacroEditor(self, b.get("macro") or [], lambda steps: self.set_macro(idx, steps), title=title).exec()
 
     def _send_tap(self, combo, dwell=None):
         """Press a combo and release it after its Tap Dwell (0-200 ms).

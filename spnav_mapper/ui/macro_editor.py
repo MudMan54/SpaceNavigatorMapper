@@ -5,15 +5,7 @@ Quick Bind, or from the Bind button's right-click menu. Keys are chosen with
 the usual key picker. Save hands the steps back; Cancel changes nothing.
 """
 
-from PyQt5.QtWidgets import (
-    QDialog,
-    QHBoxLayout,
-    QLabel,
-    QListWidget,
-    QPushButton,
-    QSpinBox,
-    QVBoxLayout,
-)
+from PyQt6.QtWidgets import QDialog, QHBoxLayout, QLabel, QListWidget, QPushButton, QSpinBox, QVBoxLayout
 
 from ..macros import MAX_DELAY_MS, MAX_STEPS, normalize_macro, normalize_step, step_text
 from .keyboard_popup import KeyboardPopup
@@ -29,7 +21,7 @@ def pick_keys(parent, initial=None):
     def take(tokens):
         chosen[0] = list(tokens) if tokens else None
 
-    KeyboardPopup(parent, take, initial=initial).exec_()
+    KeyboardPopup(parent, take, initial=initial).exec()
     return chosen[0]
 
 

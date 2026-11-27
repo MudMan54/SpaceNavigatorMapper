@@ -69,7 +69,7 @@ jobs:
           --onefile
           --assume-yes-for-downloads
           --windows-console-mode=disable
-          --enable-plugin=pyqt5
+          --enable-plugin=pyqt6
           --include-data-dir=spnav_mapper\resources=spnav_mapper\resources
           --windows-icon-from-ico=spnav_mapper\resources\SpaceNavigatorMapper.ico
           --company-name="MudMan54"

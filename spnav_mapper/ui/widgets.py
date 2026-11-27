@@ -1,7 +1,7 @@
 """Header, Bind button and Auto Load / Manual On / Off widgets."""
 
-from PyQt5.QtCore import QEvent, QObject, QPoint, QTimer, pyqtSignal
-from PyQt5.QtWidgets import QComboBox, QPushButton, QWidget
+from PyQt6.QtCore import QEvent, QObject, QPoint, QTimer, pyqtSignal
+from PyQt6.QtWidgets import QComboBox, QPushButton, QWidget
 
 from .scaling import S, set_readable_height
 
@@ -20,7 +20,12 @@ class AxisAlignedHeader(QWidget):
 
     def eventFilter(self, watched, event):
         """Re-align after a watched widget moves or resizes."""
-        if event.type() in (QEvent.Show, QEvent.Resize, QEvent.Move, QEvent.LayoutRequest):
+        if event.type() in (
+            QEvent.Type.Show,
+            QEvent.Type.Resize,
+            QEvent.Type.Move,
+            QEvent.Type.LayoutRequest,
+        ):
             self.align_timer.start(0)
         return super().eventFilter(watched, event)
 
@@ -53,7 +58,7 @@ class MatchWidth(QObject):
 
     def eventFilter(self, obj, event):
         """The source was resized: the targets take its width."""
-        if obj is self.source and event.type() == QEvent.Resize:
+        if obj is self.source and event.type() == QEvent.Type.Resize:
             self.apply()
         return False
 

@@ -3,8 +3,9 @@
 import os
 import time
 
-from PyQt5.QtCore import QTimer
-from PyQt5.QtWidgets import QAction, QLabel, QMenu, QMessageBox
+from PyQt6.QtCore import QTimer
+from PyQt6.QtGui import QAction
+from PyQt6.QtWidgets import QLabel, QMenu, QMessageBox
 
 from ..auto_profiles import (
     AUTO_PROFILE_POLL_MS,
@@ -222,9 +223,13 @@ class AutoProfilesMixin:
 
         close_open_menus()
         answer = QMessageBox.question(
-            self, EDIT_WARNING_TITLE, EDIT_WARNING, QMessageBox.Yes | QMessageBox.No, QMessageBox.Yes
+            self,
+            EDIT_WARNING_TITLE,
+            EDIT_WARNING,
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.Yes,
         )
-        if answer == QMessageBox.Yes:
+        if answer == QMessageBox.StandardButton.Yes:
             self._set_auto_select_mode(AutoModeCombo.MODE_MANUAL_ON, emit=True)
             self.statusBar().showMessage(
                 "Manual On while you edit: choose Auto Load again after Save/Reload.", 6000

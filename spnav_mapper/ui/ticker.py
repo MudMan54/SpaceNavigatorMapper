@@ -10,25 +10,23 @@ after a gap, and waits a moment each time it is back at its start. A text
 that fits stands still.
 """
 
-from PyQt5.QtCore import QSize, Qt, QTimer
-from PyQt5.QtGui import QColor, QFontMetrics, QPainter
-from PyQt5.QtWidgets import QFrame, QLineEdit, QWidget
+from PyQt6.QtCore import QSize, Qt, QTimer
+from PyQt6.QtGui import QColor, QFontMetrics, QPainter
+from PyQt6.QtWidgets import QFrame, QLineEdit, QWidget
 
 from ..note_images import TICK_MS, Ticker
+from .qt_compat import flags_int
 from .scaling import S
 
 GAP = "      "  # between the text's end and its start again
 TEXT_COLOUR = "#e5e7eb"
 MUTED_COLOUR = "#94a3b8"
+LEFT_MIDDLE = flags_int(Qt.AlignmentFlag.AlignVCenter, Qt.AlignmentFlag.AlignLeft)  # drawText takes an int
 
 
 def text_width(font, text):
     """The width, in pixels, of `text` in `font`."""
-    metrics = QFontMetrics(font)
-    try:
-        return metrics.horizontalAdvance(text)
-    except AttributeError:  # Qt before 5.11
-        return metrics.width(text)
+    return QFontMetrics(font).horizontalAdvance(text)
 
 
 def _draw(widget, painter, rect, text, ticker, placeholder=""):
@@ -36,18 +34,18 @@ def _draw(widget, painter, rect, text, ticker, placeholder=""):
     painter.setClipRect(rect)
     if not text:
         painter.setPen(QColor(MUTED_COLOUR))
-        painter.drawText(rect, int(Qt.AlignVCenter | Qt.AlignLeft), placeholder)
+        painter.drawText(rect, LEFT_MIDDLE, placeholder)
         return
     painter.setPen(QColor(TEXT_COLOUR))
     width = text_width(widget.font(), text)
     if width <= rect.width():
-        painter.drawText(rect, int(Qt.AlignVCenter | Qt.AlignLeft), text)
+        painter.drawText(rect, LEFT_MIDDLE, text)
         return
     cycle = width + text_width(widget.font(), GAP)
     for x in (rect.left() - ticker.offset, rect.left() - ticker.offset + cycle):
         moved = rect.translated(x - rect.left(), 0)
         moved.setWidth(width + 2)
-        painter.drawText(moved, int(Qt.AlignVCenter | Qt.AlignLeft), text)
+        painter.drawText(moved, LEFT_MIDDLE, text)
 
 
 class TickerBox(QFrame):
@@ -161,7 +159,7 @@ class _Overlay(QWidget):
         """An overlay for `edit`, hidden until its caption scrolls."""
         super().__init__(edit)
         self.edit = edit
-        self.setAttribute(Qt.WA_TransparentForMouseEvents, True)
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
         self.hide()
 
     def paintEvent(self, event):

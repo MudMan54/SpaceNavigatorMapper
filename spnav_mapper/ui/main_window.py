@@ -15,18 +15,10 @@ import ctypes
 import os
 from ctypes import wintypes
 
-from PyQt5 import QtWidgets
-from PyQt5.QtCore import Qt, QTimer
-from PyQt5.QtGui import QFont, QFontMetrics
-from PyQt5.QtWidgets import (
-    QApplication,
-    QComboBox,
-    QHBoxLayout,
-    QLabel,
-    QMainWindow,
-    QVBoxLayout,
-    QWidget,
-)
+from PyQt6 import QtWidgets
+from PyQt6.QtCore import Qt, QTimer
+from PyQt6.QtGui import QAction, QFont, QFontMetrics
+from PyQt6.QtWidgets import QApplication, QComboBox, QHBoxLayout, QLabel, QMainWindow, QVBoxLayout, QWidget
 
 from ..devices import SpaceNavigator
 from ..keyboard_io import send_combo
@@ -180,7 +172,7 @@ class MainWindow(ProfilesMixin, TargetsMixin, AutoProfilesMixin, WindowChromeMix
         self.version_str = VERSION
         self.setWindowTitle(f"SPNav Key Mapper — {self.version_str}")
         # v108.151: no maximize (full window) button; the editor is sized to its content.
-        self.setWindowFlags(self.windowFlags() & ~Qt.WindowMaximizeButtonHint)
+        self.setWindowFlags(self.windowFlags() & ~Qt.WindowType.WindowMaximizeButtonHint)
         self._apply_custom_titlebar_color()
         self.profile_path = None
         self.spnav = SpaceNavigator()
@@ -227,7 +219,7 @@ class MainWindow(ProfilesMixin, TargetsMixin, AutoProfilesMixin, WindowChromeMix
         profile_font.setPointSize(Sf(26))
         profile_font.setItalic(True)
         lbl_profile.setFont(profile_font)
-        lbl_profile.setCursor(Qt.PointingHandCursor)
+        lbl_profile.setCursor(Qt.CursorShape.PointingHandCursor)
         lbl_profile.setToolTip(
             "The target program: click to choose its window from the list (with Delete Linked Program)."
         )
@@ -236,10 +228,12 @@ class MainWindow(ProfilesMixin, TargetsMixin, AutoProfilesMixin, WindowChromeMix
         self.profile_display = ProfileDisplay()
         self.profile_display.setReadOnly(True)
         self.profile_display.setPlaceholderText("[None]")
-        self.profile_display.setAlignment(Qt.AlignLeft | Qt.AlignVCenter)
+        self.profile_display.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
         self.profile_display.textChanged.connect(lambda *_: self.profile_display.setCursorPosition(0))
         set_readable_height(self.profile_display, S(54))
-        self.profile_display.setSizePolicy(QtWidgets.QSizePolicy.Expanding, QtWidgets.QSizePolicy.Fixed)
+        self.profile_display.setSizePolicy(
+            QtWidgets.QSizePolicy.Policy.Expanding, QtWidgets.QSizePolicy.Policy.Fixed
+        )
         self.profile_display.setMinimumWidth(
             self.profile_display.fontMetrics().horizontalAdvance("[None]") + S(20)
         )
@@ -326,7 +320,7 @@ class MainWindow(ProfilesMixin, TargetsMixin, AutoProfilesMixin, WindowChromeMix
             # and adjusts whenever Target/Save/Load changes its label.
             for button in (self.target_btn, self.profile_edit_btn, save_btn, saveb, loadb):
                 button.setMinimumWidth(0)
-                button.setSizePolicy(QtWidgets.QSizePolicy.Maximum, QtWidgets.QSizePolicy.Fixed)
+                button.setSizePolicy(QtWidgets.QSizePolicy.Policy.Maximum, QtWidgets.QSizePolicy.Policy.Fixed)
         # v108.165: Save/Reload, Save as and Load (v108.200: Profile Edit first) share, equally, the room from
         # Target to where the profile name box ends; Target keeps its width.
         # v108.193: the row starts where Profile: starts and ends where the Auto
@@ -364,7 +358,7 @@ class MainWindow(ProfilesMixin, TargetsMixin, AutoProfilesMixin, WindowChromeMix
         # Version and date: the size of the bind comment lines (set below,
         # once those are enlarged), right-justified under the credit.
         self.lbl3 = QLabel(f"{self.version_str}  {REVISION_DATE}")
-        self.lbl3.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+        self.lbl3.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         # The title sits in the menu bar's top-left corner; a click on it
         # sends the window to the taskbar.
         self.title_label = lbl1
@@ -373,7 +367,7 @@ class MainWindow(ProfilesMixin, TargetsMixin, AutoProfilesMixin, WindowChromeMix
             "border:1px solid rgba(255,255,255,0.25); border-radius:6px;"
             "padding:2px 6px; }"
         )
-        lbl1.setCursor(Qt.PointingHandCursor)
+        lbl1.setCursor(Qt.CursorShape.PointingHandCursor)
         lbl1.setToolTip(
             "Click to minimize to the taskbar\nRight-click to open the README (PDF or in a window)"
         )
@@ -382,11 +376,11 @@ class MainWindow(ProfilesMixin, TargetsMixin, AutoProfilesMixin, WindowChromeMix
         )
         lbl1.mousePressEvent = self._title_clicked
         lbl1.contextMenuEvent = self._title_right_clicked
-        self.menuBar().setCornerWidget(lbl1, Qt.TopLeftCorner)
+        self.menuBar().setCornerWidget(lbl1, Qt.Corner.TopLeftCorner)
         for label in (lbl2, self.lbl3):
             label.setStyleSheet(".QLabel { color:#FFFFFF; }")
             tb_layout.addWidget(label)
-        right_v.addWidget(title_box, 0, Qt.AlignTop)
+        right_v.addWidget(title_box, 0, Qt.AlignmentFlag.AlignTop)
         right_v.addStretch(1)
 
         top_h.addWidget(left_col, 1)
@@ -396,7 +390,7 @@ class MainWindow(ProfilesMixin, TargetsMixin, AutoProfilesMixin, WindowChromeMix
         header_row.addStretch(0)
         root.addLayout(header_row)
 
-        self.led_chk = QtWidgets.QAction("Device LED", self)
+        self.led_chk = QAction("Device LED", self)
         self.led_chk.setCheckable(True)
         self.led_chk.toggled.connect(self._toggle_led)
         self.key1_btn = ScaledHeaderButton("Button 1:")
@@ -453,7 +447,7 @@ class MainWindow(ProfilesMixin, TargetsMixin, AutoProfilesMixin, WindowChromeMix
         grid.setColumnStretch(3, 1)  # Keep spare editor width beyond the three axis columns.
         scroll = QtWidgets.QScrollArea()
         scroll.setWidgetResizable(True)
-        scroll.setFrameShape(QtWidgets.QFrame.NoFrame)
+        scroll.setFrameShape(QtWidgets.QFrame.Shape.NoFrame)
         scroll.setWidget(axes_container)
         top_area.align_with_axes(scroll.viewport(), list(self.axes.values()))
         root.addWidget(scroll, 1)
@@ -613,7 +607,7 @@ class MainWindow(ProfilesMixin, TargetsMixin, AutoProfilesMixin, WindowChromeMix
         """A left click on the title sends the window to the taskbar."""
         try:
             if event is not None:
-                if event.button() != Qt.LeftButton:
+                if event.button() != Qt.MouseButton.LeftButton:
                     return
                 event.accept()
         except AttributeError:
@@ -1023,7 +1017,7 @@ class MainWindow(ProfilesMixin, TargetsMixin, AutoProfilesMixin, WindowChromeMix
             btn_widget.setText(self._button_key_label(which))
 
         try:
-            KeyboardPopup(self, set_combo, initial=getattr(self, attribute)).exec_()
+            KeyboardPopup(self, set_combo, initial=getattr(self, attribute)).exec()
         finally:
             btn_widget.setProperty("selected", False)
             self._repolish(btn_widget)

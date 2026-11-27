@@ -22,9 +22,9 @@ window.
 
 import os
 
-from PyQt5.QtCore import QEvent, QSize, Qt, QTimer
-from PyQt5.QtGui import QFont, QKeySequence
-from PyQt5.QtWidgets import (
+from PyQt6.QtCore import QEvent, QSize, Qt, QTimer
+from PyQt6.QtGui import QFont, QKeySequence, QShortcut
+from PyQt6.QtWidgets import (
     QApplication,
     QCheckBox,
     QDialog,
@@ -33,7 +33,6 @@ from PyQt5.QtWidgets import (
     QLabel,
     QPlainTextEdit,
     QPushButton,
-    QShortcut,
     QVBoxLayout,
     QWidget,
 )
@@ -173,7 +172,7 @@ class EditorShade(QWidget):
         super().__init__(win)
         self.win = win
         self.setObjectName("EditorShade")
-        self.setAttribute(Qt.WA_StyledBackground, True)
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self.setStyleSheet("QWidget#EditorShade { background-color: rgba(15, 23, 42, 170); }")
         win.installEventFilter(self)
 
@@ -186,7 +185,7 @@ class EditorShade(QWidget):
     def eventFilter(self, obj, event):
         """The editor resized: still over all of it."""
         try:
-            if obj is self.win and event.type() == QEvent.Resize:
+            if obj is self.win and event.type() == QEvent.Type.Resize:
                 self.setGeometry(self.win.rect())
         except (AttributeError, RuntimeError):
             pass
@@ -235,7 +234,7 @@ def unsaved_changes(win, text, important, images):
 def ask_unsaved(dialog, changed):
     """Don's warning before the Profile Note window closes with changes: "save", "close", or ""
     when neither was clicked (Esc and the box's × do nothing: there is no third choice)."""
-    from PyQt5.QtWidgets import QMessageBox
+    from PyQt6.QtWidgets import QMessageBox
 
     path = str(getattr(dialog.win, "profile_path", "") or "")
     where = (
@@ -245,15 +244,15 @@ def ask_unsaved(dialog, changed):
     )
     what = ", ".join(changed[:-1]) + (" and " if len(changed) > 1 else "") + changed[-1]
     box = QMessageBox(dialog)
-    box.setIcon(QMessageBox.Warning)
+    box.setIcon(QMessageBox.Icon.Warning)
     box.setWindowTitle("Profile Note")
     box.setText(UNSAVED_TEXT)
     box.setInformativeText(f"Changed: {what}.\n{where}\nClose closes without them.")
-    save = box.addButton("Save", QMessageBox.AcceptRole)
-    close = box.addButton("Close", QMessageBox.DestructiveRole)
+    save = box.addButton("Save", QMessageBox.ButtonRole.AcceptRole)
+    close = box.addButton("Close", QMessageBox.ButtonRole.DestructiveRole)
     box.setDefaultButton(save)
     use_dropdown_font(box, dialog.win)
-    box.exec_()
+    box.exec()
     clicked = box.clickedButton()
     dialog._unsaved_box = {
         "text": UNSAVED_TEXT,
@@ -298,29 +297,35 @@ def message_box(parent, win, kind, title, text, info="", buttons=None, default=N
     """A message in the drop-downs' font (v108.194): QMessageBox's own are in the app's smaller text.
 
     `kind`: "warning", "question", "information" or "critical". Returns the
-    button clicked (QMessageBox.Yes, QMessageBox.Ok, ...).
+    button clicked (QMessageBox.StandardButton.Yes, .Ok, ...; .NoButton when none was).
     """
-    from PyQt5.QtWidgets import QMessageBox
+    from PyQt6.QtWidgets import QMessageBox
 
     icons = {
-        "warning": QMessageBox.Warning,
-        "question": QMessageBox.Question,
-        "information": QMessageBox.Information,
-        "critical": QMessageBox.Critical,
+        "warning": QMessageBox.Icon.Warning,
+        "question": QMessageBox.Icon.Question,
+        "information": QMessageBox.Icon.Information,
+        "critical": QMessageBox.Icon.Critical,
     }
     box = QMessageBox(parent)
-    box.setIcon(icons.get(kind, QMessageBox.Information))
+    box.setIcon(icons.get(kind, QMessageBox.Icon.Information))
     box.setWindowTitle(title)
     box.setText(text)
     if info:
         box.setInformativeText(info)
     if buttons is None:
-        buttons = QMessageBox.Yes | QMessageBox.No if kind == "question" else QMessageBox.Ok
+        buttons = (
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
+            if kind == "question"
+            else QMessageBox.StandardButton.Ok
+        )
     box.setStandardButtons(buttons)
     if default is not None:
         box.setDefaultButton(default)
     use_dropdown_font(box, win)
-    return box.exec_()
+    box.exec()  # PyQt6: an int; the button itself says which it was
+    clicked = box.clickedButton()
+    return box.standardButton(clicked) if clicked is not None else QMessageBox.StandardButton.NoButton
 
 
 def use_dropdown_font(window, win, sheet=""):
@@ -351,7 +356,7 @@ class NoteTextEdit(QPlainTextEdit):
 
     def lines_height(self, lines):
         """The box's height for `lines` lines of its font, with its padding, frame and margins (v108.195)."""
-        from PyQt5.QtGui import QFontMetrics
+        from PyQt6.QtGui import QFontMetrics
 
         return lines * QFontMetrics(self.font()).lineSpacing() + 18  # 2 × (4 padding, 1 frame, 4 margin)
 
@@ -396,7 +401,7 @@ class ProfileNoteDialog(QDialog):
         name = profile_name(win)
         self.setWindowTitle(f"Profile Note — {os.path.splitext(name)[0]}" if name else "Profile Note")
         try:  # no "?" button in the title bar
-            self.setWindowFlags(self.windowFlags() & ~Qt.WindowContextHelpButtonHint)
+            self.setWindowFlags(self.windowFlags() & ~Qt.WindowType.WindowContextHelpButtonHint)
         except (AttributeError, TypeError):
             pass
         # v108.198: a red title bar (Windows 11; else a red header inside), a red frame round the
@@ -442,9 +447,9 @@ class ProfileNoteDialog(QDialog):
         layout.addWidget(self.pictures)
         # Ctrl+V and Ctrl+C away from the text: the images (in the text box Ctrl+V
         # pastes an image too, and Ctrl+C copies text).
-        self._paste_key = QShortcut(QKeySequence(QKeySequence.Paste), self)
+        self._paste_key = QShortcut(QKeySequence(QKeySequence.StandardKey.Paste), self)
         self._paste_key.activated.connect(self.pictures.paste)
-        self._copy_key = QShortcut(QKeySequence(QKeySequence.Copy), self)
+        self._copy_key = QShortcut(QKeySequence(QKeySequence.StandardKey.Copy), self)
         self._copy_key.activated.connect(lambda: copy_to_clipboard(self.pictures.chosen()))
         # v108.198: the monitor, the game's settings file, its backup and the black-screen line.
         self.capture_panel = CaptureSettingsPanel(win, self, say=self.pictures.say)
@@ -488,7 +493,7 @@ class ProfileNoteDialog(QDialog):
         )
         # v108.190: modal to the editor only, so the image viewer it opens can be used.
         try:
-            self.setWindowModality(Qt.WindowModal)
+            self.setWindowModality(Qt.WindowModality.WindowModal)
         except (AttributeError, TypeError):
             pass
         self.text_edit.setMinimumHeight(self.text_edit.lines_height(NOTE_MIN_LINES))  # v108.195
@@ -686,7 +691,7 @@ def open_profile_note(win):
         win._note_seen = True
         refresh_note(win)
     dialog = win._profile_note_dialog = ProfileNoteDialog(win)  # kept: the last one opened
-    return dialog.exec_()
+    return dialog.exec()
 
 
 def take_note_from_profile(win, cfg):
@@ -735,7 +740,7 @@ def _flash_tick(win):
 def _name_pressed(win, event=None):
     """A click on the profile name: the note while it flashes, else the target list (a right-click: neither)."""
     try:
-        if event is not None and event.button() == Qt.RightButton:
+        if event is not None and event.button() == Qt.MouseButton.RightButton:
             return  # the context-menu event that follows opens the note
     except AttributeError:
         pass
@@ -774,7 +779,7 @@ def install_profile_note(win):
 
 def add_profile_note_option(win, menu):
     """Add Options > Profile Note…"""
-    from PyQt5.QtWidgets import QAction
+    from PyQt6.QtGui import QAction
 
     action = QAction("Profile Note…", win)
     action.setToolTip(MENU_TIP)

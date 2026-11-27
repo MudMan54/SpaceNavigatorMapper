@@ -13,9 +13,9 @@ never restarts by itself, and does not ask again for the same monitors. A
 monitor that was disconnected changes nothing, so nothing is asked.
 """
 
-from PyQt5.QtCore import QEvent, QObject, QTimer
-from PyQt5.QtGui import QGuiApplication
-from PyQt5.QtWidgets import QMessageBox
+from PyQt6.QtCore import QEvent, QObject, QTimer
+from PyQt6.QtGui import QGuiApplication
+from PyQt6.QtWidgets import QMessageBox
 
 # After a monitor change: wait until Windows has stopped re-arranging them.
 QUIET_MS = 2000
@@ -37,7 +37,7 @@ def _note(message):
 class _ShownFilter(QObject):
     def eventFilter(self, obj, event):
         """A check that waited for the editor to be shown runs once it is."""
-        if event.type() == QEvent.Show and getattr(obj, "_monitor_check_pending", False):
+        if event.type() == QEvent.Type.Show and getattr(obj, "_monitor_check_pending", False):
             check_monitors_soon(obj, SHOWN_MS)
         return False
 
@@ -73,6 +73,9 @@ def _watch_screen(win, screen):
 
 def _changed(win, screen=None):
     """A monitor came, went or changed: check once things are quiet."""
+    from . import monitor_scale
+
+    monitor_scale.forget_screen_names()  # v108.204: a monitor may sit at another corner now
     if screen is not None:
         _watch_screen(win, screen)
     check_monitors_soon(win, QUIET_MS)
@@ -112,8 +115,14 @@ def check_monitors(win):
         "wrong size on:\n\n" + "\n".join(lines) + "\n\nRestart the Mapper now to size it "
         "for them? It comes back where it is."
     )
-    answer = QMessageBox.question(win, TITLE, text, QMessageBox.Yes | QMessageBox.No, QMessageBox.Yes)
-    if answer == QMessageBox.Yes:
+    answer = QMessageBox.question(
+        win,
+        TITLE,
+        text,
+        QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+        QMessageBox.StandardButton.Yes,
+    )
+    if answer == QMessageBox.StandardButton.Yes:
         from ..restart import restart_after_display_change
 
         _note("Monitors changed: restarting.")

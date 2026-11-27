@@ -13,9 +13,9 @@ do not each need their own screenshots.
 import os
 import tempfile
 
-from PyQt5.QtCore import QBuffer, QByteArray, QEvent, QIODevice, QMimeData, QObject, Qt, QTimer
-from PyQt5.QtGui import QImage, QPixmap
-from PyQt5.QtWidgets import (
+from PyQt6.QtCore import QBuffer, QByteArray, QEvent, QIODevice, QMimeData, QObject, Qt, QTimer
+from PyQt6.QtGui import QImage, QPixmap
+from PyQt6.QtWidgets import (
     QApplication,
     QCheckBox,
     QDialog,
@@ -72,19 +72,19 @@ def ask_remove_which(strip, clicked, count):
 
     image = strip.images[clicked]
     box = QMessageBox(strip.dialog)
-    box.setIcon(QMessageBox.Question)
+    box.setIcon(QMessageBox.Icon.Question)
     box.setWindowTitle("Remove Screenshots")
     box.setText(f"Remove the image you clicked ({page_text(image, strip.images)}), or all {count} selected?")
     box.setInformativeText(
         "Selecting one page of a set selects the whole set. Save Note writes the note without them."
     )
-    this = box.addButton("This Image", QMessageBox.DestructiveRole)  # v108.202: Don's wording
-    every = box.addButton(f"All {count} Selected", QMessageBox.DestructiveRole)
-    cancel = box.addButton("Cancel", QMessageBox.RejectRole)
+    this = box.addButton("This Image", QMessageBox.ButtonRole.DestructiveRole)  # v108.202: Don's wording
+    every = box.addButton(f"All {count} Selected", QMessageBox.ButtonRole.DestructiveRole)
+    cancel = box.addButton("Cancel", QMessageBox.ButtonRole.RejectRole)
     box.setDefaultButton(cancel)
     box.setEscapeButton(cancel)
     use_dropdown_font(box, strip.dialog.win)
-    box.exec_()
+    box.exec()
     clicked_button = box.clickedButton()
     strip._remove_box = {
         "text": box.text(),
@@ -127,7 +127,7 @@ class WheelScroll(QObject):
     def eventFilter(self, obj, event):
         """A wheel turn over the row: the row scrolls; anything else goes on as before."""
         try:
-            if event.type() != QEvent.Wheel:
+            if event.type() != QEvent.Type.Wheel:
                 return False
             delta = event.angleDelta()
             amount = delta.y() or delta.x()
@@ -187,7 +187,11 @@ def thumbnail_of(image, width, height):
     if thumb is None:
         full = pixmap_of(image)
         thumb = (
-            full if full.isNull() else full.scaled(width, height, Qt.KeepAspectRatio, Qt.SmoothTransformation)
+            full
+            if full.isNull()
+            else full.scaled(
+                width, height, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation
+            )
         )
     return _keep(_THUMBS, key, thumb, _THUMBS_KEEP)
 
@@ -196,7 +200,7 @@ def png_bytes(image):
     """The PNG bytes of a QImage (b"" when it cannot be written)."""
     data = QByteArray()
     buffer = QBuffer(data)
-    buffer.open(QIODevice.WriteOnly)
+    buffer.open(QIODevice.OpenModeFlag.WriteOnly)
     ok = image.save(buffer, "PNG")
     buffer.close()
     return bytes(data.data()) if ok else b""
@@ -403,7 +407,7 @@ class NoteThumb(QFrame):
         width, height = strip.thumb_size()  # v108.198: 240 × 180, wider when its date needs it
         self.picture = QLabel()
         self.picture.setFixedSize(width, height)
-        self.picture.setAlignment(Qt.AlignCenter)
+        self.picture.setAlignment(Qt.AlignmentFlag.AlignCenter)
         thumb = thumbnail_of(image, width, height)
         if not thumb.isNull():
             self.picture.setPixmap(thumb)
@@ -413,7 +417,7 @@ class NoteThumb(QFrame):
             f"{image_label(image, strip.images)}\n{image.get('width', 0)} × {image.get('height', 0)}, "
             f"{size_text(image_size(image))}\nClick: select it. Double-click: open it. Right-click: more."
         )
-        self.picture.setCursor(Qt.PointingHandCursor)
+        self.picture.setCursor(Qt.CursorShape.PointingHandCursor)
         layout.addWidget(self.picture)
         # v108.197: the caption in a box as wide as the image, scrolling when it is longer; a
         # double-click on it opens a small window to type it. Then when it was taken, and its page.
@@ -437,7 +441,7 @@ class NoteThumb(QFrame):
         self.select.setCheckable(True)
         self.select.setFixedSize(P(CHECK_D), P(CHECK_D))
         self.select.move(width - P(CHECK_D) - S(4), S(4))
-        self.select.setCursor(Qt.PointingHandCursor)
+        self.select.setCursor(Qt.CursorShape.PointingHandCursor)
         self.select.setToolTip(
             "Select: tick images for View, Compare, Copy, Copy to Profiles… and Remove "
             "(a click on the image ticks it too)."
@@ -452,7 +456,7 @@ class NoteThumb(QFrame):
     def _picture_pressed(self, event=None):
         """A click on the image ticks (or unticks) it (v108.195); a right-click opens its menu."""
         try:
-            if event is not None and event.button() != Qt.LeftButton:
+            if event is not None and event.button() != Qt.MouseButton.LeftButton:
                 return
         except AttributeError:
             pass
@@ -549,10 +553,10 @@ class NoteThumb(QFrame):
         try:
             position = event.globalPos()
         except AttributeError:
-            from PyQt5.QtGui import QCursor
+            from PyQt6.QtGui import QCursor
 
             position = QCursor.pos()
-        menu.exec_(position)
+        menu.exec(position)
         strip._last_menu = menu
 
 
@@ -571,7 +575,7 @@ class NoteThumbStrip(QWidget):
         layout.setSpacing(ROW_GAP())  # v108.198: the window's even spacing
         self.scroll = QScrollArea()
         self.scroll.setWidgetResizable(True)
-        self.scroll.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.scroll.setFixedHeight(P(THUMB_H) + S(130))  # until fit_height(), in the window's font
         self.row_widget = QWidget()
         self.row = QHBoxLayout(self.row_widget)
@@ -696,22 +700,19 @@ class NoteThumbStrip(QWidget):
     def thumb_size(self):
         """(width, height) of a thumbnail's image (v108.198): 240 × 180 (P() pixels), wider when an
         image's date, time and page need more room in the window's font. The same for every tile."""
-        from PyQt5.QtGui import QFontMetrics
+        from PyQt6.QtGui import QFontMetrics
 
         font = getattr(self.dialog, "note_font", None) or self.font()
         metrics = QFontMetrics(font)
         widest = 0
         for image in self.images:
             text = " · ".join(p for p in (image.get("taken") or "", page_text(image, self.images)) if p)
-            try:
-                widest = max(widest, metrics.horizontalAdvance(text))
-            except AttributeError:  # Qt before 5.11
-                widest = max(widest, metrics.width(text))
+            widest = max(widest, metrics.horizontalAdvance(text))
         return max(P(THUMB_W), widest + S(8)), P(THUMB_H)
 
     def tile_height(self):
         """A tile's height in the window's font: its image, its caption and when it was taken (v108.195)."""
-        from PyQt5.QtGui import QFontMetrics
+        from PyQt6.QtGui import QFontMetrics
 
         font = getattr(self.dialog, "note_font", None) or self.font()
         line = QFontMetrics(font).height()
@@ -1105,7 +1106,7 @@ class NoteThumbStrip(QWidget):
         count = len(indexes)
         from .profile_note_dialog import message_box
 
-        answer = QMessageBox.Yes
+        answer = QMessageBox.StandardButton.Yes
         if ask:
             answer = message_box(
                 parent or self.dialog,
@@ -1114,9 +1115,9 @@ class NoteThumbStrip(QWidget):
                 "Remove Screenshots",
                 f"Remove {count} image{'s' if count != 1 else ''} from the note?",
                 "Save Note writes the note without them; Close asks first (v108.199).",
-                default=QMessageBox.No,
+                default=QMessageBox.StandardButton.No,
             )
-        if answer != QMessageBox.Yes:
+        if answer != QMessageBox.StandardButton.Yes:
             return False
         for index in indexes:
             del self.images[index]
@@ -1171,7 +1172,7 @@ def caption_prompt(parent, win, caption):
     dialog = QDialog(parent)
     dialog.setWindowTitle("Caption")
     try:
-        dialog.setWindowFlags(dialog.windowFlags() & ~Qt.WindowContextHelpButtonHint)
+        dialog.setWindowFlags(dialog.windowFlags() & ~Qt.WindowType.WindowContextHelpButtonHint)
     except (AttributeError, TypeError):
         pass
     layout = QVBoxLayout(dialog)
@@ -1194,7 +1195,7 @@ def caption_prompt(parent, win, caption):
 
     use_dropdown_font(dialog, win)
     win._caption_prompt = (dialog, box)  # for the scripted sessions
-    if not dialog.exec_():
+    if not dialog.exec():
         return None
     return box.text()
 
@@ -1210,7 +1211,7 @@ class CopyToProfilesDialog(QDialog):
         super().__init__(parent or win)
         self.setWindowTitle("Copy to Profiles")
         try:
-            self.setWindowFlags(self.windowFlags() & ~Qt.WindowContextHelpButtonHint)
+            self.setWindowFlags(self.windowFlags() & ~Qt.WindowType.WindowContextHelpButtonHint)
         except (AttributeError, TypeError):
             pass
         exe = ""
@@ -1273,7 +1274,7 @@ class CopyToProfilesDialog(QDialog):
 def copy_to_profiles(win, images, parent=None, ask=True):
     """Choose profiles, confirm, and copy `images` into their notes. Returns the status line ("" if not)."""
     dialog = win._copy_to_profiles_dialog = CopyToProfilesDialog(win, len(images), parent)
-    if not dialog.exec_():  # Accepted (1), not Rejected (0)
+    if not dialog.exec():  # Accepted (1), not Rejected (0)
         return ""
     targets = dialog.chosen()
     if not targets:
@@ -1289,9 +1290,9 @@ def copy_to_profiles(win, images, parent=None, ask=True):
             "Copy to Profiles",
             f"Copy {count} image{'s' if count != 1 else ''} into {places} profile{'s' if places != 1 else ''}?",
             "Each profile's previous contents go to the backups folder first.",
-            default=QMessageBox.Yes,
+            default=QMessageBox.StandardButton.Yes,
         )
-        if answer != QMessageBox.Yes:
+        if answer != QMessageBox.StandardButton.Yes:
             return "Copy to Profiles cancelled."
     from ..profile_note import copy_images_to_profile
 

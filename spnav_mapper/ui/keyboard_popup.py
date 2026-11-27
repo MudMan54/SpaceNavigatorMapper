@@ -1,16 +1,9 @@
 """Keyboard assignment picker dialog."""
 
-from PyQt5 import QtWidgets
-from PyQt5.QtCore import QTimer
-from PyQt5.QtGui import QPalette
-from PyQt5.QtWidgets import (
-    QDialog,
-    QHBoxLayout,
-    QPushButton,
-    QTabWidget,
-    QVBoxLayout,
-    QWidget,
-)
+from PyQt6 import QtWidgets
+from PyQt6.QtCore import QTimer
+from PyQt6.QtGui import QPalette
+from PyQt6.QtWidgets import QDialog, QHBoxLayout, QPushButton, QTabWidget, QVBoxLayout, QWidget
 
 from .scaling import S
 
@@ -110,7 +103,7 @@ class KeyboardPopup(QDialog):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(S(16), S(16), S(16), S(16))
         layout.setSpacing(S(10))
-        layout.setSizeConstraint(QtWidgets.QLayout.SetFixedSize)
+        layout.setSizeConstraint(QtWidgets.QLayout.SizeConstraint.SetFixedSize)
 
         # --- Modifiers strip (Ctrl/Shift/Alt) ---
         mods_row = QHBoxLayout()
@@ -139,21 +132,21 @@ class KeyboardPopup(QDialog):
         layout.addWidget(tabs)
         tabs.setTabBarAutoHide(True)
         tabs.tabBar().hide()
-        tabs.setSizePolicy(QtWidgets.QSizePolicy.Preferred, QtWidgets.QSizePolicy.Maximum)
+        tabs.setSizePolicy(QtWidgets.QSizePolicy.Policy.Preferred, QtWidgets.QSizePolicy.Policy.Maximum)
         tabs.setStyleSheet("QTabWidget::pane { padding:0px; margin:0px } QWidget { margin:0px; padding:0px }")
         keys_tab = QWidget()
         tabs.addTab(keys_tab, "Keys")
         vbox = QVBoxLayout(keys_tab)
         vbox.setContentsMargins(0, 0, 0, 0)
         vbox.setSpacing(8)
-        keys_tab.setSizePolicy(QtWidgets.QSizePolicy.Preferred, QtWidgets.QSizePolicy.Maximum)
+        keys_tab.setSizePolicy(QtWidgets.QSizePolicy.Policy.Preferred, QtWidgets.QSizePolicy.Policy.Maximum)
 
         def key_row(labels, size, style=None):
             """A row of key buttons; the initial key starts selected (red)."""
             row = QHBoxLayout()
             row.setContentsMargins(0, 0, 0, 0)
             row.setSpacing(5)
-            row.setSizeConstraint(QtWidgets.QLayout.SetFixedSize)
+            row.setSizeConstraint(QtWidgets.QLayout.SizeConstraint.SetFixedSize)
             for label in labels:
                 b = QPushButton(label)
                 b.setFixedSize(*size(label))
@@ -278,8 +271,8 @@ class KeyboardPopup(QDialog):
         if not style:
             palette = btn.palette()
             style = (
-                f"background-color:{palette.color(QPalette.Button).name()}; "
-                f"color:{palette.color(QPalette.ButtonText).name()}; "
+                f"background-color:{palette.color(QPalette.ColorRole.Button).name()}; "
+                f"color:{palette.color(QPalette.ColorRole.ButtonText).name()}; "
                 f"border:1px solid {self._CLR_GRAY_BORDER}; border-radius:4px;"
             )
         btn._orig_style = style

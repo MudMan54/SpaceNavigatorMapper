@@ -22,7 +22,8 @@ the Mapper never warns without reason.
 
 import os
 
-from PyQt5.QtWidgets import QAction, QMessageBox, QSystemTrayIcon
+from PyQt6.QtGui import QAction
+from PyQt6.QtWidgets import QMessageBox, QSystemTrayIcon
 
 from .. import keyboard_io, win32
 
@@ -92,7 +93,7 @@ class ElevationGuard:
                     "SpaceNavigator Mapper",
                     f"{name} runs as administrator, so Windows blocks the Mapper's keys. "
                     f"Use Options > {RESTART_TEXT}.",
-                    QSystemTrayIcon.Warning,
+                    QSystemTrayIcon.MessageIcon.Warning,
                     6000,
                 )
         return True
@@ -112,10 +113,10 @@ class ElevationGuard:
             "so the Mapper's keys would not reach it.\n\n"
             "Restart the Mapper as administrator now? Windows asks first; the Mapper comes back "
             "where it is, with the same profile.",
-            QMessageBox.Yes | QMessageBox.No,
-            QMessageBox.Yes,
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.Yes,
         )
-        if answer == QMessageBox.Yes:
+        if answer == QMessageBox.StandardButton.Yes:
             from ..restart import restart_as_administrator
 
             restart_as_administrator(self.win)

@@ -1,7 +1,7 @@
 # SpaceNavigator Mapper — Full Editor README
 
-**Application:** SpaceNavigator Mapper (Windows / PyQt5)  
-**Version:** v108.203 (11/26/2026)  
+**Application:** SpaceNavigator Mapper (Windows / PyQt6)  
+**Version:** v108.204 (11/27/2026)  
 **Purpose:** Map a 3Dconnexion SpaceNavigator's six motion axes and two hardware buttons to keyboard inputs.  
 **Interface covered:** the Full Editor, the application's only interface. Compact Mode was removed in v108.137.  
 **Logic by:** Don Muddiman  
@@ -347,11 +347,11 @@ The editor's title bar has no maximize button; a maximize from the keyboard (Win
 
 ## 7. Operational notes and limitations
 
-- **Platform:** Windows 10 or 11 (Win32 APIs through `ctypes`). **Toolkit:** PyQt5.
+- **Platform:** Windows 10 or 11 (Win32 APIs through `ctypes`). **Toolkit:** PyQt6 (Qt 6; PyQt5 before v108.204). The Mapper keeps the default font PyQt5 had (Windows' GUI font, usually Tahoma), so it looks as before; `startup.log` notes it.
 - **Device access:** `hidapi` (`hid`); `pywinusb` is used for the LED when available. The LED works on the original SpaceNavigator.
 - **Sampling:** the device is read every 8 ms (`POLL_MS`) and the binds run every 16 ms (`GUI_MS`); real timing depends on Windows and the Qt event loop. Whether the device is still plugged in is checked once a second (a read error is noticed at once).
 - **Errors:** an unexpected error while the Mapper runs is written to `startup.log` (section 5) and the Mapper keeps running.
-- **Running:** `py main.py` (Python 3.10 or newer, after `py -m pip install -r requirements.txt`); `SpaceNavigatorMapper.pyw` starts it without a console; `RUN_DEBUG_WINDOWS.bat` keeps a console open for start-up errors.
+- **Running:** `py main.py` (Python 3.10 or newer, after `py -m pip install -r requirements.txt`; started without PyQt6, the Mapper offers to install it); `SpaceNavigatorMapper.pyw` starts it without a console; `RUN_DEBUG_WINDOWS.bat` keeps a console open for start-up errors.
 - **Single-file edition:** `py tools\build_single_file.py` writes `dist\SpaceNavigator_Mapper_<version>_Complete.py`, with every module, the icon and this README inside.
 - **EXE:** `BUILD_EXE_WINDOWS.bat` compiles the Mapper with Nuitka to `SpaceNavigatorMapper.exe` (Python and a C compiler are needed to build it, not to run it).
 - **Tray and start-up:** Close to System Tray hides the window on X while mapping continues; Auto-start in System Tray starts the Mapper hidden at Windows sign-in.
@@ -363,24 +363,25 @@ The editor's title bar has no maximize button; a maximize from the keyboard (Win
 
 <!-- BEGIN FUNCTION REFERENCE: written by tools/build_readme_pdf.py -->
 
-The inventory lists every **top-level function and class method** of the `spnav_mapper` package of v108.203, with its source line and purpose (the first line of its docstring). It is written by `tools/build_readme_pdf.py` from the source, so it stays complete when the code changes. An underscore prefix means an internal helper or event handler; it does not imply a user-visible control. Nested callbacks are not listed. Line numbers refer to v108.203 and change in later releases.
+The inventory lists every **top-level function and class method** of the `spnav_mapper` package of v108.204, with its source line and purpose (the first line of its docstring). It is written by `tools/build_readme_pdf.py` from the source, so it stays complete when the code changes. An underscore prefix means an internal helper or event handler; it does not imply a user-visible control. Nested callbacks are not listed. Line numbers refer to v108.204 and change in later releases.
 
-**1181 functions and methods in 58 modules.**
+**1196 functions and methods in 59 modules.**
 
 ### 8.1. Start-up, paths and preferences
 
-#### `app.py` — 2 functions
+#### `app.py` — 3 functions
 
 <div class="functions">
 
 | Function / method                 | Line | Purpose                                                    |
 |-----------------------------------|-----:|------------------------------------------------------------|
 | `_bring_to_front()` | 22 | Raise and activate the window when it is visible and not minimized. |
-| `run()` | 39 | Create the Qt application and the main window, then run the event loop. |
+| `set_dpi_awareness()` | 43 | Per-monitor DPI aware, version 2 as Qt 6 wants, or version 1 on Windows before 10 (1703). |
+| `run()` | 65 | Create the Qt application and the main window, then run the event loop. |
 
 </div>
 
-#### `bootstrap.py` — 9 functions
+#### `bootstrap.py` — 13 functions
 
 <div class="functions">
 
@@ -394,7 +395,11 @@ The inventory lists every **top-level function and class method** of the `spnav_
 | `launch()` | 155 | Start UI and return an exit code; show/log all startup exceptions. |
 | `_ask()` | 213 | A native Yes / No question (works before Qt starts); True for Yes. |
 | `_another_copy_running()` | 229 | Another copy holds the instance lock: show it, or replace another version. |
-| `_start_ui()` | 288 | Run the Qt application once this copy holds the instance lock. |
+| `pip_command()` | 293 | The command that installs PyQt6 for the Python running the Mapper (python.exe, not pythonw.exe). |
+| `_import_qt()` | 301 | '' when PyQt6's widgets import, else why not. |
+| `_run_pip()` | 313 | Run pip in a console window of its own (its progress shows there); True when it succeeded. |
+| `qt_ready()` | 325 | True when PyQt6 is there; else offers to install it, and says how when it was not installed. |
+| `_start_ui()` | 358 | Run the Qt application once this copy holds the instance lock. |
 
 </div>
 
@@ -648,46 +653,46 @@ The inventory lists every **top-level function and class method** of the `spnav_
 
 | Function / method                 | Line | Purpose                                                    |
 |-----------------------------------|-----:|------------------------------------------------------------|
-| `_give_refresh_space_to_credit()` | 75 | Remove the Refresh button and enlarge `labels` into its space. |
-| `apply_header_fonts()` | 126 | The header's buttons and the Auto Load selector in the drop-downs' font (v108.193). |
-| `match_comment_font()` | 148 | Give `label` the point size of the comment field `comment` (family unchanged). |
-| `MainWindow.__init__()` | 161 | Build the window, load the last profile and start the timers. |
-| `MainWindow._build_full_editor()` | 177 | Lay out the header, button row, six axis panels and status bar. |
-| `MainWindow._dark_stylesheet()` | 519 | The application's dark style sheet. |
-| `MainWindow._title_clicked()` | 612 | A left click on the title sends the window to the taskbar. |
-| `MainWindow._title_right_clicked()` | 624 | Right-click on the title: a drop-down to open the README as a PDF or in a window. |
-| `MainWindow._enlarge_axis_comment_text()` | 638 | Use the existing field height and reclaim padding for larger type. |
-| `MainWindow._apply_custom_titlebar_color()` | 662 | Apply a custom Windows 10/11 title bar color using DWM APIs. |
-| `MainWindow._allow_output_now()` | 693 | True when keys may be sent now, with window `fg` in front (mode, target, foreground). |
-| `MainWindow._axis_moved_most()` | 710 | The axis farthest from its centre just now, beyond its dead zone (None when all are at rest). |
-| `MainWindow.refresh_gui()` | 725 | Each GUI tick: feed axis values and button changes to the binds. |
-| `MainWindow._on_hw_button_event()` | 747 | Press or release Button 1/2's combo when the device button changes. |
-| `MainWindow.release_all_keys()` | 778 | Release every held key, Button 1/2 and binds alike, and stop macros. |
-| `MainWindow.clear_all()` | 788 | Release every held key and say so in the status bar. |
-| `MainWindow._after_show_device_scan()` | 793 | Connect hardware after first paint; never block the initial window show. |
-| `MainWindow._after_show_window_scan()` | 813 | Build the target list once visible, preserving initial combo semantics. |
-| `MainWindow._fg_matches_target()` | 835 | True when the program in front (`fg`, looked up when not given) is the target program. |
-| `MainWindow._set_activation()` | 843 | Turn output on or off and update the Target button. |
-| `MainWindow._apply_activation()` | 855 | Apply Target ON/OFF, asking for a target when none is set. |
-| `MainWindow._get_auto_select_mode()` | 882 | The current mode: Auto Load, Manual On or Off. |
-| `MainWindow._set_auto_select_mode()` | 886 | Select Auto Load, Manual On or Off (without signalling unless `emit`). |
-| `MainWindow._apply_auto_mode_selection()` | 894 | Apply the selected mode to activation and Auto-Profiles. |
-| `MainWindow._on_target_button_toggled()` | 920 | Target button clicked: turn output on or off. |
-| `MainWindow._auto_recompute_activation()` | 927 | In Auto Load, activate output only while the target is in front (`fg`: the window in front). |
-| `MainWindow._history_window_in_front()` | 940 | True when Axis History holds the Target on and its window (`fg`) is in front. |
-| `MainWindow.set_history_target()` | 950 | Target on for the current profile while the Axis History window is open; as before after. |
-| `MainWindow._handle_quick_button_press()` | 995 | Button 1/2 pressed on screen: open its key picker. |
-| `MainWindow._handle_quick_button_release()` | 1001 | Button 1/2 released on screen: restore its look. |
-| `MainWindow._repolish()` | 1007 | Re-apply the style sheet after a dynamic property changed. |
-| `MainWindow._open_quick_picker()` | 1013 | Open the key picker for Button 1 or Button 2. |
-| `MainWindow._toggle_led()` | 1031 | Options > Device LED: switch the device LED. |
-| `MainWindow._flash_button_main()` | 1038 | Flash a header button amber for a moment (Save/Reload). |
-| `MainWindow._flash_hw_button_label()` | 1046 | Pulse Button 1 / Button 2 deep red when the device's button is pressed. |
-| `MainWindow._on_target_flash_tick()` | 1053 | Flash the Target button while the Mapper, not its target, is in front. |
-| `MainWindow.focusInEvent()` | 1067 | Window focused: start the Target button flash check and refresh the targets. |
-| `MainWindow.focusOutEvent()` | 1075 | Window unfocused: stop flashing the Target button. |
-| `MainWindow._on_game_timer_tick()` | 1085 | Count a second of game time while output is on (not Axis History's temporary Target). |
-| `MainWindow._on_game_time_label_double_click()` | 1092 | Reset the game time when the label is double-clicked. |
+| `_give_refresh_space_to_credit()` | 67 | Remove the Refresh button and enlarge `labels` into its space. |
+| `apply_header_fonts()` | 118 | The header's buttons and the Auto Load selector in the drop-downs' font (v108.193). |
+| `match_comment_font()` | 140 | Give `label` the point size of the comment field `comment` (family unchanged). |
+| `MainWindow.__init__()` | 153 | Build the window, load the last profile and start the timers. |
+| `MainWindow._build_full_editor()` | 169 | Lay out the header, button row, six axis panels and status bar. |
+| `MainWindow._dark_stylesheet()` | 513 | The application's dark style sheet. |
+| `MainWindow._title_clicked()` | 606 | A left click on the title sends the window to the taskbar. |
+| `MainWindow._title_right_clicked()` | 618 | Right-click on the title: a drop-down to open the README as a PDF or in a window. |
+| `MainWindow._enlarge_axis_comment_text()` | 632 | Use the existing field height and reclaim padding for larger type. |
+| `MainWindow._apply_custom_titlebar_color()` | 656 | Apply a custom Windows 10/11 title bar color using DWM APIs. |
+| `MainWindow._allow_output_now()` | 687 | True when keys may be sent now, with window `fg` in front (mode, target, foreground). |
+| `MainWindow._axis_moved_most()` | 704 | The axis farthest from its centre just now, beyond its dead zone (None when all are at rest). |
+| `MainWindow.refresh_gui()` | 719 | Each GUI tick: feed axis values and button changes to the binds. |
+| `MainWindow._on_hw_button_event()` | 741 | Press or release Button 1/2's combo when the device button changes. |
+| `MainWindow.release_all_keys()` | 772 | Release every held key, Button 1/2 and binds alike, and stop macros. |
+| `MainWindow.clear_all()` | 782 | Release every held key and say so in the status bar. |
+| `MainWindow._after_show_device_scan()` | 787 | Connect hardware after first paint; never block the initial window show. |
+| `MainWindow._after_show_window_scan()` | 807 | Build the target list once visible, preserving initial combo semantics. |
+| `MainWindow._fg_matches_target()` | 829 | True when the program in front (`fg`, looked up when not given) is the target program. |
+| `MainWindow._set_activation()` | 837 | Turn output on or off and update the Target button. |
+| `MainWindow._apply_activation()` | 849 | Apply Target ON/OFF, asking for a target when none is set. |
+| `MainWindow._get_auto_select_mode()` | 876 | The current mode: Auto Load, Manual On or Off. |
+| `MainWindow._set_auto_select_mode()` | 880 | Select Auto Load, Manual On or Off (without signalling unless `emit`). |
+| `MainWindow._apply_auto_mode_selection()` | 888 | Apply the selected mode to activation and Auto-Profiles. |
+| `MainWindow._on_target_button_toggled()` | 914 | Target button clicked: turn output on or off. |
+| `MainWindow._auto_recompute_activation()` | 921 | In Auto Load, activate output only while the target is in front (`fg`: the window in front). |
+| `MainWindow._history_window_in_front()` | 934 | True when Axis History holds the Target on and its window (`fg`) is in front. |
+| `MainWindow.set_history_target()` | 944 | Target on for the current profile while the Axis History window is open; as before after. |
+| `MainWindow._handle_quick_button_press()` | 989 | Button 1/2 pressed on screen: open its key picker. |
+| `MainWindow._handle_quick_button_release()` | 995 | Button 1/2 released on screen: restore its look. |
+| `MainWindow._repolish()` | 1001 | Re-apply the style sheet after a dynamic property changed. |
+| `MainWindow._open_quick_picker()` | 1007 | Open the key picker for Button 1 or Button 2. |
+| `MainWindow._toggle_led()` | 1025 | Options > Device LED: switch the device LED. |
+| `MainWindow._flash_button_main()` | 1032 | Flash a header button amber for a moment (Save/Reload). |
+| `MainWindow._flash_hw_button_label()` | 1040 | Pulse Button 1 / Button 2 deep red when the device's button is pressed. |
+| `MainWindow._on_target_flash_tick()` | 1047 | Flash the Target button while the Mapper, not its target, is in front. |
+| `MainWindow.focusInEvent()` | 1061 | Window focused: start the Target button flash check and refresh the targets. |
+| `MainWindow.focusOutEvent()` | 1069 | Window unfocused: stop flashing the Target button. |
+| `MainWindow._on_game_timer_tick()` | 1079 | Count a second of game time while output is on (not Axis History's temporary Target). |
+| `MainWindow._on_game_time_label_double_click()` | 1086 | Reset the game time when the label is double-clicked. |
 
 </div>
 
@@ -706,21 +711,21 @@ The inventory lists every **top-level function and class method** of the `spnav_
 | `ProfilesMixin.remove_linked_program()` | 91 | Remove the program linked to the loaded profile, then save and reload it (v108.145). |
 | `ProfilesMixin.linked_program()` | 102 | (display name, exe path) of the program linked to the loaded profile, or None. |
 | `ProfilesMixin._remove_linked_program_impl()` | 112 | Confirm, then unlink the program, save and reload the profile. |
-| `ProfilesMixin.load_backup_config()` | 155 | Load a recovery copy without making the backup itself editable. |
-| `ProfilesMixin._save_config_impl()` | 169 | Save as: ask for a .json path and write the profile there. |
-| `ProfilesMixin._quick_save_destination()` | 197 | (path, fallback) where Save/Reload writes: the active profile, else the last-used path, else (fallback True) a suggested one under CONFIG_DIR. |
-| `ProfilesMixin._save_config_quick_impl()` | 211 | Save without a file dialog to `path`, else the active profile, else the last-used path, else a suggested path under CONFIG_DIR; also refresh last_config.json. |
-| `ProfilesMixin._link_to_its_program()` | 232 | v108.170: list a profile with a target program in that program's Auto-Profiles group. |
-| `ProfilesMixin._read_profile()` | 256 | (profile, migrated) read from a JSON file. |
-| `ProfilesMixin._apply_profile()` | 261 | Put a profile's settings into every panel and control. |
-| `ProfilesMixin._button_key_label()` | 298 | Button 1 / Button 2's label: its key combination, if any. |
-| `ProfilesMixin._load_config_from_path_impl()` | 303 | Read a profile file and apply it to every panel and control. |
-| `ProfilesMixin._load_config_impl()` | 323 | Show the open-file dialog and load the chosen profile. |
-| `ProfilesMixin._load_last_config_impl()` | 330 | Load last_config.json, the state at the last exit (no profile file is active). |
-| `ProfilesMixin._profile_data()` | 347 | Everything a profile file stores, taken from the current window. |
-| `ProfilesMixin._target_fields()` | 382 | The target program's profile fields, so Auto-Profiles and re-finding the target work later: its EXE and the names in its version information. |
-| `ProfilesMixin._sanitize_config()` | 405 | (profile, migrated): the profile with old mode names upgraded ("Press-only"). |
-| `ProfilesMixin._suggest_save_path()` | 415 | Default Save as path: the loaded profile's name, else config.json, in the config folder (v108.203: Documents\\SpaceNavigator Mapper\\config, wherever the profile was loaded from). |
+| `ProfilesMixin.load_backup_config()` | 159 | Load a recovery copy without making the backup itself editable. |
+| `ProfilesMixin._save_config_impl()` | 173 | Save as: ask for a .json path and write the profile there. |
+| `ProfilesMixin._quick_save_destination()` | 201 | (path, fallback) where Save/Reload writes: the active profile, else the last-used path, else (fallback True) a suggested one under CONFIG_DIR. |
+| `ProfilesMixin._save_config_quick_impl()` | 215 | Save without a file dialog to `path`, else the active profile, else the last-used path, else a suggested path under CONFIG_DIR; also refresh last_config.json. |
+| `ProfilesMixin._link_to_its_program()` | 236 | v108.170: list a profile with a target program in that program's Auto-Profiles group. |
+| `ProfilesMixin._read_profile()` | 260 | (profile, migrated) read from a JSON file. |
+| `ProfilesMixin._apply_profile()` | 265 | Put a profile's settings into every panel and control. |
+| `ProfilesMixin._button_key_label()` | 302 | Button 1 / Button 2's label: its key combination, if any. |
+| `ProfilesMixin._load_config_from_path_impl()` | 307 | Read a profile file and apply it to every panel and control. |
+| `ProfilesMixin._load_config_impl()` | 327 | Show the open-file dialog and load the chosen profile. |
+| `ProfilesMixin._load_last_config_impl()` | 334 | Load last_config.json, the state at the last exit (no profile file is active). |
+| `ProfilesMixin._profile_data()` | 351 | Everything a profile file stores, taken from the current window. |
+| `ProfilesMixin._target_fields()` | 386 | The target program's profile fields, so Auto-Profiles and re-finding the target work later: its EXE and the names in its version information. |
+| `ProfilesMixin._sanitize_config()` | 409 | (profile, migrated): the profile with old mode names upgraded ("Press-only"). |
+| `ProfilesMixin._suggest_save_path()` | 419 | Default Save as path: the loaded profile's name, else config.json, in the config folder (v108.203: Documents\\SpaceNavigator Mapper\\config, wherever the profile was loaded from). |
 
 </div>
 
@@ -760,51 +765,51 @@ The inventory lists every **top-level function and class method** of the `spnav_
 
 | Function / method                 | Line | Purpose                                                    |
 |-----------------------------------|-----:|------------------------------------------------------------|
-| `profile_name()` | 80 | The loaded profile's file name, or "" when none is loaded. |
-| `where_lines()` | 86 | The Profile Note window's three lines above Save Note (v108.198): the profile, when its note was saved (v108.195), and its images with when the last was taken. |
-| `red_header()` | 123 | The red header shown inside a window whose title bar Windows will not colour (Windows 10). |
-| `color_window()` | 134 | A red title bar with white letters, and a red border (Windows 11, v108.198); elsewhere the red `header` inside the window shows instead. True when Windows coloured the title bar. |
-| `shade_editor()` | 149 | The editor ghosted (dimmed) behind the Profile Note window while it is open (v108.198). |
-| `EditorShade.__init__()` | 171 | Over the whole of `win`, following its size. |
-| `EditorShade.cover()` | 180 | Over all of the editor, in front. |
-| `EditorShade.eventFilter()` | 186 | The editor resized: still over all of it. |
-| `note_state()` | 201 | What a note is, to tell whether it changed: its text, Important, and its images (each by its contents, caption and page). |
-| `unsaved_changes()` | 212 | What the Profile Note window holds that the note as saved does not ([] when nothing). |
-| `ask_unsaved()` | 235 | Don's warning before the Profile Note window closes with changes: "save", "close", or "" when neither was clicked (Esc and the box's × do nothing: there is no third choice). |
-| `BUTTON_GAP()` | 267 | The gap between Save Note and Close, and between Browse… and Clear, so they line up (v108.198). |
-| `note_font()` | 277 | The Profile Note window's font (v108.188): the font of the menu bar's drop-downs (Auto-Profiles, Options, Display), which is the app's text 2 points larger. |
-| `font_css_size()` | 292 | A font's size for a style sheet: "12.0pt", or "16px" for a font sized in pixels. |
-| `message_box()` | 297 | A message in the drop-downs' font (v108.194): QMessageBox's own are in the app's smaller text. |
-| `use_dropdown_font()` | 326 | Give a window the font of the menu bar's drop-downs, as the Profile Note window has (v108.192). |
-| `NoteTextEdit.__init__()` | 347 | The note's text box in the note's window `dialog`. |
-| `NoteTextEdit.lines_height()` | 352 | The box's height for `lines` lines of its font, with its padding, frame and margins (v108.195). |
-| `NoteTextEdit.sizeHint()` | 358 | v108.195: a short box when the window opens (five lines); it grows with the window. |
-| `NoteTextEdit.canInsertFromMimeData()` | 366 | Images can be pasted too. |
-| `NoteTextEdit.insertFromMimeData()` | 375 | Ctrl+V: an image is added to the screenshots, text goes into the note. |
-| `ProfileNoteDialog.__init__()` | 392 | Build the dialog for the Mapper window `win`, showing the note it has now. |
-| `ProfileNoteDialog.align_buttons()` | 499 | Browse… above Close, Clear above Save Note, Backup ▾ at the right: one width a column (v108.198; v108.200 Save Note after Close). |
-| `ProfileNoteDialog.where()` | 516 | The line of the note's images (the last of the three; the name kept from v108.195). |
-| `ProfileNoteDialog.refresh_where()` | 520 | The three lines again (an image added or removed, a caption typed). |
-| `ProfileNoteDialog.fit_to_app()` | 527 | As wide as the Mapper's window and lined up with it (v108.197). |
-| `ProfileNoteDialog.showEvent()` | 538 | Shown the first time: as wide as the Mapper's window, its title bar red, the editor ghosted. |
-| `ProfileNoteDialog.start_capture()` | 546 | Image Capture… (v108.197): the prompt, and each Print Screen saved into the note. |
-| `ProfileNoteDialog.done()` | 552 | Closed (Save Note or Close): a capture still running ends (its images are saved), the images opened in Windows are no longer watched, and the editor is itself again. |
-| `ProfileNoteDialog.unsaved_changes()` | 568 | What this window holds that the note as saved does not (v108.199; [] when nothing). |
-| `ProfileNoteDialog.reject()` | 574 | Close, Esc or the title bar's ×: with changes not saved, Don's warning first (v108.199): Save saves them and closes, Close closes without them. |
-| `ProfileNoteDialog.save()` | 586 | Save Note: keep the text, Important and the screenshots, write them to the profile file, and close. |
-| `write_loaded_note()` | 593 | Write the loaded profile's note (text and screenshots) into its file; returns the status line. |
-| `save_note()` | 632 | Give the loaded profile this note, and write it into the profile's file. True when written. |
-| `note_read_here()` | 650 | True when the loaded profile's note has been opened on this PC before (v108.189). |
-| `remember_note_read()` | 658 | Remember on this PC that the loaded profile's note has been opened (v108.189). |
-| `open_profile_note()` | 681 | Open the note's dialog; opening it counts as having read the note (the flash ends), here and at the next starts on this PC. |
-| `take_note_from_profile()` | 692 | A profile is being put into the window: take its note (not yet shown; see note_loaded()). |
-| `note_loaded()` | 699 | After a load: the note counts as read when it has been opened on this PC before (v108.189). |
-| `refresh_note()` | 709 | Show the note's state on the profile name: its flash or colour, its tip, and the tray's tip. |
-| `_flash_tick()` | 728 | Twice a second while an important note is unread: the profile name's other colour. |
-| `_name_pressed()` | 735 | A click on the profile name: the note while it flashes, else the target list (a right-click: neither). |
-| `_name_right_clicked()` | 748 | A right-click on the profile name opens the note. |
-| `install_profile_note()` | 758 | Give the Mapper window its note: no note yet, the flash timer, and the profile name's clicks. |
-| `add_profile_note_option()` | 775 | Add Options > Profile Note… |
+| `profile_name()` | 79 | The loaded profile's file name, or "" when none is loaded. |
+| `where_lines()` | 85 | The Profile Note window's three lines above Save Note (v108.198): the profile, when its note was saved (v108.195), and its images with when the last was taken. |
+| `red_header()` | 122 | The red header shown inside a window whose title bar Windows will not colour (Windows 10). |
+| `color_window()` | 133 | A red title bar with white letters, and a red border (Windows 11, v108.198); elsewhere the red `header` inside the window shows instead. True when Windows coloured the title bar. |
+| `shade_editor()` | 148 | The editor ghosted (dimmed) behind the Profile Note window while it is open (v108.198). |
+| `EditorShade.__init__()` | 170 | Over the whole of `win`, following its size. |
+| `EditorShade.cover()` | 179 | Over all of the editor, in front. |
+| `EditorShade.eventFilter()` | 185 | The editor resized: still over all of it. |
+| `note_state()` | 200 | What a note is, to tell whether it changed: its text, Important, and its images (each by its contents, caption and page). |
+| `unsaved_changes()` | 211 | What the Profile Note window holds that the note as saved does not ([] when nothing). |
+| `ask_unsaved()` | 234 | Don's warning before the Profile Note window closes with changes: "save", "close", or "" when neither was clicked (Esc and the box's × do nothing: there is no third choice). |
+| `BUTTON_GAP()` | 266 | The gap between Save Note and Close, and between Browse… and Clear, so they line up (v108.198). |
+| `note_font()` | 276 | The Profile Note window's font (v108.188): the font of the menu bar's drop-downs (Auto-Profiles, Options, Display), which is the app's text 2 points larger. |
+| `font_css_size()` | 291 | A font's size for a style sheet: "12.0pt", or "16px" for a font sized in pixels. |
+| `message_box()` | 296 | A message in the drop-downs' font (v108.194): QMessageBox's own are in the app's smaller text. |
+| `use_dropdown_font()` | 331 | Give a window the font of the menu bar's drop-downs, as the Profile Note window has (v108.192). |
+| `NoteTextEdit.__init__()` | 352 | The note's text box in the note's window `dialog`. |
+| `NoteTextEdit.lines_height()` | 357 | The box's height for `lines` lines of its font, with its padding, frame and margins (v108.195). |
+| `NoteTextEdit.sizeHint()` | 363 | v108.195: a short box when the window opens (five lines); it grows with the window. |
+| `NoteTextEdit.canInsertFromMimeData()` | 371 | Images can be pasted too. |
+| `NoteTextEdit.insertFromMimeData()` | 380 | Ctrl+V: an image is added to the screenshots, text goes into the note. |
+| `ProfileNoteDialog.__init__()` | 397 | Build the dialog for the Mapper window `win`, showing the note it has now. |
+| `ProfileNoteDialog.align_buttons()` | 504 | Browse… above Close, Clear above Save Note, Backup ▾ at the right: one width a column (v108.198; v108.200 Save Note after Close). |
+| `ProfileNoteDialog.where()` | 521 | The line of the note's images (the last of the three; the name kept from v108.195). |
+| `ProfileNoteDialog.refresh_where()` | 525 | The three lines again (an image added or removed, a caption typed). |
+| `ProfileNoteDialog.fit_to_app()` | 532 | As wide as the Mapper's window and lined up with it (v108.197). |
+| `ProfileNoteDialog.showEvent()` | 543 | Shown the first time: as wide as the Mapper's window, its title bar red, the editor ghosted. |
+| `ProfileNoteDialog.start_capture()` | 551 | Image Capture… (v108.197): the prompt, and each Print Screen saved into the note. |
+| `ProfileNoteDialog.done()` | 557 | Closed (Save Note or Close): a capture still running ends (its images are saved), the images opened in Windows are no longer watched, and the editor is itself again. |
+| `ProfileNoteDialog.unsaved_changes()` | 573 | What this window holds that the note as saved does not (v108.199; [] when nothing). |
+| `ProfileNoteDialog.reject()` | 579 | Close, Esc or the title bar's ×: with changes not saved, Don's warning first (v108.199): Save saves them and closes, Close closes without them. |
+| `ProfileNoteDialog.save()` | 591 | Save Note: keep the text, Important and the screenshots, write them to the profile file, and close. |
+| `write_loaded_note()` | 598 | Write the loaded profile's note (text and screenshots) into its file; returns the status line. |
+| `save_note()` | 637 | Give the loaded profile this note, and write it into the profile's file. True when written. |
+| `note_read_here()` | 655 | True when the loaded profile's note has been opened on this PC before (v108.189). |
+| `remember_note_read()` | 663 | Remember on this PC that the loaded profile's note has been opened (v108.189). |
+| `open_profile_note()` | 686 | Open the note's dialog; opening it counts as having read the note (the flash ends), here and at the next starts on this PC. |
+| `take_note_from_profile()` | 697 | A profile is being put into the window: take its note (not yet shown; see note_loaded()). |
+| `note_loaded()` | 704 | After a load: the note counts as read when it has been opened on this PC before (v108.189). |
+| `refresh_note()` | 714 | Show the note's state on the profile name: its flash or colour, its tip, and the tray's tip. |
+| `_flash_tick()` | 733 | Twice a second while an important note is unread: the profile name's other colour. |
+| `_name_pressed()` | 740 | A click on the profile name: the note while it flashes, else the target list (a right-click: neither). |
+| `_name_right_clicked()` | 753 | A right-click on the profile name opens the note. |
+| `install_profile_note()` | 763 | Give the Mapper window its note: no note yet, the flash timer, and the profile name's clicks. |
+| `add_profile_note_option()` | 780 | Add Options > Profile Note… |
 
 </div>
 
@@ -862,73 +867,73 @@ The inventory lists every **top-level function and class method** of the `spnav_
 | `pixmap_of()` | 168 | The image as a QPixmap (the last few are kept decoded); a null QPixmap when it cannot be decoded. |
 | `ROW_GAP()` | 178 | The gap between the Profile Note window's lines, the same everywhere (v108.198). |
 | `thumbnail_of()` | 183 | The image scaled to fit `width` x `height` (kept), or a null QPixmap. |
-| `png_bytes()` | 195 | The PNG bytes of a QImage (b"" when it cannot be written). |
-| `image_from_qimage()` | 205 | A note image from a QImage (a screenshot or a pasted image), at the screen's own resolution (v108.203: "Save the image at half size" removed), or None when it is empty. |
-| `image_from_file()` | 213 | A note image from a PNG or JPEG file (kept as it is), or None. |
-| `images_from_mime()` | 227 | The images a clipboard or drop holds: a note's copy (with captions), an image, or image files. |
-| `clipboard_images()` | 255 | The images on the clipboard ([] when it holds none). |
-| `copy_to_clipboard()` | 261 | Put images on the clipboard: for another note (with captions), and the first as an image. |
-| `open_in_windows()` | 274 | Open the image in Windows' own viewer (Photos, or the program set for PNG/JPEG files). |
-| `_stamp()` | 299 | (modified time, size) of a file, or None when it is not there. |
-| `watch_edits()` | 308 | Watch `path`, opened in Windows for the image `image` of the Profile Note window `owner`. |
-| `check_edits()` | 321 | Look at the files opened in Windows: an edited one replaces its image. The images updated. |
-| `picture_edited()` | 339 | The image `image` (in the window's list) becomes `data`, edited in Windows. True when it did. |
-| `add_note_images()` | 371 | Add images to the loaded profile's note and write it into the profile file at once. |
-| `NoteThumb.__init__()` | 395 | Build the tile for `image`, the `index`th image of `strip`'s dialog. |
-| `NoteThumb._picture_pressed()` | 452 | A click on the image ticks (or unticks) it (v108.195); a right-click opens its menu. |
-| `NoteThumb._picture_double_clicked()` | 461 | A double-click opens the image; its first click's tick is taken back. |
-| `NoteThumb._selected()` | 466 | Ticked or unticked: the green frame, and its set's other pages with it. |
-| `NoteThumb._show_selected()` | 473 | A selected tile has a green frame, a page of a set a double one (v108.200); the same room unselected, so nothing moves. |
-| `NoteThumb._remove_entries()` | 480 | Remove: this image; for a page of a set, this page or the whole set. |
-| `NoteThumb._set_entries()` | 491 | v108.200: adding to a set, its pages' order, taking a page out, joining images into one. |
-| `NoteThumb._menu()` | 522 | Right-click: what can be done with this image. |
-| `NoteThumbStrip.__init__()` | 562 | Build the strip for the note dialog `dialog`, showing (and changing) the list `images`. |
-| `NoteThumbStrip.refresh()` | 656 | Show the images again (after one was added or removed); the selected stay selected (v108.200). |
-| `NoteThumbStrip.summary()` | 687 | '3 images (4.2 MB)', for the window's bottom line ("" when there are none). |
-| `NoteThumbStrip.thumb_size()` | 696 | (width, height) of a thumbnail's image (v108.198): 240 × 180 (P() pixels), wider when an image's date, time and page need more room in the window's font. The same for every tile. |
-| `NoteThumbStrip.tile_height()` | 712 | A tile's height in the window's font: its image, its caption and when it was taken (v108.195). |
-| `NoteThumbStrip.fit_height()` | 728 | Make the row of images tall enough to show all of each tile, with the scroll bar under it. |
-| `NoteThumbStrip.wheel_scroll()` | 739 | The mouse wheel (v108.200): a notch (120) scrolls the row one thumbnail; toward you, to the right. |
-| `NoteThumbStrip.changed()` | 749 | An image or a caption changed: the window's bottom line (Save Note writes it). |
-| `NoteThumbStrip.say()` | 756 | A line under the buttons: what the last action did. |
-| `NoteThumbStrip.selection_changed()` | 761 | Enable the buttons that need images or a selection. |
-| `NoteThumbStrip.select_all_or_none()` | 771 | Select All; when every image is selected already, Select None (v108.197). |
-| `NoteThumbStrip.members()` | 784 | The indexes of the images in the set of the `index`th one (just it, outside a set). |
-| `NoteThumbStrip.select_set()` | 791 | Select (or unselect) an image, and the other pages of its set with it (v108.191). |
-| `NoteThumbStrip.set_caption()` | 802 | The caption of one image (v108.197: each its own; Save Note writes it). |
-| `NoteThumbStrip.edit_caption()` | 813 | A double-click on a caption: a small window to type it. The caption, or None when cancelled. |
-| `NoteThumbStrip.selected()` | 822 | The indexes of the selected images. |
-| `NoteThumbStrip._first_selected()` | 826 | The first selected image's index, else 0. |
-| `NoteThumbStrip.chosen()` | 831 | The selected images, else all of them. |
-| `NoteThumbStrip.add()` | 837 | Add images to the note (Save Note writes them); says what was added. |
-| `NoteThumbStrip.clicked()` | 850 | The index of the thumbnail the user ticked last (None: none, or Select All/None). |
-| `NoteThumbStrip.clicked()` | 855 | A thumbnail ticked (or None): its blink starts when it is a page of a set, else stops. |
-| `NoteThumbStrip._blinking_index()` | 860 | The page that blinks: the one clicked, while it and its set are selected. |
-| `NoteThumbStrip._update_blink()` | 869 | Start the blink on the page clicked, or stop it (its frame as selected again). |
-| `NoteThumbStrip._blink()` | 893 | One turn of the blink: yellow, then green, and so on. |
-| `NoteThumbStrip.scroll_to()` | 905 | Bring the `index`th thumbnail into view, once the row has been laid out with it. |
-| `NoteThumbStrip.scroll_to_mark()` | 914 | Bring the thumbnail of the image `mark` into view (None when it is not in the row). |
-| `NoteThumbStrip._scroll_now()` | 919 | The scroll itself: the target thumbnail fully in view, at the right when it is the last. |
-| `NoteThumbStrip.add_files()` | 933 | Add Image…: PNG or JPEG files (v108.200: `into`, the index of an image: into its set). |
-| `NoteThumbStrip.paste()` | 948 | Paste the clipboard's image(s) (v108.200: `into`, the index of an image: into its set). |
-| `NoteThumbStrip._set_changed()` | 959 | The sets changed: put them right, show them again, and say so (Save Note writes them). |
-| `NoteThumbStrip.add_to_set()` | 966 | Images added to the set of the `index`th image, after its last page; an image in no set and they become a new set. The merge report. |
-| `NoteThumbStrip.move_page()` | 994 | A page of a set one place to the left (`step` -1) or right (+1): it swaps with its neighbour. |
-| `NoteThumbStrip.take_out_of_set()` | 1007 | A page taken out of its set: an image on its own, after the set (the set keeps the rest). |
-| `NoteThumbStrip.put_into_set()` | 1020 | An image on its own put into the set `set_id`, as its last page. |
-| `NoteThumbStrip.can_join()` | 1032 | True when two or more images are selected and they are not all one set already. |
-| `NoteThumbStrip.join_selected()` | 1040 | Join the Selected into One Set: the selected images become one set, in their order, where the first of them is. |
-| `NoteThumbStrip.view()` | 1060 | Open the `index`th image in the viewer. |
-| `NoteThumbStrip.compare()` | 1070 | Show two images side by side: the two selected, else `first` and the next. |
-| `NoteThumbStrip.remove_selected()` | 1085 | Remove (v108.201): the selected images. With a set selected (one page selects its set) and one of its pages clicked: that image alone, or all that are selected, or neither. |
-| `NoteThumbStrip.remove()` | 1099 | Remove images from the note, after asking (Save Note writes the note without them). `ask` False: asked already (v108.201); `parent`: the window the question is shown over. |
-| `NoteThumbStrip.save_file()` | 1132 | Save as File…: the image as a PNG or JPEG file. |
-| `NoteThumbStrip.copy_to_profiles()` | 1150 | Copy to Profiles…: the selected images (else all) into other profiles' notes. |
-| `caption_limit()` | 1164 | How long a caption may be typed: 120 characters (v108.200), or as long as one kept from before. |
-| `caption_prompt()` | 1169 | A small window to type an image's caption: the text, or None when cancelled (v108.197). |
-| `CopyToProfilesDialog.__init__()` | 1208 | List the profile files in the config folder but the loaded one. |
-| `CopyToProfilesDialog.chosen()` | 1268 | The paths of the ticked profiles. |
-| `copy_to_profiles()` | 1273 | Choose profiles, confirm, and copy `images` into their notes. Returns the status line ("" if not). |
+| `png_bytes()` | 199 | The PNG bytes of a QImage (b"" when it cannot be written). |
+| `image_from_qimage()` | 209 | A note image from a QImage (a screenshot or a pasted image), at the screen's own resolution (v108.203: "Save the image at half size" removed), or None when it is empty. |
+| `image_from_file()` | 217 | A note image from a PNG or JPEG file (kept as it is), or None. |
+| `images_from_mime()` | 231 | The images a clipboard or drop holds: a note's copy (with captions), an image, or image files. |
+| `clipboard_images()` | 259 | The images on the clipboard ([] when it holds none). |
+| `copy_to_clipboard()` | 265 | Put images on the clipboard: for another note (with captions), and the first as an image. |
+| `open_in_windows()` | 278 | Open the image in Windows' own viewer (Photos, or the program set for PNG/JPEG files). |
+| `_stamp()` | 303 | (modified time, size) of a file, or None when it is not there. |
+| `watch_edits()` | 312 | Watch `path`, opened in Windows for the image `image` of the Profile Note window `owner`. |
+| `check_edits()` | 325 | Look at the files opened in Windows: an edited one replaces its image. The images updated. |
+| `picture_edited()` | 343 | The image `image` (in the window's list) becomes `data`, edited in Windows. True when it did. |
+| `add_note_images()` | 375 | Add images to the loaded profile's note and write it into the profile file at once. |
+| `NoteThumb.__init__()` | 399 | Build the tile for `image`, the `index`th image of `strip`'s dialog. |
+| `NoteThumb._picture_pressed()` | 456 | A click on the image ticks (or unticks) it (v108.195); a right-click opens its menu. |
+| `NoteThumb._picture_double_clicked()` | 465 | A double-click opens the image; its first click's tick is taken back. |
+| `NoteThumb._selected()` | 470 | Ticked or unticked: the green frame, and its set's other pages with it. |
+| `NoteThumb._show_selected()` | 477 | A selected tile has a green frame, a page of a set a double one (v108.200); the same room unselected, so nothing moves. |
+| `NoteThumb._remove_entries()` | 484 | Remove: this image; for a page of a set, this page or the whole set. |
+| `NoteThumb._set_entries()` | 495 | v108.200: adding to a set, its pages' order, taking a page out, joining images into one. |
+| `NoteThumb._menu()` | 526 | Right-click: what can be done with this image. |
+| `NoteThumbStrip.__init__()` | 566 | Build the strip for the note dialog `dialog`, showing (and changing) the list `images`. |
+| `NoteThumbStrip.refresh()` | 660 | Show the images again (after one was added or removed); the selected stay selected (v108.200). |
+| `NoteThumbStrip.summary()` | 691 | '3 images (4.2 MB)', for the window's bottom line ("" when there are none). |
+| `NoteThumbStrip.thumb_size()` | 700 | (width, height) of a thumbnail's image (v108.198): 240 × 180 (P() pixels), wider when an image's date, time and page need more room in the window's font. The same for every tile. |
+| `NoteThumbStrip.tile_height()` | 713 | A tile's height in the window's font: its image, its caption and when it was taken (v108.195). |
+| `NoteThumbStrip.fit_height()` | 729 | Make the row of images tall enough to show all of each tile, with the scroll bar under it. |
+| `NoteThumbStrip.wheel_scroll()` | 740 | The mouse wheel (v108.200): a notch (120) scrolls the row one thumbnail; toward you, to the right. |
+| `NoteThumbStrip.changed()` | 750 | An image or a caption changed: the window's bottom line (Save Note writes it). |
+| `NoteThumbStrip.say()` | 757 | A line under the buttons: what the last action did. |
+| `NoteThumbStrip.selection_changed()` | 762 | Enable the buttons that need images or a selection. |
+| `NoteThumbStrip.select_all_or_none()` | 772 | Select All; when every image is selected already, Select None (v108.197). |
+| `NoteThumbStrip.members()` | 785 | The indexes of the images in the set of the `index`th one (just it, outside a set). |
+| `NoteThumbStrip.select_set()` | 792 | Select (or unselect) an image, and the other pages of its set with it (v108.191). |
+| `NoteThumbStrip.set_caption()` | 803 | The caption of one image (v108.197: each its own; Save Note writes it). |
+| `NoteThumbStrip.edit_caption()` | 814 | A double-click on a caption: a small window to type it. The caption, or None when cancelled. |
+| `NoteThumbStrip.selected()` | 823 | The indexes of the selected images. |
+| `NoteThumbStrip._first_selected()` | 827 | The first selected image's index, else 0. |
+| `NoteThumbStrip.chosen()` | 832 | The selected images, else all of them. |
+| `NoteThumbStrip.add()` | 838 | Add images to the note (Save Note writes them); says what was added. |
+| `NoteThumbStrip.clicked()` | 851 | The index of the thumbnail the user ticked last (None: none, or Select All/None). |
+| `NoteThumbStrip.clicked()` | 856 | A thumbnail ticked (or None): its blink starts when it is a page of a set, else stops. |
+| `NoteThumbStrip._blinking_index()` | 861 | The page that blinks: the one clicked, while it and its set are selected. |
+| `NoteThumbStrip._update_blink()` | 870 | Start the blink on the page clicked, or stop it (its frame as selected again). |
+| `NoteThumbStrip._blink()` | 894 | One turn of the blink: yellow, then green, and so on. |
+| `NoteThumbStrip.scroll_to()` | 906 | Bring the `index`th thumbnail into view, once the row has been laid out with it. |
+| `NoteThumbStrip.scroll_to_mark()` | 915 | Bring the thumbnail of the image `mark` into view (None when it is not in the row). |
+| `NoteThumbStrip._scroll_now()` | 920 | The scroll itself: the target thumbnail fully in view, at the right when it is the last. |
+| `NoteThumbStrip.add_files()` | 934 | Add Image…: PNG or JPEG files (v108.200: `into`, the index of an image: into its set). |
+| `NoteThumbStrip.paste()` | 949 | Paste the clipboard's image(s) (v108.200: `into`, the index of an image: into its set). |
+| `NoteThumbStrip._set_changed()` | 960 | The sets changed: put them right, show them again, and say so (Save Note writes them). |
+| `NoteThumbStrip.add_to_set()` | 967 | Images added to the set of the `index`th image, after its last page; an image in no set and they become a new set. The merge report. |
+| `NoteThumbStrip.move_page()` | 995 | A page of a set one place to the left (`step` -1) or right (+1): it swaps with its neighbour. |
+| `NoteThumbStrip.take_out_of_set()` | 1008 | A page taken out of its set: an image on its own, after the set (the set keeps the rest). |
+| `NoteThumbStrip.put_into_set()` | 1021 | An image on its own put into the set `set_id`, as its last page. |
+| `NoteThumbStrip.can_join()` | 1033 | True when two or more images are selected and they are not all one set already. |
+| `NoteThumbStrip.join_selected()` | 1041 | Join the Selected into One Set: the selected images become one set, in their order, where the first of them is. |
+| `NoteThumbStrip.view()` | 1061 | Open the `index`th image in the viewer. |
+| `NoteThumbStrip.compare()` | 1071 | Show two images side by side: the two selected, else `first` and the next. |
+| `NoteThumbStrip.remove_selected()` | 1086 | Remove (v108.201): the selected images. With a set selected (one page selects its set) and one of its pages clicked: that image alone, or all that are selected, or neither. |
+| `NoteThumbStrip.remove()` | 1100 | Remove images from the note, after asking (Save Note writes the note without them). `ask` False: asked already (v108.201); `parent`: the window the question is shown over. |
+| `NoteThumbStrip.save_file()` | 1133 | Save as File…: the image as a PNG or JPEG file. |
+| `NoteThumbStrip.copy_to_profiles()` | 1151 | Copy to Profiles…: the selected images (else all) into other profiles' notes. |
+| `caption_limit()` | 1165 | How long a caption may be typed: 120 characters (v108.200), or as long as one kept from before. |
+| `caption_prompt()` | 1170 | A small window to type an image's caption: the text, or None when cancelled (v108.197). |
+| `CopyToProfilesDialog.__init__()` | 1209 | List the profile files in the config folder but the loaded one. |
+| `CopyToProfilesDialog.chosen()` | 1269 | The paths of the ticked profiles. |
+| `copy_to_profiles()` | 1274 | Choose profiles, confirm, and copy `images` into their notes. Returns the status line ("" if not). |
 
 </div>
 
@@ -938,53 +943,53 @@ The inventory lists every **top-level function and class method** of the `spnav_
 
 | Function / method                 | Line | Purpose                                                    |
 |-----------------------------------|-----:|------------------------------------------------------------|
-| `_point()` | 43 | The event's position in the widget as (x, y). |
-| `ImageCanvas.__init__()` | 57 | An empty canvas; set_pixmap() gives it an image. |
-| `ImageCanvas.picture_size()` | 70 | (width, height) of the image, (0, 0) without one. |
-| `ImageCanvas.view_size()` | 76 | (width, height) of the canvas. |
-| `ImageCanvas.set_pixmap()` | 80 | Show `pixmap`, the whole of it (or at the view it had, when `keep_view`). |
-| `ImageCanvas.fit_now()` | 89 | Show the whole image (at most 100%). |
-| `ImageCanvas._clamp()` | 100 | Keep the image covering the view (or centred where it is smaller). |
-| `ImageCanvas.set_view()` | 106 | Take another canvas' view (Compare, its zoom linked); does not notify. |
-| `ImageCanvas.zoom_to()` | 115 | Zoom to `zoom`, keeping the image's pixel under `point` (else the centre) in its place. |
-| `ImageCanvas.zoom_steps()` | 126 | Zoom `steps` notches in (negative: out). |
-| `ImageCanvas.actual_size()` | 130 | 100%: one image pixel to one screen pixel. |
-| `ImageCanvas._notify()` | 134 | Tell the window (and a linked canvas) that the view changed. |
-| `ImageCanvas.paintEvent()` | 140 | The image at its zoom and place, on a dark background. |
-| `ImageCanvas.resizeEvent()` | 156 | Keep the whole image shown (fit), or keep the view inside the image. |
-| `ImageCanvas.wheelEvent()` | 167 | The wheel zooms about the pointer. |
-| `ImageCanvas.mousePressEvent()` | 177 | The left button starts panning. |
-| `ImageCanvas.mouseMoveEvent()` | 183 | Panning: the image follows the mouse. |
-| `ImageCanvas.mouseReleaseEvent()` | 197 | Panning ends. |
-| `ImageCanvas.mouseDoubleClickEvent()` | 202 | The whole image, or 100% about the pointer. |
-| `_restore_geometry()` | 210 | Put the window where it was last (when that is on a connected monitor), else centred on the Mapper's. |
-| `_save_geometry()` | 243 | Remember the window's place and size. |
-| `_window_setup()` | 254 | A parentless window with the Mapper's icon (its colours and font: _window_font()). |
-| `_window_font()` | 279 | The dark colours, in the font of the menu bar's drop-downs (v108.192); once its controls are built. |
-| `_button()` | 286 | A toolbar button with its tip and action. |
-| `ImageViewer.__init__()` | 297 | A window for `images` (the note's images), showing the `index`th. |
-| `ImageViewer.show_image()` | 363 | Show the `index`th image, the whole of it. |
-| `ImageViewer._strip_index()` | 390 | (the Profile Note window's images, the index there of the image shown), or (None, -1) when the viewer was not opened from that window. |
-| `ImageViewer._strip()` | 400 | The Profile Note window's images this viewer shows, when it was opened from there. |
-| `ImageViewer._caption_typed()` | 404 | A caption typed: kept with the image and shown under its thumbnail (Save Note writes it). |
-| `ImageViewer.remove_shown()` | 411 | Remove (v108.201): the image shown, from the Profile Note window, after asking; then the next one is shown (the viewer closes when none is left). True when it was removed. |
-| `ImageViewer.step()` | 428 | The next (or previous) image. |
-| `ImageViewer._show_zoom()` | 432 | Show the zoom: Fit and the percentage. |
-| `ImageViewer.open_in_windows()` | 436 | Open the image shown in Windows' own viewer. |
-| `ImageViewer.keyPressEvent()` | 442 | ← → images, F fit, 1 100%, + − zoom, Esc closes. |
-| `ImageViewer.closeEvent()` | 465 | Remember the place and size. |
-| `CompareWindow.__init__()` | 478 | A window comparing the two images `images`. |
-| `CompareWindow.show_images()` | 516 | Put the two images in their canvases. |
-| `CompareWindow._linked()` | 524 | One canvas was zoomed or panned: the other follows while Link zoom is ticked. |
-| `CompareWindow.fit_both()` | 533 | Both images whole. |
-| `CompareWindow.actual_both()` | 538 | Both images at 100%. |
-| `CompareWindow.swap()` | 543 | The left image to the right and the right to the left. |
-| `CompareWindow.keyPressEvent()` | 548 | Esc closes; F fits both; 1 shows both at 100%. |
-| `CompareWindow.closeEvent()` | 558 | Remember the place and size. |
-| `_forget()` | 568 | The window closed: the Mapper no longer keeps it. |
-| `_keep()` | 576 | Keep the window while it is open (it has no parent), and show it in front. |
-| `open_viewer()` | 590 | Open the viewer on the `index`th of `images` (`owner`: the Profile Note window, for its captions). |
-| `open_compare()` | 595 | Open two images side by side. |
+| `_point()` | 37 | The event's position in the widget as (x, y). |
+| `ImageCanvas.__init__()` | 51 | An empty canvas; set_pixmap() gives it an image. |
+| `ImageCanvas.picture_size()` | 64 | (width, height) of the image, (0, 0) without one. |
+| `ImageCanvas.view_size()` | 70 | (width, height) of the canvas. |
+| `ImageCanvas.set_pixmap()` | 74 | Show `pixmap`, the whole of it (or at the view it had, when `keep_view`). |
+| `ImageCanvas.fit_now()` | 83 | Show the whole image (at most 100%). |
+| `ImageCanvas._clamp()` | 94 | Keep the image covering the view (or centred where it is smaller). |
+| `ImageCanvas.set_view()` | 100 | Take another canvas' view (Compare, its zoom linked); does not notify. |
+| `ImageCanvas.zoom_to()` | 109 | Zoom to `zoom`, keeping the image's pixel under `point` (else the centre) in its place. |
+| `ImageCanvas.zoom_steps()` | 120 | Zoom `steps` notches in (negative: out). |
+| `ImageCanvas.actual_size()` | 124 | 100%: one image pixel to one screen pixel. |
+| `ImageCanvas._notify()` | 128 | Tell the window (and a linked canvas) that the view changed. |
+| `ImageCanvas.paintEvent()` | 134 | The image at its zoom and place, on a dark background. |
+| `ImageCanvas.resizeEvent()` | 152 | Keep the whole image shown (fit), or keep the view inside the image. |
+| `ImageCanvas.wheelEvent()` | 163 | The wheel zooms about the pointer. |
+| `ImageCanvas.mousePressEvent()` | 173 | The left button starts panning. |
+| `ImageCanvas.mouseMoveEvent()` | 179 | Panning: the image follows the mouse. |
+| `ImageCanvas.mouseReleaseEvent()` | 193 | Panning ends. |
+| `ImageCanvas.mouseDoubleClickEvent()` | 198 | The whole image, or 100% about the pointer. |
+| `_restore_geometry()` | 206 | Put the window where it was last (when that is on a connected monitor), else centred on the Mapper's. |
+| `_save_geometry()` | 239 | Remember the window's place and size. |
+| `_window_setup()` | 250 | A parentless window with the Mapper's icon (its colours and font: _window_font()). |
+| `_window_font()` | 275 | The dark colours, in the font of the menu bar's drop-downs (v108.192); once its controls are built. |
+| `_button()` | 282 | A toolbar button with its tip and action. |
+| `ImageViewer.__init__()` | 293 | A window for `images` (the note's images), showing the `index`th. |
+| `ImageViewer.show_image()` | 359 | Show the `index`th image, the whole of it. |
+| `ImageViewer._strip_index()` | 386 | (the Profile Note window's images, the index there of the image shown), or (None, -1) when the viewer was not opened from that window. |
+| `ImageViewer._strip()` | 396 | The Profile Note window's images this viewer shows, when it was opened from there. |
+| `ImageViewer._caption_typed()` | 400 | A caption typed: kept with the image and shown under its thumbnail (Save Note writes it). |
+| `ImageViewer.remove_shown()` | 407 | Remove (v108.201): the image shown, from the Profile Note window, after asking; then the next one is shown (the viewer closes when none is left). True when it was removed. |
+| `ImageViewer.step()` | 424 | The next (or previous) image. |
+| `ImageViewer._show_zoom()` | 428 | Show the zoom: Fit and the percentage. |
+| `ImageViewer.open_in_windows()` | 432 | Open the image shown in Windows' own viewer. |
+| `ImageViewer.keyPressEvent()` | 438 | ← → images, F fit, 1 100%, + − zoom, Esc closes. |
+| `ImageViewer.closeEvent()` | 461 | Remember the place and size. |
+| `CompareWindow.__init__()` | 474 | A window comparing the two images `images`. |
+| `CompareWindow.show_images()` | 512 | Put the two images in their canvases. |
+| `CompareWindow._linked()` | 520 | One canvas was zoomed or panned: the other follows while Link zoom is ticked. |
+| `CompareWindow.fit_both()` | 529 | Both images whole. |
+| `CompareWindow.actual_both()` | 534 | Both images at 100%. |
+| `CompareWindow.swap()` | 539 | The left image to the right and the right to the left. |
+| `CompareWindow.keyPressEvent()` | 544 | Esc closes; F fits both; 1 shows both at 100%. |
+| `CompareWindow.closeEvent()` | 554 | Remember the place and size. |
+| `_forget()` | 564 | The window closed: the Mapper no longer keeps it. |
+| `_keep()` | 572 | Keep the window while it is open (it has no parent), and show it in front. |
+| `open_viewer()` | 586 | Open the viewer on the `index`th of `images` (`owner`: the Profile Note window, for its captions). |
+| `open_compare()` | 591 | Open two images side by side. |
 
 </div>
 
@@ -1090,17 +1095,17 @@ The inventory lists every **top-level function and class method** of the `spnav_
 
 | Function / method                 | Line | Purpose                                                    |
 |-----------------------------------|-----:|------------------------------------------------------------|
-| `auto_load_status_style()` | 20 | Style sheet for the Auto-Load status badge (loaded, manual, waiting). |
-| `_same_path()` | 46 | True when two paths name the same file ("" names none). |
-| `AutoProfilesMixin._init_auto_profiles()` | 67 | Set up Auto-Profiles: rules, menu, status badge and timer. |
-| `AutoProfilesMixin._ap_update_status_label()` | 88 | Show Auto-Load: Off, Manual On, the loaded profile or Waiting in the badge. |
-| `AutoProfilesMixin._ap_program_in_front()` | 111 | (window, exe path, exe name, title, product name) of the program the rules look at. |
-| `AutoProfilesMixin._inject_ap_menu()` | 129 | Build the Auto-Profiles menu in the menu bar. |
-| `AutoProfilesMixin.note_profile_edit()` | 201 | v108.171: the profile was changed in the editor; in Auto Load, offer Manual On (once). |
-| `AutoProfilesMixin.rearm_edit_warning()` | 211 | A profile was loaded or saved, or Auto Load chosen: the next change warns again. |
-| `AutoProfilesMixin._offer_manual_on()` | 215 | Ask to switch to Manual On while the profile is being edited. |
-| `AutoProfilesMixin._ap_manual_switch_to()` | 235 | Load a profile picked from Switch to…. |
-| `AutoProfilesMixin._auto_profiles_tick()` | 251 | In Auto Load, load the profile that matches the program in front. |
+| `auto_load_status_style()` | 21 | Style sheet for the Auto-Load status badge (loaded, manual, waiting). |
+| `_same_path()` | 47 | True when two paths name the same file ("" names none). |
+| `AutoProfilesMixin._init_auto_profiles()` | 68 | Set up Auto-Profiles: rules, menu, status badge and timer. |
+| `AutoProfilesMixin._ap_update_status_label()` | 89 | Show Auto-Load: Off, Manual On, the loaded profile or Waiting in the badge. |
+| `AutoProfilesMixin._ap_program_in_front()` | 112 | (window, exe path, exe name, title, product name) of the program the rules look at. |
+| `AutoProfilesMixin._inject_ap_menu()` | 130 | Build the Auto-Profiles menu in the menu bar. |
+| `AutoProfilesMixin.note_profile_edit()` | 202 | v108.171: the profile was changed in the editor; in Auto Load, offer Manual On (once). |
+| `AutoProfilesMixin.rearm_edit_warning()` | 212 | A profile was loaded or saved, or Auto Load chosen: the next change warns again. |
+| `AutoProfilesMixin._offer_manual_on()` | 216 | Ask to switch to Manual On while the profile is being edited. |
+| `AutoProfilesMixin._ap_manual_switch_to()` | 240 | Load a profile picked from Switch to…. |
+| `AutoProfilesMixin._auto_profiles_tick()` | 256 | In Auto Load, load the profile that matches the program in front. |
 
 </div>
 
@@ -1110,41 +1115,41 @@ The inventory lists every **top-level function and class method** of the `spnav_
 
 | Function / method                 | Line | Purpose                                                    |
 |-----------------------------------|-----:|------------------------------------------------------------|
-| `_icon_candidates()` | 52 | A user icon beside the app first, then the bundled one. |
-| `application_icon()` | 63 | The Mapper's icon, from resources or the single file. |
-| `_profile_label()` | 83 | The loaded JSON profile (not the foreground game/target). |
-| `refresh_title()` | 95 | Show the loaded profile in the window title and tray tip. |
-| `restore_from_taskbar()` | 116 | Show the window again: from the tray, the taskbar or a second launch. |
-| `profile_items()` | 142 | (name, path, modified) for every profile in the config folder, sorted by name. |
-| `exit_for_second_launch()` | 164 | The taskbar's Exit SpaceNavigator Mapper (a launch with --exit): exit as Options > Exit does. |
-| `show_for_second_launch()` | 175 | Another launch found this copy running: show it, in front of all windows. |
-| `fill_tray_profiles()` | 203 | The tray's Profiles submenu: every profile in the config folder, the active one checked. |
-| `activate_profile_from_tray()` | 225 | Load `path` as the active profile, as the editor's Load button does. |
-| `_add_window_controls()` | 241 | Adds the window controls (Options menu, tray icon) after the editor is built. |
-| `read_close_preference()` | 293 | True when X closes to the system tray. |
-| `write_close_preference()` | 306 | Store the Close to System Tray choice. |
-| `_set_close_preference()` | 327 | Apply and store the Close to System Tray choice. |
-| `exit_application()` | 336 | Close the window for real (not to the tray), which shuts down. |
-| `view_menu()` | 348 | The Options menu (created when missing). |
-| `_add_close_menu()` | 356 | Add Close to System Tray and prepare Exit. |
-| `_add_display_menu()` | 375 | Add the rest of Options and the Display menu. |
-| `monitor_label()` | 485 | 'Display 2 — 2560 × 1440, 100% (primary)', from Windows' own numbers when available. |
-| `_fill_positions_menu()` | 508 | One check box per connected monitor; at most one checked. |
-| `_choose_positions_monitor()` | 533 | Positions Saved: save the position on a monitor (or none). |
-| `_grown()` | 554 | A copy of a font made larger by some points. |
-| `_keep_size()` | 564 | Make the widget's current font size explicit, so a parent's change skips it. |
-| `enlarge_menu_bar_headings()` | 574 | Make the menu-bar headings (Auto-Profiles, Options, Display) `points` larger. |
-| `_menus_under()` | 595 | `menus` and all their submenus, each once. |
-| `grow_menu_fonts()` | 609 | Make each menu and submenu `points` larger than it is now. |
-| `dropdown_font()` | 622 | The font of the menu bar's drop-downs (Auto-Profiles, Options, Display); None without them. |
-| `enlarge_menu_fonts()` | 636 | Make the menu-bar menus (Auto-Profiles, Options, Display) and their submenus `points` larger. |
-| `WindowChromeMixin._init_window_chrome()` | 642 | Set up the icon, menus, tray and title effect. |
-| `WindowChromeMixin.nativeEvent()` | 655 | Answer a second launch's "show yourself" message (single_instance). |
-| `WindowChromeMixin._init_close_to_tray()` | 670 | Read the Close to System Tray choice. |
-| `WindowChromeMixin._init_display_menu()` | 677 | Build the Options and Display menus. |
-| `WindowChromeMixin.changeEvent()` | 700 | v108.151: a maximize from the keyboard (Win+Up) or snapping is undone. |
-| `WindowChromeMixin.closeEvent()` | 706 | X: hide to the tray, or shut down. |
-| `WindowChromeMixin._shutdown_on_close()` | 725 | Release keys, switch the LED off, save last_config.json and close the device. |
+| `_icon_candidates()` | 45 | A user icon beside the app first, then the bundled one. |
+| `application_icon()` | 56 | The Mapper's icon, from resources or the single file. |
+| `_profile_label()` | 76 | The loaded JSON profile (not the foreground game/target). |
+| `refresh_title()` | 88 | Show the loaded profile in the window title and tray tip. |
+| `restore_from_taskbar()` | 109 | Show the window again: from the tray, the taskbar or a second launch. |
+| `profile_items()` | 135 | (name, path, modified) for every profile in the config folder, sorted by name. |
+| `exit_for_second_launch()` | 157 | The taskbar's Exit SpaceNavigator Mapper (a launch with --exit): exit as Options > Exit does. |
+| `show_for_second_launch()` | 168 | Another launch found this copy running: show it, in front of all windows. |
+| `fill_tray_profiles()` | 196 | The tray's Profiles submenu: every profile in the config folder, the active one checked. |
+| `activate_profile_from_tray()` | 218 | Load `path` as the active profile, as the editor's Load button does. |
+| `_add_window_controls()` | 239 | Adds the window controls (Options menu, tray icon) after the editor is built. |
+| `read_close_preference()` | 291 | True when X closes to the system tray. |
+| `write_close_preference()` | 304 | Store the Close to System Tray choice. |
+| `_set_close_preference()` | 325 | Apply and store the Close to System Tray choice. |
+| `exit_application()` | 334 | Close the window for real (not to the tray), which shuts down. |
+| `view_menu()` | 346 | The Options menu (created when missing). |
+| `_add_close_menu()` | 354 | Add Close to System Tray and prepare Exit. |
+| `_add_display_menu()` | 373 | Add the rest of Options and the Display menu. |
+| `monitor_label()` | 483 | 'Display 2 — 2560 × 1440, 100% (primary)', from Windows' own numbers when available. |
+| `_fill_positions_menu()` | 506 | One check box per connected monitor; at most one checked. |
+| `_choose_positions_monitor()` | 531 | Positions Saved: save the position on a monitor (or none). |
+| `_grown()` | 552 | A copy of a font made larger by some points. |
+| `_keep_size()` | 562 | Make the widget's current font size explicit, so a parent's change skips it. |
+| `enlarge_menu_bar_headings()` | 572 | Make the menu-bar headings (Auto-Profiles, Options, Display) `points` larger. |
+| `_menus_under()` | 593 | `menus` and all their submenus, each once. |
+| `grow_menu_fonts()` | 607 | Make each menu and submenu `points` larger than it is now. |
+| `dropdown_font()` | 620 | The font of the menu bar's drop-downs (Auto-Profiles, Options, Display); None without them. |
+| `enlarge_menu_fonts()` | 634 | Make the menu-bar menus (Auto-Profiles, Options, Display) and their submenus `points` larger. |
+| `WindowChromeMixin._init_window_chrome()` | 640 | Set up the icon, menus, tray and title effect. |
+| `WindowChromeMixin.nativeEvent()` | 653 | Answer a second launch's "show yourself" message (single_instance). |
+| `WindowChromeMixin._init_close_to_tray()` | 668 | Read the Close to System Tray choice. |
+| `WindowChromeMixin._init_display_menu()` | 675 | Build the Options and Display menus. |
+| `WindowChromeMixin.changeEvent()` | 698 | v108.151: a maximize from the keyboard (Win+Up) or snapping is undone. |
+| `WindowChromeMixin.closeEvent()` | 704 | X: hide to the tray, or shut down. |
+| `WindowChromeMixin._shutdown_on_close()` | 723 | Release keys, switch the LED off, save last_config.json and close the device. |
 
 </div>
 
@@ -1154,21 +1159,21 @@ The inventory lists every **top-level function and class method** of the `spnav_
 
 | Function / method                 | Line | Purpose                                                    |
 |-----------------------------------|-----:|------------------------------------------------------------|
-| `leave_step()` | 27 | One look at the mouse: (close now, mouse has been over the menu, away since). |
-| `MenuAutoClose.__init__()` | 46 | Watch the menus of the menu bar `bar`, or (with no bar) the pop-up menu `popup`. |
-| `MenuAutoClose.start()` | 63 | A drop-down opened: start watching the mouse. |
-| `MenuAutoClose.open_menus()` | 69 | The drop-downs and submenus open now. |
-| `MenuAutoClose._bar_rect()` | 75 | The menu bar, in screen coordinates (empty for a pop-up menu). |
-| `MenuAutoClose.check()` | 81 | Look at the mouse; close the open drop-downs once it has been away long enough. True when closed. |
-| `autoclose_popup()` | 97 | Have a pop-up menu (a Bind button's) close once the mouse has been over it and left. |
-| `close_open_menus()` | 103 | Close every open drop-down (before a dialog opens: one cannot be used behind an open menu). |
-| `closes_menu()` | 119 | Mark a check-marked item whose click closes the drop-down (it opens, moves or restarts something). |
-| `stays_open()` | 125 | True for an item whose click changes a setting and leaves its drop-down open. |
-| `StayOpen.watch()` | 150 | Listen to `menu` and its submenus, those it gets later too. |
-| `StayOpen.eventFilter()` | 166 | Take a left click on a setting: trigger it, keep the menu open. |
-| `StayOpen.refresh()` | 181 | Bring `menu` and the menus it hangs from up to date after a click. |
-| `keep_open()` | 193 | Have clicks on `menu`'s settings leave it open; `owner` is a widget of the window (or the window). |
-| `install_menu_autoclose()` | 207 | Have the window's menu-bar drop-downs close once the mouse leaves them (None without a menu bar). |
+| `leave_step()` | 29 | One look at the mouse: (close now, mouse has been over the menu, away since). |
+| `MenuAutoClose.__init__()` | 48 | Watch the menus of the menu bar `bar`, or (with no bar) the pop-up menu `popup`. |
+| `MenuAutoClose.start()` | 65 | A drop-down opened: start watching the mouse. |
+| `MenuAutoClose.open_menus()` | 71 | The drop-downs and submenus open now. |
+| `MenuAutoClose._bar_rect()` | 77 | The menu bar, in screen coordinates (empty for a pop-up menu). |
+| `MenuAutoClose.check()` | 83 | Look at the mouse; close the open drop-downs once it has been away long enough. True when closed. |
+| `autoclose_popup()` | 99 | Have a pop-up menu (a Bind button's) close once the mouse has been over it and left. |
+| `close_open_menus()` | 105 | Close every open drop-down (before a dialog opens: one cannot be used behind an open menu). |
+| `closes_menu()` | 121 | Mark a check-marked item whose click closes the drop-down (it opens, moves or restarts something). |
+| `stays_open()` | 127 | True for an item whose click changes a setting and leaves its drop-down open. |
+| `StayOpen.watch()` | 152 | Listen to `menu` and its submenus, those it gets later too. |
+| `StayOpen.eventFilter()` | 168 | Take a left click on a setting: trigger it, keep the menu open. |
+| `StayOpen.refresh()` | 183 | Bring `menu` and the menus it hangs from up to date after a click. |
+| `keep_open()` | 195 | Have clicks on `menu`'s settings leave it open; `owner` is a widget of the window (or the window). |
+| `install_menu_autoclose()` | 209 | Have the window's menu-bar drop-downs close once the mouse leaves them (None without a menu bar). |
 
 </div>
 
@@ -1210,114 +1215,114 @@ The inventory lists every **top-level function and class method** of the `spnav_
 
 | Function / method                 | Line | Purpose                                                    |
 |-----------------------------------|-----:|------------------------------------------------------------|
-| `bind_enabled()` | 56 | False for a bind switched off on its menu (v108.183): it keeps its settings and sends nothing. |
-| `bind_has_output()` | 61 | True when the bind has something to send: its macro in Macro mode, else its key. |
-| `own_style()` | 95 | `declarations` for the widget itself only: ".QPushButton { ... }". |
-| `_tick_dir_ok()` | 107 | True when the axis value is on a side the Tick bind's direction allows (not at centre). |
-| `_set_ghost()` | 118 | Grey out (or restore) a Quick Bind control that the mode does not use. |
-| `_covers()` | 170 | True when a bind with `direction` works on axis side `side` ("+" or "-"). |
-| `bind_noback_from()` | 175 | A loaded bind's (NoBack +, NoBack -). |
-| `noback_on()` | 192 | True when `bind` has NoBack on axis side `side` and works on that side. |
-| `fit_noback_to_direction()` | 206 | Keep NoBack on the side(s) the bind has (v108.161). |
-| `chosen_noback_sides()` | 228 | The axis sides with NoBack on that the bind works on. |
-| `noback_names()` | 233 | The bind's NoBack as its menu names it: the direction of the way back ("-" for a POS bind). |
-| `_read_dead_value()` | 238 | Per-bind dead zone from profile data, accepting older field names. |
-| `_status_ignored()` | 249 | Key-sending status messages are not shown. |
-| `clamp_hold_ms()` | 314 | A Min Hold in ms, 0 to 500 (`default` for one that is not a number). |
-| `hold_text()` | 322 | 'Min Hold: 175ms', the width of three digits. |
-| `clamp_tap_ms()` | 327 | A Tap Dwell in ms, 0 to 200 (`default` for one that is not a number). |
-| `tap_text()` | 335 | 'Tap Dwell: 45ms', the width of three digits. |
-| `give_tip()` | 340 | Set `widget`'s hover tip and keep it to restore after a Tick-mode note. |
-| `step_glyph_px()` | 353 | The pixel size of a − / + glyph in a button `side` pixels square. |
-| `step_buttons()` | 358 | The red − and green + buttons beside Min%, Max% and DZone. |
-| `AxisPanel.__init__()` | 383 | Create an axis panel with six binds and its Quick Bind editor. |
-| `AxisPanel.eventFilter()` | 450 | Re-align the bind rows after the panel is shown, moved or resized. |
-| `AxisPanel._align_bind_rows()` | 458 | Make the bind rows end where the Quick Bind Mode box ends. |
-| `AxisPanel._build_ui()` | 471 | Lay out the Bind buttons, comments and the Quick Bind editor. |
-| `AxisPanel._change_dead()` | 722 | Step the selected bind's DZone% up or down. |
-| `AxisPanel._change_tap()` | 730 | Step the selected bind's Tap Dwell (0-200 ms); in Hold mode, its Min Hold (0-500 ms). |
-| `AxisPanel._bind_hold_ms()` | 744 | A bind's Min Hold in ms (0: none of its own). |
-| `AxisPanel._held_ms()` | 749 | How long a Hold bind's key has been down, in ms. |
-| `AxisPanel._hold_kept()` | 754 | True while a Hold bind's own Min Hold still keeps its key down (v108.187). |
-| `AxisPanel._bind_tap_ms()` | 759 | A bind's Tap Dwell (the profile's when it has none). |
-| `AxisPanel._profile_tap_ms()` | 763 | The profile's Tap Dwell: the one a bind without its own gets. |
-| `AxisPanel._change_max()` | 767 | Step the selected bind's Max% (0-100). |
-| `AxisPanel._refresh_slot_btn()` | 778 | Update a Bind button's label, colours and Bind Dir/NoBack lines. |
-| `AxisPanel._slot_style()` | 839 | The Bind button's stylesheet: selected, bound or empty. |
-| `AxisPanel._on_qb_play_change()` | 851 | Store the Macro Play choice (Once or Repeat). |
-| `AxisPanel._sync_mode_groups()` | 860 | Show the Play row for Macro, and the repeat row for Press/Repeat or a repeating macro. |
-| `AxisPanel._on_qb_repeat_change()` | 872 | Store the Repeat every (ms) choice. |
-| `AxisPanel._refresh_repeat_note()` | 881 | v108.167: say so when the Tap Dwell makes Press/Repeat tap less often than Repeat every. |
-| `AxisPanel._open_picker_for()` | 901 | Double-click: open the key picker, or the macro editor in Macro mode. |
-| `AxisPanel.reset_axis()` | 923 | Clear every bind of the axis back to the defaults. |
-| `AxisPanel._on_comment_change()` | 960 | Store a bind's comment as it is typed. |
-| `AxisPanel._edited()` | 964 | v108.171: the profile was changed here; in Auto Load the window offers Manual On. |
-| `AxisPanel._starts_action()` | 988 | True when `kind` starts what bind `idx` does (a press, a tap, a macro; a Release-only release). |
-| `AxisPanel._record()` | 994 | Axis history: note what bind `idx` just did (when recording); in a dry run, as not sent. |
-| `AxisPanel._send_combo()` | 1009 | Press or release a bind's combo (nothing in a dry run). |
-| `AxisPanel._keep_dry_states()` | 1014 | Output allowed: the dry run starts from the binds' own states when output goes off. |
-| `AxisPanel._copy_run()` | 1018 | Run every bind on copies of `states`, sending nothing; returns the copies' new states. |
-| `AxisPanel._dry_run()` | 1031 | Output off: run every bind on a copy of its state, sending nothing, recording what it would send. |
-| `AxisPanel._mark_noback_holds()` | 1035 | Run the binds without NoBack (on copies); mark each that would have started but did not. |
-| `AxisPanel.contextMenuEvent()` | 1053 | Right-click the panel (its border or an empty spot): Axis History… for this axis. |
-| `AxisPanel._show_value()` | 1067 | The axis name and its value, in the panel's border. |
-| `AxisPanel._reset_and_blink()` | 1071 | Flash the panel border amber to confirm, then reset the axis. |
-| `AxisPanel._is_top_axis()` | 1084 | True when this axis is the one moved the most just now (v108.184). |
-| `AxisPanel._toggle_motion_flash()` | 1088 | Blink the panel border while the axis moves and no keys are being sent. |
-| `AxisPanel._stop_motion_flash()` | 1106 | Stop the motion blink and restore the border (and the Bind buttons blinking with it). |
-| `AxisPanel._show_bind_menu()` | 1115 | Right-click on a Bind button: NoBack and Edit macro for the bind, Reset for the axis. |
-| `AxisPanel._bind_menu_position()` | 1254 | Where Bind button `idx`'s menu opens: its left edge at the button's right edge, level with its top. |
-| `AxisPanel._set_bind_noback()` | 1262 | Turn NoBack on or off for one bind, for the way back from axis side `side`. |
-| `AxisPanel._set_bind_enabled()` | 1270 | Switch a bind on or off (v108.183). Off, it lets go of its key and stops its macro at once. |
-| `AxisPanel._stop_bind()` | 1283 | Stop what a bind is doing: release its held key, stop its macro. |
-| `AxisPanel._bind_name()` | 1295 | A bind's name for messages: "Z Bind #2". |
-| `AxisPanel._say()` | 1299 | Show a short message in the window's status bar (nothing without one). |
-| `AxisPanel._copy_bind()` | 1306 | Copy a bind's settings and its comment (v108.181). |
-| `AxisPanel._paste_bind()` | 1311 | Replace a bind's settings and its comment with the copied bind's (v108.181). |
-| `AxisPanel._undo_paste()` | 1326 | Put the bind the last paste went into back as it was (v108.182). It may be another axis's. |
-| `AxisPanel._put_bind()` | 1340 | Give a bind these settings and this comment (a paste, or its undo). |
-| `AxisPanel._set_bind_settle()` | 1376 | Set one bind's Rebound time (0: off). |
-| `AxisPanel._refresh_bind_lines()` | 1383 | The Bind button's lines: green along the top for its Bind Dir, white along the bottom for its NoBack, toward the way back (v108.161: the opposite of the green: left for a POS bind). |
-| `AxisPanel._dir_char()` | 1422 | '+' or '-' for the side of the axis value; None at centre. |
-| `AxisPanel._hys()` | 1426 | Hysteresis percentage used when leaving a band. |
-| `AxisPanel._min_hold_ms()` | 1430 | The profile's short guard for a Hold bind without a Min Hold of its own (60 ms). |
-| `AxisPanel._hold_ignore_max()` | 1439 | True when Hold binds keep holding beyond Max%. |
-| `AxisPanel._macro_runs()` | 1446 | The macro runs of this panel, keyed by bind index. |
-| `AxisPanel._macro_running()` | 1453 | True while the bind's macro is playing (never in a dry run). |
-| `AxisPanel._start_macro()` | 1460 | Play bind `idx`'s macro unless it is still playing. True when it started (a dry run plays nothing). |
-| `AxisPanel.stop_macros()` | 1478 | Stop playing macros (one bind's, or all) and release the keys they hold. |
-| `AxisPanel.set_macro()` | 1488 | The editor's Save: the bind's new steps. |
-| `AxisPanel._open_macro_editor()` | 1495 | Open the macro editor for a bind and store the saved steps. |
-| `AxisPanel._send_tap()` | 1506 | Press a combo and release it after its Tap Dwell (0-200 ms). |
-| `AxisPanel._taps()` | 1519 | The window's TapSender, shared by its axes (made by the first one that taps). |
-| `AxisPanel._dir_ok()` | 1531 | True when the axis value is on a side the bind's direction allows. |
-| `AxisPanel._reset_noback()` | 1539 | Forget the NoBack side and highest band reached. |
-| `AxisPanel._noback_bands()` | 1547 | (start, reached_at(magnitude)) for every mapped bind on this side. |
-| `AxisPanel._advance_noback()` | 1568 | Remember the highest mapped band reached during this excursion. |
-| `AxisPanel._side_has_noback()` | 1595 | True when a mapped bind has NoBack on this side. |
-| `AxisPanel._noback_blocks()` | 1599 | True when NoBack must keep a bind starting at ``start`` quiet. |
-| `AxisPanel._settle_ms()` | 1618 | A bind's Rebound time in ms (0: off). |
-| `AxisPanel._settle_used()` | 1623 | True when Rebound applies to the bind: a Tick, or NoBack on (on `side`, or on a side it has). |
-| `AxisPanel._band_start()` | 1629 | Where the bind starts: its Tick%, or its DZone% plus Min%. |
-| `AxisPanel._reset_settle()` | 1633 | Forget every bind's Rebound state. |
-| `AxisPanel._advance_settle()` | 1638 | Take a new sample for every bind's rebound settle guard; the binds to keep quiet now. |
-| `AxisPanel._bind_minimum()` | 1678 | Where a bind starts: its DZone% plus Min%, capped at 100. |
-| `AxisPanel._tick_threshold()` | 1683 | The Tick% at which a Tick bind fires. |
-| `AxisPanel._process_bind()` | 1690 | Run one bind's mode (Hold, taps, repeat, macro) for a new axis value. |
-| `AxisPanel.update_val()` | 1834 | Take a new axis value: update the display, NoBack and every bind. |
-| `AxisPanel.clear_keys()` | 1882 | Release held keys, stop macros and clear active states. |
-| `AxisPanel._pulse_bind_button()` | 1909 | Note that a bind's band is reached while no keys are being sent: its button blinks. |
-| `AxisPanel._show_band_blink()` | 1917 | Give a Bind button its blink's grey, or its own style back. |
-| `AxisPanel._update_band_blink()` | 1924 | After a tick: start the blink of the binds whose band is now reached, end it for the others. |
-| `AxisPanel._process_one()` | 1940 | Run one bind for a new axis value: Tick here, every other mode in _process_bind. |
-| `AxisPanel._load_selected_into_qb()` | 1977 | Show the selected bind in Quick Bind: Bind Dir, Mode, Play, Repeat and values. |
-| `AxisPanel._select_slot()` | 2001 | Select a bind (click on its Bind button) and show it in Quick Bind. |
-| `AxisPanel._qb_changed()` | 2009 | Store Bind Dir and Mode from Quick Bind into the selected bind. |
-| `AxisPanel._change_min()` | 2023 | Step the selected bind's Min% (Tick% in Tick mode), 0-100. |
-| `AxisPanel._apply_selected_mode_ui()` | 2039 | Show the Quick Bind controls the selected mode uses (Tick%, Play, Repeat). |
-| `AxisPanel._keep_tap_label_width()` | 2095 | Room for the wider of "Tap Dwell: 200ms" and "Min Hold: 500ms", so the − / + beside the line do not move when the Mode changes what the line shows (v108.187). |
-| `AxisPanel.get_config()` | 2109 | Profile data for the axis: dead zone, selection and six binds. |
-| `AxisPanel.set_config()` | 2143 | Load an axis's profile data into its six binds and refresh the panel. |
+| `bind_enabled()` | 55 | False for a bind switched off on its menu (v108.183): it keeps its settings and sends nothing. |
+| `bind_has_output()` | 60 | True when the bind has something to send: its macro in Macro mode, else its key. |
+| `own_style()` | 94 | `declarations` for the widget itself only: ".QPushButton { ... }". |
+| `_tick_dir_ok()` | 106 | True when the axis value is on a side the Tick bind's direction allows (not at centre). |
+| `_set_ghost()` | 117 | Grey out (or restore) a Quick Bind control that the mode does not use. |
+| `_covers()` | 169 | True when a bind with `direction` works on axis side `side` ("+" or "-"). |
+| `bind_noback_from()` | 174 | A loaded bind's (NoBack +, NoBack -). |
+| `noback_on()` | 191 | True when `bind` has NoBack on axis side `side` and works on that side. |
+| `fit_noback_to_direction()` | 205 | Keep NoBack on the side(s) the bind has (v108.161). |
+| `chosen_noback_sides()` | 227 | The axis sides with NoBack on that the bind works on. |
+| `noback_names()` | 232 | The bind's NoBack as its menu names it: the direction of the way back ("-" for a POS bind). |
+| `_read_dead_value()` | 237 | Per-bind dead zone from profile data, accepting older field names. |
+| `_status_ignored()` | 248 | Key-sending status messages are not shown. |
+| `clamp_hold_ms()` | 313 | A Min Hold in ms, 0 to 500 (`default` for one that is not a number). |
+| `hold_text()` | 321 | 'Min Hold: 175ms', the width of three digits. |
+| `clamp_tap_ms()` | 326 | A Tap Dwell in ms, 0 to 200 (`default` for one that is not a number). |
+| `tap_text()` | 334 | 'Tap Dwell: 45ms', the width of three digits. |
+| `give_tip()` | 339 | Set `widget`'s hover tip and keep it to restore after a Tick-mode note. |
+| `step_glyph_px()` | 352 | The pixel size of a − / + glyph in a button `side` pixels square. |
+| `step_buttons()` | 357 | The red − and green + buttons beside Min%, Max% and DZone. |
+| `AxisPanel.__init__()` | 382 | Create an axis panel with six binds and its Quick Bind editor. |
+| `AxisPanel.eventFilter()` | 449 | Re-align the bind rows after the panel is shown, moved or resized. |
+| `AxisPanel._align_bind_rows()` | 462 | Make the bind rows end where the Quick Bind Mode box ends. |
+| `AxisPanel._build_ui()` | 475 | Lay out the Bind buttons, comments and the Quick Bind editor. |
+| `AxisPanel._change_dead()` | 730 | Step the selected bind's DZone% up or down. |
+| `AxisPanel._change_tap()` | 738 | Step the selected bind's Tap Dwell (0-200 ms); in Hold mode, its Min Hold (0-500 ms). |
+| `AxisPanel._bind_hold_ms()` | 752 | A bind's Min Hold in ms (0: none of its own). |
+| `AxisPanel._held_ms()` | 757 | How long a Hold bind's key has been down, in ms. |
+| `AxisPanel._hold_kept()` | 762 | True while a Hold bind's own Min Hold still keeps its key down (v108.187). |
+| `AxisPanel._bind_tap_ms()` | 767 | A bind's Tap Dwell (the profile's when it has none). |
+| `AxisPanel._profile_tap_ms()` | 771 | The profile's Tap Dwell: the one a bind without its own gets. |
+| `AxisPanel._change_max()` | 775 | Step the selected bind's Max% (0-100). |
+| `AxisPanel._refresh_slot_btn()` | 786 | Update a Bind button's label, colours and Bind Dir/NoBack lines. |
+| `AxisPanel._slot_style()` | 847 | The Bind button's stylesheet: selected, bound or empty. |
+| `AxisPanel._on_qb_play_change()` | 859 | Store the Macro Play choice (Once or Repeat). |
+| `AxisPanel._sync_mode_groups()` | 868 | Show the Play row for Macro, and the repeat row for Press/Repeat or a repeating macro. |
+| `AxisPanel._on_qb_repeat_change()` | 880 | Store the Repeat every (ms) choice. |
+| `AxisPanel._refresh_repeat_note()` | 889 | v108.167: say so when the Tap Dwell makes Press/Repeat tap less often than Repeat every. |
+| `AxisPanel._open_picker_for()` | 909 | Double-click: open the key picker, or the macro editor in Macro mode. |
+| `AxisPanel.reset_axis()` | 931 | Clear every bind of the axis back to the defaults. |
+| `AxisPanel._on_comment_change()` | 968 | Store a bind's comment as it is typed. |
+| `AxisPanel._edited()` | 972 | v108.171: the profile was changed here; in Auto Load the window offers Manual On. |
+| `AxisPanel._starts_action()` | 996 | True when `kind` starts what bind `idx` does (a press, a tap, a macro; a Release-only release). |
+| `AxisPanel._record()` | 1002 | Axis history: note what bind `idx` just did (when recording); in a dry run, as not sent. |
+| `AxisPanel._send_combo()` | 1017 | Press or release a bind's combo (nothing in a dry run). |
+| `AxisPanel._keep_dry_states()` | 1022 | Output allowed: the dry run starts from the binds' own states when output goes off. |
+| `AxisPanel._copy_run()` | 1026 | Run every bind on copies of `states`, sending nothing; returns the copies' new states. |
+| `AxisPanel._dry_run()` | 1039 | Output off: run every bind on a copy of its state, sending nothing, recording what it would send. |
+| `AxisPanel._mark_noback_holds()` | 1043 | Run the binds without NoBack (on copies); mark each that would have started but did not. |
+| `AxisPanel.contextMenuEvent()` | 1061 | Right-click the panel (its border or an empty spot): Axis History… for this axis. |
+| `AxisPanel._show_value()` | 1075 | The axis name and its value, in the panel's border. |
+| `AxisPanel._reset_and_blink()` | 1079 | Flash the panel border amber to confirm, then reset the axis. |
+| `AxisPanel._is_top_axis()` | 1092 | True when this axis is the one moved the most just now (v108.184). |
+| `AxisPanel._toggle_motion_flash()` | 1096 | Blink the panel border while the axis moves and no keys are being sent. |
+| `AxisPanel._stop_motion_flash()` | 1114 | Stop the motion blink and restore the border (and the Bind buttons blinking with it). |
+| `AxisPanel._show_bind_menu()` | 1123 | Right-click on a Bind button: NoBack and Edit macro for the bind, Reset for the axis. |
+| `AxisPanel._bind_menu_position()` | 1262 | Where Bind button `idx`'s menu opens: its left edge at the button's right edge, level with its top. |
+| `AxisPanel._set_bind_noback()` | 1270 | Turn NoBack on or off for one bind, for the way back from axis side `side`. |
+| `AxisPanel._set_bind_enabled()` | 1278 | Switch a bind on or off (v108.183). Off, it lets go of its key and stops its macro at once. |
+| `AxisPanel._stop_bind()` | 1291 | Stop what a bind is doing: release its held key, stop its macro. |
+| `AxisPanel._bind_name()` | 1303 | A bind's name for messages: "Z Bind #2". |
+| `AxisPanel._say()` | 1307 | Show a short message in the window's status bar (nothing without one). |
+| `AxisPanel._copy_bind()` | 1314 | Copy a bind's settings and its comment (v108.181). |
+| `AxisPanel._paste_bind()` | 1319 | Replace a bind's settings and its comment with the copied bind's (v108.181). |
+| `AxisPanel._undo_paste()` | 1334 | Put the bind the last paste went into back as it was (v108.182). It may be another axis's. |
+| `AxisPanel._put_bind()` | 1348 | Give a bind these settings and this comment (a paste, or its undo). |
+| `AxisPanel._set_bind_settle()` | 1384 | Set one bind's Rebound time (0: off). |
+| `AxisPanel._refresh_bind_lines()` | 1391 | The Bind button's lines: green along the top for its Bind Dir, white along the bottom for its NoBack, toward the way back (v108.161: the opposite of the green: left for a POS bind). |
+| `AxisPanel._dir_char()` | 1430 | '+' or '-' for the side of the axis value; None at centre. |
+| `AxisPanel._hys()` | 1434 | Hysteresis percentage used when leaving a band. |
+| `AxisPanel._min_hold_ms()` | 1438 | The profile's short guard for a Hold bind without a Min Hold of its own (60 ms). |
+| `AxisPanel._hold_ignore_max()` | 1447 | True when Hold binds keep holding beyond Max%. |
+| `AxisPanel._macro_runs()` | 1454 | The macro runs of this panel, keyed by bind index. |
+| `AxisPanel._macro_running()` | 1461 | True while the bind's macro is playing (never in a dry run). |
+| `AxisPanel._start_macro()` | 1468 | Play bind `idx`'s macro unless it is still playing. True when it started (a dry run plays nothing). |
+| `AxisPanel.stop_macros()` | 1486 | Stop playing macros (one bind's, or all) and release the keys they hold. |
+| `AxisPanel.set_macro()` | 1496 | The editor's Save: the bind's new steps. |
+| `AxisPanel._open_macro_editor()` | 1503 | Open the macro editor for a bind and store the saved steps. |
+| `AxisPanel._send_tap()` | 1514 | Press a combo and release it after its Tap Dwell (0-200 ms). |
+| `AxisPanel._taps()` | 1527 | The window's TapSender, shared by its axes (made by the first one that taps). |
+| `AxisPanel._dir_ok()` | 1539 | True when the axis value is on a side the bind's direction allows. |
+| `AxisPanel._reset_noback()` | 1547 | Forget the NoBack side and highest band reached. |
+| `AxisPanel._noback_bands()` | 1555 | (start, reached_at(magnitude)) for every mapped bind on this side. |
+| `AxisPanel._advance_noback()` | 1576 | Remember the highest mapped band reached during this excursion. |
+| `AxisPanel._side_has_noback()` | 1603 | True when a mapped bind has NoBack on this side. |
+| `AxisPanel._noback_blocks()` | 1607 | True when NoBack must keep a bind starting at ``start`` quiet. |
+| `AxisPanel._settle_ms()` | 1626 | A bind's Rebound time in ms (0: off). |
+| `AxisPanel._settle_used()` | 1631 | True when Rebound applies to the bind: a Tick, or NoBack on (on `side`, or on a side it has). |
+| `AxisPanel._band_start()` | 1637 | Where the bind starts: its Tick%, or its DZone% plus Min%. |
+| `AxisPanel._reset_settle()` | 1641 | Forget every bind's Rebound state. |
+| `AxisPanel._advance_settle()` | 1646 | Take a new sample for every bind's rebound settle guard; the binds to keep quiet now. |
+| `AxisPanel._bind_minimum()` | 1686 | Where a bind starts: its DZone% plus Min%, capped at 100. |
+| `AxisPanel._tick_threshold()` | 1691 | The Tick% at which a Tick bind fires. |
+| `AxisPanel._process_bind()` | 1698 | Run one bind's mode (Hold, taps, repeat, macro) for a new axis value. |
+| `AxisPanel.update_val()` | 1842 | Take a new axis value: update the display, NoBack and every bind. |
+| `AxisPanel.clear_keys()` | 1890 | Release held keys, stop macros and clear active states. |
+| `AxisPanel._pulse_bind_button()` | 1917 | Note that a bind's band is reached while no keys are being sent: its button blinks. |
+| `AxisPanel._show_band_blink()` | 1925 | Give a Bind button its blink's grey, or its own style back. |
+| `AxisPanel._update_band_blink()` | 1932 | After a tick: start the blink of the binds whose band is now reached, end it for the others. |
+| `AxisPanel._process_one()` | 1948 | Run one bind for a new axis value: Tick here, every other mode in _process_bind. |
+| `AxisPanel._load_selected_into_qb()` | 1985 | Show the selected bind in Quick Bind: Bind Dir, Mode, Play, Repeat and values. |
+| `AxisPanel._select_slot()` | 2009 | Select a bind (click on its Bind button) and show it in Quick Bind. |
+| `AxisPanel._qb_changed()` | 2017 | Store Bind Dir and Mode from Quick Bind into the selected bind. |
+| `AxisPanel._change_min()` | 2031 | Step the selected bind's Min% (Tick% in Tick mode), 0-100. |
+| `AxisPanel._apply_selected_mode_ui()` | 2047 | Show the Quick Bind controls the selected mode uses (Tick%, Play, Repeat). |
+| `AxisPanel._keep_tap_label_width()` | 2103 | Room for the wider of "Tap Dwell: 200ms" and "Min Hold: 500ms", so the − / + beside the line do not move when the Mode changes what the line shows (v108.187). |
+| `AxisPanel.get_config()` | 2117 | Profile data for the axis: dead zone, selection and six binds. |
+| `AxisPanel.set_config()` | 2151 | Load an axis's profile data into its six binds and refresh the panel. |
 
 </div>
 
@@ -1327,21 +1332,21 @@ The inventory lists every **top-level function and class method** of the `spnav_
 
 | Function / method                 | Line | Purpose                                                    |
 |-----------------------------------|-----:|------------------------------------------------------------|
-| `KeyboardPopup.__init__()` | 81 | Build the key picker: keys, modifiers, symbols and its buttons. |
-| `KeyboardPopup._apply_modifier_font()` | 250 | Ctrl / Shift / Alt in 12 pt. |
-| `KeyboardPopup._flash_button()` | 258 | Briefly highlight a button that was clicked. |
-| `KeyboardPopup._gmods()` | 266 | The modifier tokens currently selected. |
-| `KeyboardPopup._capture_inline_default()` | 270 | Remember the button's look before it is first shown selected, to restore it later. |
-| `KeyboardPopup._apply_red()` | 287 | Show a key or modifier as selected (red). |
-| `KeyboardPopup._apply_default()` | 294 | Restore a key button's normal look. |
-| `KeyboardPopup._set_mods_enabled()` | 344 | Enable or disable the modifier buttons. |
-| `KeyboardPopup._reset_mods_no_cb()` | 360 | Clear the modifiers without triggering their handlers. |
-| `KeyboardPopup._dedupe_mods()` | 370 | The selected modifiers, each once, in Ctrl, Shift, Alt order. |
-| `KeyboardPopup._toggle_modifier()` | 374 | Add or remove a modifier from the combo. |
-| `KeyboardPopup._compose_combo()` | 385 | Combine current mods with selected key OR symbol combo. IMPORTANT: When a symbol is selected, DO NOT apply any extra modifiers from the UI. |
-| `KeyboardPopup._pick_key()` | 397 | Choose the main key of the combo. |
-| `KeyboardPopup._pick_symbol()` | 417 | Choose a symbol, as its key plus Shift when needed (the modifiers are disabled). |
-| `KeyboardPopup._clear_selection()` | 442 | Clear the key and modifiers (Clear button). |
+| `KeyboardPopup.__init__()` | 74 | Build the key picker: keys, modifiers, symbols and its buttons. |
+| `KeyboardPopup._apply_modifier_font()` | 243 | Ctrl / Shift / Alt in 12 pt. |
+| `KeyboardPopup._flash_button()` | 251 | Briefly highlight a button that was clicked. |
+| `KeyboardPopup._gmods()` | 259 | The modifier tokens currently selected. |
+| `KeyboardPopup._capture_inline_default()` | 263 | Remember the button's look before it is first shown selected, to restore it later. |
+| `KeyboardPopup._apply_red()` | 280 | Show a key or modifier as selected (red). |
+| `KeyboardPopup._apply_default()` | 287 | Restore a key button's normal look. |
+| `KeyboardPopup._set_mods_enabled()` | 337 | Enable or disable the modifier buttons. |
+| `KeyboardPopup._reset_mods_no_cb()` | 353 | Clear the modifiers without triggering their handlers. |
+| `KeyboardPopup._dedupe_mods()` | 363 | The selected modifiers, each once, in Ctrl, Shift, Alt order. |
+| `KeyboardPopup._toggle_modifier()` | 367 | Add or remove a modifier from the combo. |
+| `KeyboardPopup._compose_combo()` | 378 | Combine current mods with selected key OR symbol combo. IMPORTANT: When a symbol is selected, DO NOT apply any extra modifiers from the UI. |
+| `KeyboardPopup._pick_key()` | 390 | Choose the main key of the combo. |
+| `KeyboardPopup._pick_symbol()` | 410 | Choose a symbol, as its key plus Shift when needed (the modifiers are disabled). |
+| `KeyboardPopup._clear_selection()` | 435 | Clear the key and modifiers (Clear button). |
 
 </div>
 
@@ -1351,19 +1356,19 @@ The inventory lists every **top-level function and class method** of the `spnav_
 
 | Function / method                 | Line | Purpose                                                    |
 |-----------------------------------|-----:|------------------------------------------------------------|
-| `pick_keys()` | 25 | The key or combo chosen in the key picker, or None. |
-| `MacroEditor.__init__()` | 37 | Build the macro editor: step list, add, move, delete, Save and Cancel. |
-| `MacroEditor.steps()` | 122 | The edited steps, normalized. |
-| `MacroEditor._show_steps()` | 126 | Refill the step list and the step counter. |
-| `MacroEditor._row()` | 139 | Index of the selected step, or -1. |
-| `MacroEditor.add_step()` | 144 | Insert `step` after the selected step (at the end with none selected). |
-| `MacroEditor.add_keys()` | 154 | Add a Tap, Down or Up step with keys from the key picker. |
-| `MacroEditor.move()` | 160 | Move the selected step up or down. |
-| `MacroEditor.delete_selected()` | 169 | Delete the selected step. |
-| `MacroEditor.change_selected()` | 177 | A key step: pick its keys again. A Delay step: its wait is the Delay box. |
-| `MacroEditor._row_changed()` | 193 | Show the selected Delay step's milliseconds. |
-| `MacroEditor._delay_changed()` | 200 | Store a new duration in the selected Delay step. |
-| `MacroEditor.save()` | 207 | Accept the edited steps and close. |
+| `pick_keys()` | 17 | The key or combo chosen in the key picker, or None. |
+| `MacroEditor.__init__()` | 29 | Build the macro editor: step list, add, move, delete, Save and Cancel. |
+| `MacroEditor.steps()` | 114 | The edited steps, normalized. |
+| `MacroEditor._show_steps()` | 118 | Refill the step list and the step counter. |
+| `MacroEditor._row()` | 131 | Index of the selected step, or -1. |
+| `MacroEditor.add_step()` | 136 | Insert `step` after the selected step (at the end with none selected). |
+| `MacroEditor.add_keys()` | 146 | Add a Tap, Down or Up step with keys from the key picker. |
+| `MacroEditor.move()` | 152 | Move the selected step up or down. |
+| `MacroEditor.delete_selected()` | 161 | Delete the selected step. |
+| `MacroEditor.change_selected()` | 169 | A key step: pick its keys again. A Delay step: its wait is the Delay box. |
+| `MacroEditor._row_changed()` | 185 | Show the selected Delay step's milliseconds. |
+| `MacroEditor._delay_changed()` | 192 | Store a new duration in the selected Delay step. |
+| `MacroEditor.save()` | 199 | Accept the edited steps and close. |
 
 </div>
 
@@ -1375,21 +1380,21 @@ The inventory lists every **top-level function and class method** of the `spnav_
 |-----------------------------------|-----:|------------------------------------------------------------|
 | `AxisAlignedHeader.align_with_axes()` | 10 | Watch the axis panels so the header's right edge follows theirs. |
 | `AxisAlignedHeader.eventFilter()` | 21 | Re-align after a watched widget moves or resizes. |
-| `AxisAlignedHeader._align_right_edge()` | 27 | Limit the header's width to the axis panels' right edge. |
-| `MatchWidth.__init__()` | 48 | Watch `source`; size `targets` from its next resize on. |
-| `MatchWidth.eventFilter()` | 54 | The source was resized: the targets take its width. |
-| `MatchWidth.apply()` | 60 | Give every target the source's width; True when one changed. |
-| `ScaledHeaderButton.sizeHint()` | 85 | Size of the button's text at the current font. |
-| `BindButton.sizeHint()` | 104 | Size of the Bind button's label at the current font. |
-| `BindButton.margin()` | 113 | The blank space beside the label without the dot's room, both sides together, in pixels. |
-| `BindButton.set_side_space()` | 117 | Keep `pixels` more blank space at each side of the label (v108.180). |
-| `BindButton.mouseDoubleClickEvent()` | 132 | Emit doubleClicked (open the key picker or macro editor). |
-| `BindButton.contextMenuEvent()` | 137 | Right-click: NoBack (for the way back), Edit macro and Reset axis. |
-| `AutoModeCombo.__init__()` | 159 | The Auto Load / Manual On / Off selector. |
-| `AutoModeCombo.mode()` | 171 | The selected mode. |
-| `AutoModeCombo.setMode()` | 176 | Select a mode (Off for anything else). |
-| `AutoModeCombo.isChecked()` | 182 | True in Auto Load. |
-| `_auto_mode_from_config()` | 187 | The mode a profile stores, accepting the older true/false "auto_mode" field. |
+| `AxisAlignedHeader._align_right_edge()` | 32 | Limit the header's width to the axis panels' right edge. |
+| `MatchWidth.__init__()` | 53 | Watch `source`; size `targets` from its next resize on. |
+| `MatchWidth.eventFilter()` | 59 | The source was resized: the targets take its width. |
+| `MatchWidth.apply()` | 65 | Give every target the source's width; True when one changed. |
+| `ScaledHeaderButton.sizeHint()` | 90 | Size of the button's text at the current font. |
+| `BindButton.sizeHint()` | 109 | Size of the Bind button's label at the current font. |
+| `BindButton.margin()` | 118 | The blank space beside the label without the dot's room, both sides together, in pixels. |
+| `BindButton.set_side_space()` | 122 | Keep `pixels` more blank space at each side of the label (v108.180). |
+| `BindButton.mouseDoubleClickEvent()` | 137 | Emit doubleClicked (open the key picker or macro editor). |
+| `BindButton.contextMenuEvent()` | 142 | Right-click: NoBack (for the way back), Edit macro and Reset axis. |
+| `AutoModeCombo.__init__()` | 164 | The Auto Load / Manual On / Off selector. |
+| `AutoModeCombo.mode()` | 176 | The selected mode. |
+| `AutoModeCombo.setMode()` | 181 | Select a mode (Off for anything else). |
+| `AutoModeCombo.isChecked()` | 187 | True in Auto Load. |
+| `_auto_mode_from_config()` | 192 | The mode a profile stores, accepting the older true/false "auto_mode" field. |
 
 </div>
 
@@ -1401,74 +1406,81 @@ The inventory lists every **top-level function and class method** of the `spnav_
 
 | Function / method                 | Line | Purpose                                                    |
 |-----------------------------------|-----:|------------------------------------------------------------|
-| `_env_float()` | 10 | A number from an environment variable, or the default. |
-| `saved_view_record()` | 26 | The editor's last placement from any window_state.json layout (v1-v5). |
-| `_saved_display_screen()` | 45 | Prefer the monitor on which the Mapper was last positioned. |
-| `_screen_scale_metrics()` | 88 | Read the current screen settings in Qt logical units. |
-| `_compute_ui_scale()` | 148 | Auto-scale the control/widget sizes from screen resolution + DPI settings. |
-| `scale_limits()` | 186 | Lowest and highest interface scale allowed. |
-| `scale_from_metrics()` | 197 | The automatic layout scale for one monitor, in Qt logical units. |
-| `effective_scale()` | 233 | The layout scale: the monitor's automatic scale times the size factor (Display % and fit). |
-| `fit_factor()` | 251 | How much smaller the editor is drawn (1.0: not smaller) on a monitor with `width` x `height` Qt pixels to work in. |
-| `scaled_point_size()` | 263 | Scale a font from its \*100%\* point size using the interface preset. |
-| `scaled_explicit_point_size()` | 274 | Scale the legacy Sf() fonts consistently with the whole interface. |
-| `_apply_dynamic_scale()` | 290 | Work out the interface scale from the monitor and Display size. |
-| `S()` | 355 | Scale a pixel size by the interface scale. |
-| `P()` | 370 | A size in pixels as seen on a 2560 × 1440 monitor at Display 100%, scaled as the rest (v108.198). |
-| `Sf()` | 382 | Scale explicit title and label fonts with the interface itself. |
-| `button_padding()` | 394 | Scaled QSS padding (logical px); never alter the 100%+ appearance. |
-| `button_qss()` | 403 | Scale literal QSS button padding, including active/bound states. |
-| `_is_button()` | 423 | True for push buttons (they get their own font rules). |
-| `button_fit_height()` | 433 | Compact touch target sized alongside its text, not a fixed 26/32px floor. |
-| `readable_control_height()` | 446 | Return a font-safe height: at least `nominal_height`, and tall enough for the text. |
-| `set_readable_height()` | 473 | Fix height and retain the requested pre-style height for Qt reflow. |
-| `set_readable_square()` | 481 | Scale +/- control width with font and height without truncation. |
-| `restore_readable_height()` | 488 | Recheck after styling; a button may shrink back to its own target as well as grow. |
-| `input_padding()` | 518 | QLineEdit padding in logical pixels, scaled with fonts below 100%. |
-| `scaled_line_edit_height()` | 527 | Use text metrics rather than a native Qt sizeHint with unscaled padding. |
-| `fit_scaled_input_height()` | 544 | Set a restorable input target, after optional font overrides. |
-| `comment_widths()` | 551 | Minimum and maximum field widths based on the actual scaled font. |
-| `fit_scaled_comment_field()` | 566 | Scale axis and hardware-button comment boxes below 100%. |
-| `axis_comment_widths()` | 585 | Compact, resizable per-axis comment field limits. |
-| `fit_axis_comment_field()` | 603 | Apply a narrower axis comment column on every display preset. |
-| `fit_axis_combo_width()` | 624 | Use intrinsic item text width instead of expanding with the editor row. |
+| `_env_float()` | 12 | A number from an environment variable, or the default. |
+| `saved_view_record()` | 28 | The editor's last placement from any window_state.json layout (v1-v5). |
+| `_saved_display_screen()` | 47 | Prefer the monitor on which the Mapper was last positioned. |
+| `_screen_scale_metrics()` | 90 | Read the current screen settings in Qt logical units. |
+| `_compute_ui_scale()` | 150 | Auto-scale the control/widget sizes from screen resolution + DPI settings. |
+| `scale_limits()` | 188 | Lowest and highest interface scale allowed. |
+| `scale_from_metrics()` | 199 | The automatic layout scale for one monitor, in Qt logical units. |
+| `effective_scale()` | 235 | The layout scale: the monitor's automatic scale times the size factor (Display % and fit). |
+| `fit_factor()` | 253 | How much smaller the editor is drawn (1.0: not smaller) on a monitor with `width` x `height` Qt pixels to work in. |
+| `scaled_point_size()` | 265 | Scale a font from its \*100%\* point size using the interface preset. |
+| `scaled_explicit_point_size()` | 276 | Scale the legacy Sf() fonts consistently with the whole interface. |
+| `_apply_dynamic_scale()` | 292 | Work out the interface scale from the monitor and Display size. |
+| `S()` | 358 | Scale a pixel size by the interface scale. |
+| `P()` | 373 | A size in pixels as seen on a 2560 × 1440 monitor at Display 100%, scaled as the rest (v108.198). |
+| `Sf()` | 385 | Scale explicit title and label fonts with the interface itself. |
+| `button_padding()` | 397 | Scaled QSS padding (logical px); never alter the 100%+ appearance. |
+| `button_qss()` | 406 | Scale literal QSS button padding, including active/bound states. |
+| `_is_button()` | 426 | True for push buttons (they get their own font rules). |
+| `button_fit_height()` | 436 | Compact touch target sized alongside its text, not a fixed 26/32px floor. |
+| `readable_control_height()` | 449 | Return a font-safe height: at least `nominal_height`, and tall enough for the text. |
+| `set_readable_height()` | 476 | Fix height and retain the requested pre-style height for Qt reflow. |
+| `set_readable_square()` | 484 | Scale +/- control width with font and height without truncation. |
+| `restore_readable_height()` | 491 | Recheck after styling; a button may shrink back to its own target as well as grow. |
+| `input_padding()` | 521 | QLineEdit padding in logical pixels, scaled with fonts below 100%. |
+| `scaled_line_edit_height()` | 530 | Use text metrics rather than a native Qt sizeHint with unscaled padding. |
+| `fit_scaled_input_height()` | 547 | Set a restorable input target, after optional font overrides. |
+| `comment_widths()` | 554 | Minimum and maximum field widths based on the actual scaled font. |
+| `fit_scaled_comment_field()` | 569 | Scale axis and hardware-button comment boxes below 100%. |
+| `axis_comment_widths()` | 588 | Compact, resizable per-axis comment field limits. |
+| `fit_axis_comment_field()` | 606 | Apply a narrower axis comment column on every display preset. |
+| `fit_axis_combo_width()` | 627 | Use intrinsic item text width instead of expanding with the editor row. |
 
 </div>
 
-#### `ui/monitor_scale.py` — 14 functions
+#### `ui/monitor_scale.py` — 20 functions
 
 <div class="functions">
 
 | Function / method                 | Line | Purpose                                                    |
 |-----------------------------------|-----:|------------------------------------------------------------|
-| `native_monitors()` | 32 | [{name, dpi, primary, width, height, work_w, work_h}] in physical pixels (Windows only). |
-| `saved_home_name()` | 101 | Windows device name of the monitor the Mapper was last used on. |
-| `monitor_auto_scale()` | 124 | Same arithmetic Qt-side startup uses, from physical Win32 values. |
-| `monitor_fit()` | 139 | How much smaller the editor is drawn on this monitor (v108.151; 1.0: not smaller). |
-| `monitor_layout_scale()` | 147 | The layout scale the editor would be built with on this monitor (Display % and fit included). |
-| `screen_factors()` | 154 | {name: Qt factor}, plus the home monitor that was used. |
-| `format_factors()` | 188 | Monitor scale factors as one text line for the log. |
-| `_set_pass_through_rounding()` | 194 | Use 125%/150%/175% as-is; Qt 5 otherwise rounds them to 100%/200%. |
-| `configure_before_qapplication()` | 206 | Call after the DPI-awareness calls and before QApplication(). |
-| `_native()` | 262 | The monitor's Windows scaling as a factor (1.5 for 150%). |
-| `monitor_shape()` | 267 | A monitor's name, resolution and scaling (its work area left out: a taskbar change asks nothing). |
-| `describe_monitor()` | 272 | 'Display 2 — 1920 × 1080, 100%' for messages. |
-| `factors_in_use()` | 280 | {name: the factor Qt draws each monitor with}: ours from start-up, else its Windows scaling. |
-| `stale_monitors()` | 292 | [(monitor, why)] for the monitors the editor is drawn at the wrong size on now (v108.163). |
+| `native_monitors()` | 40 | [{name, dpi, primary, left, top, width, height, work_w, work_h}] in physical pixels (Windows only). |
+| `saved_home_name()` | 111 | Windows device name of the monitor the Mapper was last used on. |
+| `monitor_auto_scale()` | 134 | Same arithmetic Qt-side startup uses, from physical Win32 values. |
+| `monitor_fit()` | 149 | How much smaller the editor is drawn on this monitor (v108.151; 1.0: not smaller). |
+| `monitor_layout_scale()` | 157 | The layout scale the editor would be built with on this monitor (Display % and fit included). |
+| `screen_factors()` | 164 | {name: Qt factor}, plus the home monitor that was used. |
+| `format_factors()` | 198 | Monitor scale factors as one text line for the log: "\\\\.\\DISPLAY1=1.5000;...". |
+| `qt_order()` | 203 | The monitors in the order Qt makes its screens: the primary one first, then Windows' order. |
+| `factor_list()` | 208 | QT_SCREEN_SCALE_FACTORS as Qt 6 reads it: one factor per screen, in Qt's order (v108.204). |
+| `_set_pass_through_rounding()` | 217 | Use 125%/150%/175% as-is (Qt 6's default; Qt 5 rounded them to 100%/200%). |
+| `configure_before_qapplication()` | 229 | Call after the DPI-awareness calls and before QApplication(). |
+| `_native()` | 293 | The monitor's Windows scaling as a factor (1.5 for 150%). |
+| `monitor_shape()` | 298 | A monitor's name, resolution and scaling (its work area left out: a taskbar change asks nothing). |
+| `describe_monitor()` | 303 | 'Display 2 — 1920 × 1080, 100%' for messages. |
+| `factors_in_use()` | 311 | {name: the factor Qt draws each monitor with}: ours from start-up, else its Windows scaling. |
+| `stale_monitors()` | 323 | [(monitor, why)] for the monitors the editor is drawn at the wrong size on now (v108.163). |
+| `_corner_names()` | 369 | {(left, top): Windows name} of the monitors now, asked again after NAMES_KEEP_S. |
+| `forget_screen_names()` | 383 | The monitors changed: ask Windows again at the next screen_name(). |
+| `screen_name()` | 388 | A QScreen's monitor as Windows names it ("\\\\.\\DISPLAY1"), the name the Mapper's files keep. |
+| `factors_check()` | 414 | Log lines for every screen Qt drew at another factor than the one handed to it (v108.204). |
 
 </div>
 
-#### `ui/system_font.py` — 5 functions
+#### `ui/system_font.py` — 6 functions
 
 <div class="functions">
 
 | Function / method                 | Line | Purpose                                                    |
 |-----------------------------------|-----:|------------------------------------------------------------|
-| `system_dpi()` | 46 | The DPI Windows was signed in with (0 when unknown). |
-| `windows_gui_font()` | 72 | (height in pixels, face name, sign-in DPI) of Windows' default GUI font, or None. |
-| `_family_key()` | 96 | A font family name for comparing: Qt names Windows' "MS Shell Dlg" "MS Shell Dlg 2". |
-| `corrected_default_points()` | 101 | The point size Qt's default font should have, or None when Qt's is right (or unknown). |
-| `fix_stale_default_font()` | 120 | Give Qt's default font the size Windows meant; returns the new size, or None. |
+| `system_dpi()` | 47 | The DPI Windows was signed in with (0 when unknown). |
+| `windows_gui_font()` | 73 | (height in pixels, face name, sign-in DPI) of Windows' default GUI font, or None. |
+| `_family_key()` | 97 | A font family name for comparing: Qt names Windows' "MS Shell Dlg" "MS Shell Dlg 2". |
+| `font_substitute()` | 102 | The real font Windows draws for a substitute name ("MS Shell Dlg 2" -> "Tahoma"), else the name. |
+| `windows_default_font()` | 115 | (family, points) of the font Qt 5 gave the Mapper, from Windows' GUI font; None when unknown. |
+| `use_windows_gui_font()` | 132 | Give Qt the default font PyQt5 had (family and size); returns (family, points) when changed. |
 
 </div>
 
@@ -1478,18 +1490,18 @@ The inventory lists every **top-level function and class method** of the `spnav_
 
 | Function / method                 | Line | Purpose                                                    |
 |-----------------------------------|-----:|------------------------------------------------------------|
-| `prepare_full_scroll()` | 20 | Let the editor's scroll areas resize with the window. |
-| `editor_needed_size()` | 41 | Natural QMainWindow CLIENT width/height needed without axis scrollbars. |
-| `fit_controls_to_text()` | 97 | Measure styled Qt controls after construction. |
-| `_mouse_held()` | 142 | True while the left mouse button is down (a window drag). |
-| `_refit_to_screen()` | 150 | Resize the editor to fit its monitor once a drag between monitors ends. |
-| `_windows_screen()` | 191 | The monitor Windows has the window on (Qt's answer when Windows gives none). |
-| `_note()` | 198 | Write a line to the start-up log. |
-| `_screen_changed()` | 208 | Schedule a refit when the window reaches a monitor with another scale. |
-| `_watch_window_screen()` | 218 | Follow the window's monitor changes. |
-| `_ScreenWatchFilter.eventFilter()` | 231 | Start following monitor changes once the window has a native handle. |
-| `install_screen_watch()` | 238 | Install the monitor-change watch on the main window. |
-| `log_editor_fit()` | 256 | Note in startup.log the editor's natural size, its monitor's room and the fit used. |
+| `prepare_full_scroll()` | 21 | Let the editor's scroll areas resize with the window. |
+| `editor_needed_size()` | 42 | Natural QMainWindow CLIENT width/height needed without axis scrollbars. |
+| `fit_controls_to_text()` | 98 | Measure styled Qt controls after construction. |
+| `_mouse_held()` | 143 | True while the left mouse button is down (a window drag). |
+| `_refit_to_screen()` | 151 | Resize the editor to fit its monitor once a drag between monitors ends. |
+| `_windows_screen()` | 192 | The monitor Windows has the window on (Qt's answer when Windows gives none). |
+| `_note()` | 199 | Write a line to the start-up log. |
+| `_screen_changed()` | 209 | Schedule a refit when the window reaches a monitor with another scale. |
+| `_watch_window_screen()` | 219 | Follow the window's monitor changes. |
+| `_ScreenWatchFilter.eventFilter()` | 232 | Start following monitor changes once the window has a native handle. |
+| `install_screen_watch()` | 239 | Install the monitor-change watch on the main window. |
+| `log_editor_fit()` | 257 | Note in startup.log the editor's natural size, its monitor's room and the fit used. |
 
 </div>
 
@@ -1499,23 +1511,23 @@ The inventory lists every **top-level function and class method** of the `spnav_
 
 | Function / method                 | Line | Purpose                                                    |
 |-----------------------------------|-----:|------------------------------------------------------------|
-| `positions_monitor()` | 53 | The monitor checked in Display > Positions Saved ({screen_name, serial}), or None. |
-| `connected_screen()` | 61 | The connected QScreen for a monitor record, or None (no fallback). |
-| `set_positions_monitor()` | 74 | Check `screen` in Display > Positions Saved (None: uncheck). |
-| `load_window_placement()` | 94 | Read window_state.json, or an empty dict. |
-| `_view_positions()` | 106 | The saved editor positions, loaded once per window. |
-| `_monitor_positions()` | 122 | Saved editor positions, per monitor. |
-| `_position()` | 128 | The position fields of a saved record. |
-| `_screen_named()` | 134 | The connected monitor with this name, or None. |
-| `_hwnd()` | 141 | The window's native handle, or 0. |
-| `window_screen()` | 149 | The monitor the window is on, as Windows sees it (Qt's view as fallback). |
-| `save_window_placement()` | 158 | Save the editor's position on its monitor (Positions Saved). |
-| `_write_state()` | 220 | Write window_state.json. |
-| `_target_screen()` | 238 | (screen, saved position record or None for centred) for the editor about to be shown. |
-| `_saved_on()` | 261 | The editor's saved position on monitor `name`, placed on `screen`; None if not saved. |
-| `restore_window_placement()` | 267 | Place the editor on its monitor. False when there is nothing to restore. |
-| `_keep_on_target_screen()` | 311 | Move a just-restored window back if it opened on another monitor. |
-| `settle_editor_size()` | 330 | Grow the just-shown editor to hold its content. True when it was resized. |
+| `positions_monitor()` | 54 | The monitor checked in Display > Positions Saved ({screen_name, serial}), or None. |
+| `connected_screen()` | 62 | The connected QScreen for a monitor record, or None (no fallback). |
+| `set_positions_monitor()` | 75 | Check `screen` in Display > Positions Saved (None: uncheck). |
+| `load_window_placement()` | 95 | Read window_state.json, or an empty dict. |
+| `_view_positions()` | 107 | The saved editor positions, loaded once per window. |
+| `_monitor_positions()` | 123 | Saved editor positions, per monitor. |
+| `_position()` | 129 | The position fields of a saved record. |
+| `_screen_named()` | 135 | The connected monitor with this name, or None. |
+| `_hwnd()` | 142 | The window's native handle, or 0. |
+| `window_screen()` | 150 | The monitor the window is on, as Windows sees it (Qt's view as fallback). |
+| `save_window_placement()` | 159 | Save the editor's position on its monitor (Positions Saved). |
+| `_write_state()` | 221 | Write window_state.json. |
+| `_target_screen()` | 239 | (screen, saved position record or None for centred) for the editor about to be shown. |
+| `_saved_on()` | 262 | The editor's saved position on monitor `name`, placed on `screen`; None if not saved. |
+| `restore_window_placement()` | 268 | Place the editor on its monitor. False when there is nothing to restore. |
+| `_keep_on_target_screen()` | 312 | Move a just-restored window back if it opened on another monitor. |
+| `settle_editor_size()` | 331 | Grow the just-shown editor to hold its content. True when it was resized. |
 
 </div>
 
@@ -1525,10 +1537,10 @@ The inventory lists every **top-level function and class method** of the `spnav_
 
 | Function / method                 | Line | Purpose                                                    |
 |-----------------------------------|-----:|------------------------------------------------------------|
-| `screen_record()` | 4 | Name, serial number and geometry of a monitor. |
-| `select_screen()` | 14 | Prefer a physical identifier, then a unique Windows display name. |
-| `read_views()` | 30 | The saved per-view records of window_state.json. |
-| `client_rect()` | 51 | Clamp client coordinates while allowing space for the native frame. |
+| `screen_record()` | 6 | Name, serial number and geometry of a monitor. |
+| `select_screen()` | 16 | Prefer a physical identifier, then a unique Windows display name. |
+| `read_views()` | 32 | The saved per-view records of window_state.json. |
+| `client_rect()` | 53 | Clamp client coordinates while allowing space for the native frame. |
 
 </div>
 
@@ -1551,30 +1563,30 @@ The inventory lists every **top-level function and class method** of the `spnav_
 
 | Function / method                 | Line | Purpose                                                    |
 |-----------------------------------|-----:|------------------------------------------------------------|
-| `RainbowOverlay.__init__()` | 33 | Overlay that draws the title's rainbow border. |
-| `RainbowOverlay.eventFilter()` | 49 | Keep the overlay the size of its widget. |
-| `RainbowOverlay.set_wanted()` | 66 | Show or hide the overlay for good (not just between hovers). |
-| `RainbowOverlay.set_hover_phase()` | 76 | Set the animation phase and repaint. |
-| `RainbowOverlay._rainbow()` | 86 | A rainbow colour for a hue and opacity. |
-| `RainbowOverlay._orbit_gradient()` | 91 | The rotating conical gradient of the border. |
-| `RainbowOverlay.paintEvent()` | 109 | Paint the animated border. |
-| `SweepLine.__init__()` | 165 | Thin line on a Bind button (white NoBack, green Bind Dir). |
-| `SweepLine.set_sides()` | 170 | Which way the line runs from the middle: left, right or both. |
-| `SweepLine.sides()` | 177 | The sides the line covers. |
-| `SweepLine.sweep()` | 181 | (share of the half-width reached, alpha) for the current phase. |
-| `SweepLine.paintEvent()` | 192 | Paint the line from the middle out to its current reach. |
-| `ReboundBounce.bounce()` | 244 | (height above the bottom as a share of the drop, alpha) for the current phase. |
-| `ReboundBounce.radius()` | 259 | The dot's radius on a button `height` pixels high. |
-| `ReboundBounce.edge()` | 264 | How far the dot stays from the end of the button. |
-| `ReboundBounce.room()` | 269 | The width the dot takes at an end of a button `height` high, its gap to the label included. |
-| `ReboundBounce.spots()` | 273 | Where the dot is now: [(x, y, radius)] for each side, in the button's pixels. |
-| `ReboundBounce.paintEvent()` | 285 | Paint the dot at its current height at each end. |
-| `_noback_glows()` | 304 | Every shown line (NoBack and Bind Dir) on every Bind button. |
-| `_cursor_over_app()` | 316 | True when the mouse pointer is over the Mapper's window. |
-| `_title_controls()` | 331 | The widgets that get the title effect. |
-| `wire_title_effect()` | 337 | Attach the border overlay to the title. |
-| `_tick_title_effect()` | 351 | Advance the title and Bind-line animation while hovering. |
-| `install_title_effect()` | 374 | Start the title animation timer. |
+| `RainbowOverlay.__init__()` | 25 | Overlay that draws the title's rainbow border. |
+| `RainbowOverlay.eventFilter()` | 41 | Keep the overlay the size of its widget. |
+| `RainbowOverlay.set_wanted()` | 58 | Show or hide the overlay for good (not just between hovers). |
+| `RainbowOverlay.set_hover_phase()` | 68 | Set the animation phase and repaint. |
+| `RainbowOverlay._rainbow()` | 78 | A rainbow colour for a hue and opacity. |
+| `RainbowOverlay._orbit_gradient()` | 83 | The rotating conical gradient of the border. |
+| `RainbowOverlay.paintEvent()` | 101 | Paint the animated border. |
+| `SweepLine.__init__()` | 157 | Thin line on a Bind button (white NoBack, green Bind Dir). |
+| `SweepLine.set_sides()` | 162 | Which way the line runs from the middle: left, right or both. |
+| `SweepLine.sides()` | 169 | The sides the line covers. |
+| `SweepLine.sweep()` | 173 | (share of the half-width reached, alpha) for the current phase. |
+| `SweepLine.paintEvent()` | 184 | Paint the line from the middle out to its current reach. |
+| `ReboundBounce.bounce()` | 236 | (height above the bottom as a share of the drop, alpha) for the current phase. |
+| `ReboundBounce.radius()` | 251 | The dot's radius on a button `height` pixels high. |
+| `ReboundBounce.edge()` | 256 | How far the dot stays from the end of the button. |
+| `ReboundBounce.room()` | 261 | The width the dot takes at an end of a button `height` high, its gap to the label included. |
+| `ReboundBounce.spots()` | 265 | Where the dot is now: [(x, y, radius)] for each side, in the button's pixels. |
+| `ReboundBounce.paintEvent()` | 277 | Paint the dot at its current height at each end. |
+| `_noback_glows()` | 296 | Every shown line (NoBack and Bind Dir) on every Bind button. |
+| `_cursor_over_app()` | 308 | True when the mouse pointer is over the Mapper's window. |
+| `_title_controls()` | 323 | The widgets that get the title effect. |
+| `wire_title_effect()` | 329 | Attach the border overlay to the title. |
+| `_tick_title_effect()` | 343 | Advance the title and Bind-line animation while hovering. |
+| `install_title_effect()` | 366 | Start the title animation timer. |
 
 </div>
 
@@ -1720,75 +1732,75 @@ The inventory lists every **top-level function and class method** of the `spnav_
 
 | Function / method                 | Line | Purpose                                                    |
 |-----------------------------------|-----:|------------------------------------------------------------|
-| `_colour()` | 133 | The QColor of a colour name from axis_history.drawing(). |
-| `noback_note()` | 138 | The summary's NoBack part, such as " · NoBack: Bind #1 −, Bind #3 +" (empty when no bind has it). |
-| `_key_text()` | 151 | The key a bind sends, or "macro". |
-| `HistoryGraph.__init__()` | 161 | A graph of `axes` for the Axis History window `window`. |
-| `HistoryGraph.paintEvent()` | 167 | Paint the shapes of the current view. |
-| `EditorFollower.__init__()` | 220 | Watch the editor of the history window `window`. |
-| `EditorFollower.eventFilter()` | 225 | The editor moved or was resized: the attached window goes with it. |
-| `AxisHistoryWindow.__init__()` | 235 | Build the window for the Mapper window `win`. |
-| `AxisHistoryWindow.shown_axes()` | 423 | The axes shown, in the panels' order. |
-| `AxisHistoryWindow.together()` | 427 | True when the axes are drawn on one graph. |
-| `AxisHistoryWindow.seconds()` | 431 | How many seconds the graphs show (v108.187: always VIEW_S; the scroll bar goes back). |
-| `AxisHistoryWindow.ago()` | 435 | How many seconds the graphs are scrolled back from the capture's end (0: at now). |
-| `AxisHistoryWindow.attached()` | 439 | True when the window is kept joined to the editor's right side. |
-| `AxisHistoryWindow.graph()` | 444 | The first graph (each axis has its own unless One graph is chosen). |
-| `AxisHistoryWindow.set_axes()` | 448 | Show exactly `axes` (none is allowed). |
-| `AxisHistoryWindow.toggle_all()` | 457 | All: hide every axis when all six are shown, else show all six. |
-| `AxisHistoryWindow._axis_toggled()` | 461 | A check box changed. |
-| `AxisHistoryWindow._legend_toggled()` | 465 | Legend: show or hide the explanation under the graphs, and remember it. |
-| `AxisHistoryWindow._view_changed()` | 470 | Rebuild the graphs for the axes and layout chosen, and remember them. |
-| `AxisHistoryWindow._build_lanes()` | 477 | One graph per axis shown, or one for all of them. |
-| `AxisHistoryWindow._no_focus()` | 493 | No control takes the keyboard: keys the binds send land on the window, which ignores them. |
-| `AxisHistoryWindow.keyPressEvent()` | 498 | Ignore every key (Esc and Enter included): with the Target on, they come from the binds. |
-| `AxisHistoryWindow.keyReleaseEvent()` | 502 | Ignore every key release. |
-| `AxisHistoryWindow._size_lanes()` | 506 | Each graph at least LANE_LINES lines of text tall, and tall enough for a row per bind side in its labels (the window scrolls past that). |
-| `AxisHistoryWindow.now()` | 521 | The capture's end: the moment Pause was pressed, else now. |
-| `AxisHistoryWindow.view_end()` | 527 | The time at the graphs' right edge: the capture's end, less what the bar is scrolled back. |
-| `AxisHistoryWindow._history()` | 531 | The history the view reads: the copy frozen at Pause, else the live one. |
-| `AxisHistoryWindow.view()` | 537 | (samples, events) of `axis` in view. |
-| `AxisHistoryWindow.capture()` | 544 | (samples, events) of `axis` over the whole capture: the last KEEP_S seconds (v108.187). |
-| `AxisHistoryWindow.capture_events()` | 551 | The events of `axis` over the whole capture (the samples are not gone through). |
-| `AxisHistoryWindow.labelled()` | 559 | None (label the dots, unless too many) while paused; False while the graphs run: text that moves cannot be read, and the keys are listed below (v108.187). |
-| `AxisHistoryWindow.shapes()` | 564 | The shapes of a graph of `axes`, `width` × `height` pixels, for text `text_px` tall (`text_w(text)`: its width). |
-| `AxisHistoryWindow.key_rows()` | 606 | The last KEY_ROWS keys of the axes shown (key_log() rows), the newest first. |
-| `AxisHistoryWindow.keys_html()` | 611 | The keys' list as a table: rows that stand still while the graphs run (v108.187). |
-| `AxisHistoryWindow.refresh()` | 640 | Redraw the graphs, the keys' list and the summary lines. |
-| `AxisHistoryWindow.set_text_size()` | 658 | Show the window's text at `size` (one of TEXT_SIZES) × the app's text + 2 points. |
-| `AxisHistoryWindow.step_text_size()` | 687 | The next larger (+1) or smaller (-1) text size. |
-| `AxisHistoryWindow._screen()` | 692 | The screen the Mapper is on, as Windows sees it. |
-| `AxisHistoryWindow._room()` | 706 | The available area of the screen the Mapper is on (Qt pixels). |
-| `AxisHistoryWindow._screen_key()` | 711 | The name of the screen the Mapper is on: each monitor has its own place for the editor. |
-| `AxisHistoryWindow.place()` | 718 | Size the window (remembered, else most of the screen) and centre it on the Mapper's screen. |
-| `AxisHistoryWindow.remember()` | 728 | Remember the axes, layout, text size, window size, Attach to editor, Legend and where the editor goes while the window is open, for next time. |
-| `AxisHistoryWindow._rect()` | 748 | A QRect as (x, y, width, height). |
-| `AxisHistoryWindow._frame_margins()` | 753 | (left, top, right, bottom) of a window's frame around its contents; zeros before it is shown. |
-| `AxisHistoryWindow._dock_margins()` | 763 | (this window's frame margins, the pixels of the two frames laid over each other). |
-| `AxisHistoryWindow._can_dock()` | 778 | True when the editor is on screen to be joined to. |
-| `AxisHistoryWindow._dock_min_width()` | 785 | The least width the attached window's frame is given: what its controls need, at least DOCK_MIN_WIDTH. |
-| `AxisHistoryWindow._editor_geometry()` | 798 | The editor's (x, y, width, height): its frame's corner and its own size. |
-| `AxisHistoryWindow._place_beside()` | 802 | Put the window beside the editor: from its right edge to the screen's right edge, over the screen's full height. |
-| `AxisHistoryWindow.dock()` | 822 | Attach the window (v108.188): the editor goes to its place for the time the window is open (the top left of its monitor, or where it was last put then), unstretched, and the window takes the rest of the monitor at full height. |
-| `AxisHistoryWindow.follow_editor()` | 851 | The editor moved or changed size while the window is open: stay beside it, and remember that place (and a new size) as the editor's for the next time the window opens. |
-| `AxisHistoryWindow._restore_editor()` | 866 | Put the editor back where, and as large as, it was before the window opened. |
-| `AxisHistoryWindow._attach_toggled()` | 882 | Attach to editor was ticked or unticked: join the editor, or become a window of its own. |
-| `AxisHistoryWindow._settle_dock()` | 893 | Once shown, the window has its own frame: put it beside the editor again, exactly. |
-| `AxisHistoryWindow.freeze_from_button()` | 898 | The puck's Button 1 was pressed: freeze the graphs, or resume (v108.188). |
-| `AxisHistoryWindow.show_axis()` | 913 | Show the window, with `axis` among the axes shown when given. |
-| `AxisHistoryWindow.toggle_pause()` | 933 | Pause (freeze the view, a copy that outlives the rolling window) or resume. |
-| `AxisHistoryWindow.clear()` | 953 | Forget what was recorded on every axis. |
-| `AxisHistoryWindow._export_meta()` | 960 | What the chart report says about the capture: the profile, the Target, the timing, the note. |
-| `AxisHistoryWindow.export()` | 997 | Export the last KEEP_S seconds of the axes shown: a CSV file the user picks and, beside it, the chart report (.html). Returns the CSV's path, or None. |
-| `AxisHistoryWindow.hide_window()` | 1047 | Hide the window (recording stopped), remembering its view; the editor and the Target go back as they were. |
-| `AxisHistoryWindow.closeEvent()` | 1057 | Closing turns Axis History off (v108.156): recording stops and Options > Axis History is unchecked. |
-| `undock_for_close()` | 1071 | The editor is closing or hiding: put it back where, and as large as, it was before the attached Axis History window moved it aside, so that place is the one saved (v108.187). |
-| `freeze_button_pressed()` | 1081 | True when the puck's button `idx` belongs to Axis History just now (v108.188). |
-| `axis_history_on()` | 1103 | True while the axes are being recorded. |
-| `set_axis_history()` | 1108 | Options > Axis History: record all six axes (and show the window), or stop and forget. |
-| `show_axis_history()` | 1137 | Open the Axis History window (on `axis`), turning recording on when it is off. |
-| `add_axis_history_option()` | 1148 | Add the checkable Options > Axis History; it starts on when it was on at the last exit. |
-| `reopen_axis_history()` | 1170 | Reopen the window (it was open at the last exit) when the editor is on screen; True when it did. |
+| `_colour()` | 134 | The QColor of a colour name from axis_history.drawing(). |
+| `noback_note()` | 139 | The summary's NoBack part, such as " · NoBack: Bind #1 −, Bind #3 +" (empty when no bind has it). |
+| `_key_text()` | 152 | The key a bind sends, or "macro". |
+| `HistoryGraph.__init__()` | 162 | A graph of `axes` for the Axis History window `window`. |
+| `HistoryGraph.paintEvent()` | 168 | Paint the shapes of the current view. |
+| `EditorFollower.__init__()` | 221 | Watch the editor of the history window `window`. |
+| `EditorFollower.eventFilter()` | 226 | The editor moved or was resized: the attached window goes with it. |
+| `AxisHistoryWindow.__init__()` | 236 | Build the window for the Mapper window `win`. |
+| `AxisHistoryWindow.shown_axes()` | 424 | The axes shown, in the panels' order. |
+| `AxisHistoryWindow.together()` | 428 | True when the axes are drawn on one graph. |
+| `AxisHistoryWindow.seconds()` | 432 | How many seconds the graphs show (v108.187: always VIEW_S; the scroll bar goes back). |
+| `AxisHistoryWindow.ago()` | 436 | How many seconds the graphs are scrolled back from the capture's end (0: at now). |
+| `AxisHistoryWindow.attached()` | 440 | True when the window is kept joined to the editor's right side. |
+| `AxisHistoryWindow.graph()` | 445 | The first graph (each axis has its own unless One graph is chosen). |
+| `AxisHistoryWindow.set_axes()` | 449 | Show exactly `axes` (none is allowed). |
+| `AxisHistoryWindow.toggle_all()` | 458 | All: hide every axis when all six are shown, else show all six. |
+| `AxisHistoryWindow._axis_toggled()` | 462 | A check box changed. |
+| `AxisHistoryWindow._legend_toggled()` | 466 | Legend: show or hide the explanation under the graphs, and remember it. |
+| `AxisHistoryWindow._view_changed()` | 471 | Rebuild the graphs for the axes and layout chosen, and remember them. |
+| `AxisHistoryWindow._build_lanes()` | 478 | One graph per axis shown, or one for all of them. |
+| `AxisHistoryWindow._no_focus()` | 494 | No control takes the keyboard: keys the binds send land on the window, which ignores them. |
+| `AxisHistoryWindow.keyPressEvent()` | 499 | Ignore every key (Esc and Enter included): with the Target on, they come from the binds. |
+| `AxisHistoryWindow.keyReleaseEvent()` | 503 | Ignore every key release. |
+| `AxisHistoryWindow._size_lanes()` | 507 | Each graph at least LANE_LINES lines of text tall, and tall enough for a row per bind side in its labels (the window scrolls past that). |
+| `AxisHistoryWindow.now()` | 522 | The capture's end: the moment Pause was pressed, else now. |
+| `AxisHistoryWindow.view_end()` | 528 | The time at the graphs' right edge: the capture's end, less what the bar is scrolled back. |
+| `AxisHistoryWindow._history()` | 532 | The history the view reads: the copy frozen at Pause, else the live one. |
+| `AxisHistoryWindow.view()` | 538 | (samples, events) of `axis` in view. |
+| `AxisHistoryWindow.capture()` | 545 | (samples, events) of `axis` over the whole capture: the last KEEP_S seconds (v108.187). |
+| `AxisHistoryWindow.capture_events()` | 552 | The events of `axis` over the whole capture (the samples are not gone through). |
+| `AxisHistoryWindow.labelled()` | 560 | None (label the dots, unless too many) while paused; False while the graphs run: text that moves cannot be read, and the keys are listed below (v108.187). |
+| `AxisHistoryWindow.shapes()` | 565 | The shapes of a graph of `axes`, `width` × `height` pixels, for text `text_px` tall (`text_w(text)`: its width). |
+| `AxisHistoryWindow.key_rows()` | 607 | The last KEY_ROWS keys of the axes shown (key_log() rows), the newest first. |
+| `AxisHistoryWindow.keys_html()` | 612 | The keys' list as a table: rows that stand still while the graphs run (v108.187). |
+| `AxisHistoryWindow.refresh()` | 641 | Redraw the graphs, the keys' list and the summary lines. |
+| `AxisHistoryWindow.set_text_size()` | 659 | Show the window's text at `size` (one of TEXT_SIZES) × the app's text + 2 points. |
+| `AxisHistoryWindow.step_text_size()` | 688 | The next larger (+1) or smaller (-1) text size. |
+| `AxisHistoryWindow._screen()` | 693 | The screen the Mapper is on, as Windows sees it. |
+| `AxisHistoryWindow._room()` | 707 | The available area of the screen the Mapper is on (Qt pixels). |
+| `AxisHistoryWindow._screen_key()` | 712 | The name of the screen the Mapper is on: each monitor has its own place for the editor. |
+| `AxisHistoryWindow.place()` | 719 | Size the window (remembered, else most of the screen) and centre it on the Mapper's screen. |
+| `AxisHistoryWindow.remember()` | 729 | Remember the axes, layout, text size, window size, Attach to editor, Legend and where the editor goes while the window is open, for next time. |
+| `AxisHistoryWindow._rect()` | 749 | A QRect as (x, y, width, height). |
+| `AxisHistoryWindow._frame_margins()` | 754 | (left, top, right, bottom) of a window's frame around its contents; zeros before it is shown. |
+| `AxisHistoryWindow._dock_margins()` | 764 | (this window's frame margins, the pixels of the two frames laid over each other). |
+| `AxisHistoryWindow._can_dock()` | 779 | True when the editor is on screen to be joined to. |
+| `AxisHistoryWindow._dock_min_width()` | 786 | The least width the attached window's frame is given: what its controls need, at least DOCK_MIN_WIDTH. |
+| `AxisHistoryWindow._editor_geometry()` | 799 | The editor's (x, y, width, height): its frame's corner and its own size. |
+| `AxisHistoryWindow._place_beside()` | 803 | Put the window beside the editor: from its right edge to the screen's right edge, over the screen's full height. |
+| `AxisHistoryWindow.dock()` | 823 | Attach the window (v108.188): the editor goes to its place for the time the window is open (the top left of its monitor, or where it was last put then), unstretched, and the window takes the rest of the monitor at full height. |
+| `AxisHistoryWindow.follow_editor()` | 852 | The editor moved or changed size while the window is open: stay beside it, and remember that place (and a new size) as the editor's for the next time the window opens. |
+| `AxisHistoryWindow._restore_editor()` | 867 | Put the editor back where, and as large as, it was before the window opened. |
+| `AxisHistoryWindow._attach_toggled()` | 883 | Attach to editor was ticked or unticked: join the editor, or become a window of its own. |
+| `AxisHistoryWindow._settle_dock()` | 894 | Once shown, the window has its own frame: put it beside the editor again, exactly. |
+| `AxisHistoryWindow.freeze_from_button()` | 899 | The puck's Button 1 was pressed: freeze the graphs, or resume (v108.188). |
+| `AxisHistoryWindow.show_axis()` | 914 | Show the window, with `axis` among the axes shown when given. |
+| `AxisHistoryWindow.toggle_pause()` | 934 | Pause (freeze the view, a copy that outlives the rolling window) or resume. |
+| `AxisHistoryWindow.clear()` | 954 | Forget what was recorded on every axis. |
+| `AxisHistoryWindow._export_meta()` | 961 | What the chart report says about the capture: the profile, the Target, the timing, the note. |
+| `AxisHistoryWindow.export()` | 998 | Export the last KEEP_S seconds of the axes shown: a CSV file the user picks and, beside it, the chart report (.html). Returns the CSV's path, or None. |
+| `AxisHistoryWindow.hide_window()` | 1048 | Hide the window (recording stopped), remembering its view; the editor and the Target go back as they were. |
+| `AxisHistoryWindow.closeEvent()` | 1058 | Closing turns Axis History off (v108.156): recording stops and Options > Axis History is unchecked. |
+| `undock_for_close()` | 1072 | The editor is closing or hiding: put it back where, and as large as, it was before the attached Axis History window moved it aside, so that place is the one saved (v108.187). |
+| `freeze_button_pressed()` | 1082 | True when the puck's button `idx` belongs to Axis History just now (v108.188). |
+| `axis_history_on()` | 1104 | True while the axes are being recorded. |
+| `set_axis_history()` | 1109 | Options > Axis History: record all six axes (and show the window), or stop and forget. |
+| `show_axis_history()` | 1138 | Open the Axis History window (on `axis`), turning recording on when it is off. |
+| `add_axis_history_option()` | 1149 | Add the checkable Options > Axis History; it starts on when it was on at the last exit. |
+| `reopen_axis_history()` | 1171 | Reopen the window (it was open at the last exit) when the editor is on screen; True when it did. |
 
 </div>
 
@@ -1798,13 +1810,13 @@ The inventory lists every **top-level function and class method** of the `spnav_
 
 | Function / method                 | Line | Purpose                                                    |
 |-----------------------------------|-----:|------------------------------------------------------------|
-| `_note()` | 34 | Write a line to the start-up log. |
-| `_program_name()` | 44 | The program's file name (its window's title when that cannot be read). |
-| `ElevationGuard.__init__()` | 58 | For window `win`; `mapper_admin` overrides asking Windows (tests). |
-| `ElevationGuard.blocked()` | 67 | True when keys to window `hwnd` are blocked: it runs as administrator and the Mapper does not. |
-| `ElevationGuard.tick()` | 76 | Each GUI tick: keys sent to `fg` (output allowed) while it runs as administrator? |
-| `ElevationGuard.check_target()` | 100 | A target was picked: when it runs as administrator, offer the restart now. True when asked. |
-| `install_elevation_guard()` | 125 | Make the window's guard, and its Options item (Restart as / Running as Administrator). |
+| `_note()` | 35 | Write a line to the start-up log. |
+| `_program_name()` | 45 | The program's file name (its window's title when that cannot be read). |
+| `ElevationGuard.__init__()` | 59 | For window `win`; `mapper_admin` overrides asking Windows (tests). |
+| `ElevationGuard.blocked()` | 68 | True when keys to window `hwnd` are blocked: it runs as administrator and the Mapper does not. |
+| `ElevationGuard.tick()` | 77 | Each GUI tick: keys sent to `fg` (output allowed) while it runs as administrator? |
+| `ElevationGuard.check_target()` | 101 | A target was picked: when it runs as administrator, offer the restart now. True when asked. |
+| `install_elevation_guard()` | 126 | Make the window's guard, and its Options item (Restart as / Running as Administrator). |
 
 </div>
 
@@ -1844,51 +1856,51 @@ The inventory lists every **top-level function and class method** of the `spnav_
 
 | Function / method                 | Line | Purpose                                                    |
 |-----------------------------------|-----:|------------------------------------------------------------|
-| `user_folders()` | 95 | The placeholders' folders on this PC (Documents as Windows has it). |
-| `settings_file()` | 100 | The real path, on this PC, of the profile's game settings file ("" when none is chosen). |
-| `target_exe()` | 106 | The profile's target program, or "". |
-| `game_window()` | 114 | The game's window: the target window when it is still there, else the program's largest window. |
-| `screen_choices()` | 124 | [{"screen", "name", "number", "friendly", "label"}] for the connected monitors. |
-| `mapper_screen_name()` | 152 | The device name of the monitor the Mapper's window is on, or "". |
-| `screen_named()` | 163 | The connected QScreen with this device name, or None. |
-| `file_tip()` | 168 | What the settings file says, for its box's tip ("" when none is chosen). |
-| `warning_line()` | 185 | (text, amber) of the line under the settings file: Don's warning, amber when the file says fullscreen. |
-| `keep_capture_settings()` | 196 | The settings file and monitor for this profile: kept, and written into its file when changed. |
-| `looks_black()` | 224 | True when every sampled pixel is black: what exclusive fullscreen gives a screenshot. |
-| `cut_to_monitor()` | 244 | (image, cut): an image of the whole desktop cut to the chosen monitor; any other as it is. |
-| `tone()` | 264 | A double beep ("saved"), or a single low tone ("not saved"): the game is in front, the Mapper hidden. |
-| `line_up_labels()` | 304 | The rows' labels as wide as the widest (v108.198), so the boxes after them start in one line. |
-| `CaptureSettingsPanel.__init__()` | 324 | The panel for the Mapper window `win` and its loaded profile; `say(text)` shows a result. |
-| `CaptureSettingsPanel._fill_screens()` | 403 | List the monitors and choose one (see choose_screen()), then show its preview. |
-| `CaptureSettingsPanel.chosen_screen()` | 430 | The device name of the monitor chosen in the drop-down. |
-| `CaptureSettingsPanel._screen_changed()` | 435 | Another monitor chosen: remembered for this profile (the one found again: forgotten). |
-| `CaptureSettingsPanel._show_preview()` | 446 | A small image of the chosen monitor as it is now. |
-| `CaptureSettingsPanel.browse()` | 466 | Choose the game's settings file. |
-| `CaptureSettingsPanel.clear_file()` | 487 | No settings file for this profile. |
-| `CaptureSettingsPanel.real_file()` | 493 | The chosen settings file's path on this PC ("" when none). |
-| `CaptureSettingsPanel.read_file()` | 498 | Read the settings file's display mode: the warning line, and the file box's tip. |
-| `CaptureSettingsPanel.keep()` | 508 | The monitor and the file, kept for the profile (and written into its file when changed). |
-| `CaptureSettingsPanel.game_label()` | 517 | The game's name, from its settings file ("" when none). |
-| `selected_set()` | 525 | What Image Capture can add its images to (v108.200): (set id, pages) for a selected set, ("", [image]) for one selected image on its own, or None. |
-| `CapturePrompt.__init__()` | 547 | The window for the Profile Note window `note_dialog` (not modal: the game is used meanwhile). |
-| `CapturePrompt.showEvent()` | 621 | Shown: a red title bar with white letters (v108.198). |
-| `CapturePrompt._placed()` | 630 | One way of saving chosen: the others unticked (one choice of three). |
-| `CapturePrompt.place()` | 638 | How the next image is saved: IN_OWN_SET, IN_SELECTED_SET or SEPARATE (v108.200). |
-| `CapturePrompt.say()` | 646 | What the last image (or backup) did. |
-| `CapturePrompt.show_count()` | 650 | '3 images saved (pages 1 to 3 of one set).'; `places`: how each was saved (v108.200). |
-| `CapturePrompt.reject()` | 661 | Esc or the window's close button: End Capture. |
-| `CapturePrompt.closeEvent()` | 665 | Closed: End Capture (once). |
-| `capture_on()` | 675 | True while Image Capture watches the clipboard. |
-| `start_image_capture()` | 680 | Image Capture…: the prompt opens, and each image put on the clipboard is saved. The session. |
-| `_not_saved()` | 713 | An image not saved: the low tone, and why in the prompt (`why` short, kept for the line at the end). |
-| `_clipboard_told()` | 721 | The clipboard changed: read it a moment later, once (a program may set it twice in a row). |
-| `clipboard_changed()` | 736 | The clipboard changed: an image from Print Screen is saved into the note (a page of the capture's set). |
-| `_into_own_set()` | 785 | This capture's set: the next page after the last image saved in it (the first image alone stays on its own until a second comes). |
-| `_into_selected_set()` | 801 | The set selected in the Profile Note window when Image Capture… was pressed: the next page (v108.200). An image on its own selected: it becomes page 1 of a set. A full set: separate. |
-| `_tag_page()` | 819 | Make the image saved before page `page` of a set, in the note and in the window's copy. |
-| `_show_in_window()` | 829 | The image saved, in the Profile Note window's thumbnails too. |
-| `end_image_capture()` | 843 | End Capture: the clipboard is no longer watched, the prompt closes. The line saying what was saved. |
-| `install_capture()` | 887 | At start-up: no capture settings yet, no backup yet, no capture running. |
+| `user_folders()` | 96 | The placeholders' folders on this PC (Documents as Windows has it). |
+| `settings_file()` | 101 | The real path, on this PC, of the profile's game settings file ("" when none is chosen). |
+| `target_exe()` | 107 | The profile's target program, or "". |
+| `game_window()` | 115 | The game's window: the target window when it is still there, else the program's largest window. |
+| `screen_choices()` | 125 | [{"screen", "name", "number", "friendly", "label"}] for the connected monitors. |
+| `mapper_screen_name()` | 153 | The device name of the monitor the Mapper's window is on, or "". |
+| `screen_named()` | 164 | The connected QScreen with this device name, or None. |
+| `file_tip()` | 169 | What the settings file says, for its box's tip ("" when none is chosen). |
+| `warning_line()` | 186 | (text, amber) of the line under the settings file: Don's warning, amber when the file says fullscreen. |
+| `keep_capture_settings()` | 197 | The settings file and monitor for this profile: kept, and written into its file when changed. |
+| `looks_black()` | 225 | True when every sampled pixel is black: what exclusive fullscreen gives a screenshot. |
+| `cut_to_monitor()` | 245 | (image, cut): an image of the whole desktop cut to the chosen monitor; any other as it is. |
+| `tone()` | 265 | A double beep ("saved"), or a single low tone ("not saved"): the game is in front, the Mapper hidden. |
+| `line_up_labels()` | 305 | The rows' labels as wide as the widest (v108.198), so the boxes after them start in one line. |
+| `CaptureSettingsPanel.__init__()` | 319 | The panel for the Mapper window `win` and its loaded profile; `say(text)` shows a result. |
+| `CaptureSettingsPanel._fill_screens()` | 398 | List the monitors and choose one (see choose_screen()), then show its preview. |
+| `CaptureSettingsPanel.chosen_screen()` | 425 | The device name of the monitor chosen in the drop-down. |
+| `CaptureSettingsPanel._screen_changed()` | 430 | Another monitor chosen: remembered for this profile (the one found again: forgotten). |
+| `CaptureSettingsPanel._show_preview()` | 441 | A small image of the chosen monitor as it is now. |
+| `CaptureSettingsPanel.browse()` | 464 | Choose the game's settings file. |
+| `CaptureSettingsPanel.clear_file()` | 485 | No settings file for this profile. |
+| `CaptureSettingsPanel.real_file()` | 491 | The chosen settings file's path on this PC ("" when none). |
+| `CaptureSettingsPanel.read_file()` | 496 | Read the settings file's display mode: the warning line, and the file box's tip. |
+| `CaptureSettingsPanel.keep()` | 506 | The monitor and the file, kept for the profile (and written into its file when changed). |
+| `CaptureSettingsPanel.game_label()` | 515 | The game's name, from its settings file ("" when none). |
+| `selected_set()` | 523 | What Image Capture can add its images to (v108.200): (set id, pages) for a selected set, ("", [image]) for one selected image on its own, or None. |
+| `CapturePrompt.__init__()` | 545 | The window for the Profile Note window `note_dialog` (not modal: the game is used meanwhile). |
+| `CapturePrompt.showEvent()` | 619 | Shown: a red title bar with white letters (v108.198). |
+| `CapturePrompt._placed()` | 628 | One way of saving chosen: the others unticked (one choice of three). |
+| `CapturePrompt.place()` | 636 | How the next image is saved: IN_OWN_SET, IN_SELECTED_SET or SEPARATE (v108.200). |
+| `CapturePrompt.say()` | 644 | What the last image (or backup) did. |
+| `CapturePrompt.show_count()` | 648 | '3 images saved (pages 1 to 3 of one set).'; `places`: how each was saved (v108.200). |
+| `CapturePrompt.reject()` | 659 | Esc or the window's close button: End Capture. |
+| `CapturePrompt.closeEvent()` | 663 | Closed: End Capture (once). |
+| `capture_on()` | 673 | True while Image Capture watches the clipboard. |
+| `start_image_capture()` | 678 | Image Capture…: the prompt opens, and each image put on the clipboard is saved. The session. |
+| `_not_saved()` | 711 | An image not saved: the low tone, and why in the prompt (`why` short, kept for the line at the end). |
+| `_clipboard_told()` | 719 | The clipboard changed: read it a moment later, once (a program may set it twice in a row). |
+| `clipboard_changed()` | 734 | The clipboard changed: an image from Print Screen is saved into the note (a page of the capture's set). |
+| `_into_own_set()` | 783 | This capture's set: the next page after the last image saved in it (the first image alone stays on its own until a second comes). |
+| `_into_selected_set()` | 799 | The set selected in the Profile Note window when Image Capture… was pressed: the next page (v108.200). An image on its own selected: it becomes page 1 of a set. A full set: separate. |
+| `_tag_page()` | 817 | Make the image saved before page `page` of a set, in the note and in the window's copy. |
+| `_show_in_window()` | 827 | The image saved, in the Profile Note window's thumbnails too. |
+| `end_image_capture()` | 841 | End Capture: the clipboard is no longer watched, the prompt closes. The line saying what was saved. |
+| `install_capture()` | 885 | At start-up: no capture settings yet, no backup yet, no capture running. |
 
 </div>
 
@@ -1917,8 +1929,8 @@ The inventory lists every **top-level function and class method** of the `spnav_
 | `install_monitor_watch()` | 45 | Follow monitors being connected, disconnected, resized or rescaled. |
 | `_watch_screen()` | 66 | Follow one monitor's resolution and scaling. |
 | `_changed()` | 74 | A monitor came, went or changed: check once things are quiet. |
-| `check_monitors_soon()` | 81 | Check the monitors after `delay` ms (restarted by every new change). |
-| `check_monitors()` | 88 | Ask to restart when the editor is drawn at the wrong size on a monitor now. True when asked. |
+| `check_monitors_soon()` | 84 | Check the monitors after `delay` ms (restarted by every new change). |
+| `check_monitors()` | 91 | Ask to restart when the editor is drawn at the wrong size on a monitor now. True when asked. |
 
 </div>
 
@@ -1957,6 +1969,18 @@ The inventory lists every **top-level function and class method** of the `spnav_
 | `ButtonRow.widths()` | 281 | The buttons and comments with their three gaps. |
 | `ButtonRow.places()` | 286 | [(x, width)] of Button 1, its comment, Button 2 and its comment now. |
 | `ButtonRow.place()` | 293 | Put the buttons and comments in their places. |
+
+</div>
+
+#### `ui/qt_compat.py` — 3 functions
+
+<div class="functions">
+
+| Function / method                 | Line | Purpose                                                    |
+|-----------------------------------|-----:|------------------------------------------------------------|
+| `flags_int()` | 12 | The C++ "int flags" of QPainter.drawText and friends: every flag's value OR-ed together. |
+| `global_point()` | 20 | Where on the screen a mouse, context-menu or tool-tip event happened (QPoint). |
+| `local_point()` | 33 | Where in the widget a mouse, context-menu or tool-tip event happened (QPoint). |
 
 </div>
 
@@ -2029,34 +2053,34 @@ The inventory lists every **top-level function and class method** of the `spnav_
 
 | Function / method                 | Line | Purpose                                                    |
 |-----------------------------------|-----:|------------------------------------------------------------|
-| `text_width()` | 25 | The width, in pixels, of `text` in `font`. |
-| `_draw()` | 34 | Draw `text` in `rect`: still when it fits, else at the ticker's offset, twice for the loop. |
-| `TickerBox.__init__()` | 60 | A box for `text`; `placeholder` shows, muted, while there is none. |
-| `TickerBox.text()` | 74 | The text shown. |
-| `TickerBox.setText()` | 78 | Show another text, from its start. |
-| `TickerBox.text_rect()` | 85 | Where the text is drawn: inside the frame, with a little room each side. |
-| `TickerBox.scrolls()` | 90 | True when the text is wider than its room, so it moves. |
-| `TickerBox._running()` | 94 | Move the text only while it is too long and the box is shown. |
-| `TickerBox._tick()` | 106 | One step of the text. |
-| `TickerBox.sizeHint()` | 112 | One line of the font high, with the frame's room. |
-| `TickerBox.minimumSizeHint()` | 117 | As high as its size hint; any width. |
-| `TickerBox.paintEvent()` | 121 | The frame, then the text (still, or where the ticker has it). |
-| `TickerBox.showEvent()` | 130 | Shown: move the text if it is too long. |
-| `TickerBox.hideEvent()` | 135 | Hidden: stand still. |
-| `TickerBox.resizeEvent()` | 140 | Another width: the text may now fit, or no longer. |
-| `TickerBox.fontChange()` | 145 | Another font: the same. |
-| `TickerBox.mouseDoubleClickEvent()` | 149 | A double-click: the caption's own action (typing it), if any. |
-| `_Overlay.__init__()` | 160 | An overlay for `edit`, hidden until its caption scrolls. |
-| `_Overlay.paintEvent()` | 167 | The caption where the ticker has it, in the box's text room. |
-| `CaptionEdit.__init__()` | 183 | An empty box. |
-| `CaptionEdit.text_rect()` | 193 | Where the caption is drawn while it scrolls. |
-| `CaptionEdit.scrolls()` | 197 | True when the caption is wider than the box and it is not being typed in. |
-| `CaptionEdit._running()` | 202 | Move the caption only while it is too long and not being typed in. |
-| `CaptionEdit._tick()` | 223 | One step of the caption. |
-| `CaptionEdit.focusInEvent()` | 229 | Typing: the caption stands still, as a box to type in. |
-| `CaptionEdit.focusOutEvent()` | 234 | Done typing: a long caption moves again. |
-| `CaptionEdit.showEvent()` | 239 | Shown: move the caption if it is too long. |
-| `CaptionEdit.resizeEvent()` | 244 | Another width. |
+| `text_width()` | 27 | The width, in pixels, of `text` in `font`. |
+| `_draw()` | 32 | Draw `text` in `rect`: still when it fits, else at the ticker's offset, twice for the loop. |
+| `TickerBox.__init__()` | 58 | A box for `text`; `placeholder` shows, muted, while there is none. |
+| `TickerBox.text()` | 72 | The text shown. |
+| `TickerBox.setText()` | 76 | Show another text, from its start. |
+| `TickerBox.text_rect()` | 83 | Where the text is drawn: inside the frame, with a little room each side. |
+| `TickerBox.scrolls()` | 88 | True when the text is wider than its room, so it moves. |
+| `TickerBox._running()` | 92 | Move the text only while it is too long and the box is shown. |
+| `TickerBox._tick()` | 104 | One step of the text. |
+| `TickerBox.sizeHint()` | 110 | One line of the font high, with the frame's room. |
+| `TickerBox.minimumSizeHint()` | 115 | As high as its size hint; any width. |
+| `TickerBox.paintEvent()` | 119 | The frame, then the text (still, or where the ticker has it). |
+| `TickerBox.showEvent()` | 128 | Shown: move the text if it is too long. |
+| `TickerBox.hideEvent()` | 133 | Hidden: stand still. |
+| `TickerBox.resizeEvent()` | 138 | Another width: the text may now fit, or no longer. |
+| `TickerBox.fontChange()` | 143 | Another font: the same. |
+| `TickerBox.mouseDoubleClickEvent()` | 147 | A double-click: the caption's own action (typing it), if any. |
+| `_Overlay.__init__()` | 158 | An overlay for `edit`, hidden until its caption scrolls. |
+| `_Overlay.paintEvent()` | 165 | The caption where the ticker has it, in the box's text room. |
+| `CaptionEdit.__init__()` | 181 | An empty box. |
+| `CaptionEdit.text_rect()` | 191 | Where the caption is drawn while it scrolls. |
+| `CaptionEdit.scrolls()` | 195 | True when the caption is wider than the box and it is not being typed in. |
+| `CaptionEdit._running()` | 200 | Move the caption only while it is too long and not being typed in. |
+| `CaptionEdit._tick()` | 221 | One step of the caption. |
+| `CaptionEdit.focusInEvent()` | 227 | Typing: the caption stands still, as a box to type in. |
+| `CaptionEdit.focusOutEvent()` | 232 | Done typing: a long caption moves again. |
+| `CaptionEdit.showEvent()` | 237 | Shown: move the caption if it is too long. |
+| `CaptionEdit.resizeEvent()` | 242 | Another width. |
 
 </div>
 
@@ -2066,23 +2090,23 @@ The inventory lists every **top-level function and class method** of the `spnav_
 
 | Function / method                 | Line | Purpose                                                    |
 |-----------------------------------|-----:|------------------------------------------------------------|
-| `as_tuple()` | 50 | A QRect as (x, y, width, height). |
-| `show_time_ms()` | 55 | How long a tip stays up with the pointer at rest: Qt's own rule. |
-| `TipLabel.__init__()` | 63 | A frameless tip window that never takes the focus or the mouse. |
-| `TipLabel.fit()` | 84 | Set the text and size the window: one line if it fits in `wrap_width`, else wrapped. (w, h). |
-| `Tips.__init__()` | 105 | `font()`: the tip's font; `wrap_width()`: the width to wrap at (both asked when a tip shows). |
-| `Tips.eventFilter()` | 131 | Answer Qt's ToolTip events; take the tip away when the pointer leaves or a key or button is pressed. |
-| `Tips.tip_event()` | 153 | Qt says a tip is due at `event.pos()` of `widget`. True when it was handled here. |
-| `Tips.target()` | 166 | What a tip at `pos` of `widget` is for: (text, rectangle on the screen, drop-down item), NOTHING or None. |
-| `Tips.item_target()` | 181 | (text, rectangle on the screen, item) for the tip of a drop-down's item. |
-| `Tips.look()` | 188 | Soon after a tip: once the pointer rests on something else with a tip, show it. |
-| `Tips.wrap_width()` | 214 | The width tips are wrapped at: an axis's comment box, within reason. |
-| `Tips.areas()` | 224 | (the Mapper window the tip belongs in, the screen) as rectangles; the window is None when hidden. |
-| `Tips.show_tip()` | 239 | Show `text` for `widget` (its `action`, in a drop-down), whose rectangle on the screen is `anchor`. |
-| `Tips.hide_tip()` | 292 | Take the tip away; `quick_next`: the pointer moved on, so the next tip may come up quickly. |
-| `show_tip_now()` | 307 | Show the tip of a drop-down's item at once, without the hover wait (v108.179). True when shown. |
-| `_comment_width()` | 326 | The width of an axis's comment box (0 when there is none yet). |
-| `install_tips()` | 335 | Show the Mapper's hover tips in its own tip window from now on. |
+| `as_tuple()` | 51 | A QRect as (x, y, width, height). |
+| `show_time_ms()` | 56 | How long a tip stays up with the pointer at rest: Qt's own rule. |
+| `TipLabel.__init__()` | 64 | A frameless tip window that never takes the focus or the mouse. |
+| `TipLabel.fit()` | 93 | Set the text and size the window: one line if it fits in `wrap_width`, else wrapped. (w, h). |
+| `Tips.__init__()` | 114 | `font()`: the tip's font; `wrap_width()`: the width to wrap at (both asked when a tip shows). |
+| `Tips.eventFilter()` | 140 | Answer Qt's ToolTip events; take the tip away when the pointer leaves or a key or button is pressed. |
+| `Tips.tip_event()` | 162 | Qt says a tip is due at `event.pos()` of `widget`. True when it was handled here. |
+| `Tips.target()` | 175 | What a tip at `pos` of `widget` is for: (text, rectangle on the screen, drop-down item), NOTHING or None. |
+| `Tips.item_target()` | 190 | (text, rectangle on the screen, item) for the tip of a drop-down's item. |
+| `Tips.look()` | 197 | Soon after a tip: once the pointer rests on something else with a tip, show it. |
+| `Tips.wrap_width()` | 223 | The width tips are wrapped at: an axis's comment box, within reason. |
+| `Tips.areas()` | 233 | (the Mapper window the tip belongs in, the screen) as rectangles; the window is None when hidden. |
+| `Tips.show_tip()` | 248 | Show `text` for `widget` (its `action`, in a drop-down), whose rectangle on the screen is `anchor`. |
+| `Tips.hide_tip()` | 301 | Take the tip away; `quick_next`: the pointer moved on, so the next tip may come up quickly. |
+| `show_tip_now()` | 316 | Show the tip of a drop-down's item at once, without the hover wait (v108.179). True when shown. |
+| `_comment_width()` | 335 | The width of an axis's comment box (0 when there is none yet). |
+| `install_tips()` | 344 | Show the Mapper's hover tips in its own tip window from now on. |
 
 </div>
 

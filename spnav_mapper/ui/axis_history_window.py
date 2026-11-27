@@ -36,9 +36,9 @@ import html
 import os
 import time
 
-from PyQt5.QtCore import QEvent, QObject, QPointF, QRectF, Qt, QTimer
-from PyQt5.QtGui import QColor, QFont, QFontMetrics, QPainter, QPen
-from PyQt5.QtWidgets import (
+from PyQt6.QtCore import QEvent, QObject, QPointF, QRectF, Qt, QTimer
+from PyQt6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPen, QPolygonF
+from PyQt6.QtWidgets import (
     QApplication,
     QCheckBox,
     QComboBox,
@@ -86,6 +86,7 @@ from ..keyboard_io import combo_to_text
 from ..paths import HISTORY_DIR, ready
 from ..settings import AXES, REVISION_DATE, VERSION
 from .editor_fit import _note
+from .monitor_scale import screen_name
 from .placement import window_screen
 from .scaling import S
 
@@ -167,7 +168,7 @@ class HistoryGraph(QWidget):
     def paintEvent(self, _event):
         """Paint the shapes of the current view."""
         painter = QPainter(self)
-        painter.setRenderHint(QPainter.Antialiasing)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         painter.fillRect(QRectF(0, 0, self.width(), self.height()), QColor(*OUTLINE))
         # The window's text size, set here: a style sheet keeps a parent's
         # font from reaching its children (why A− / A+ did nothing in v108.155).
@@ -188,7 +189,7 @@ class HistoryGraph(QWidget):
                 pen = QPen(_colour(colour))
                 pen.setWidthF(width)
                 if dashed:
-                    pen.setStyle(Qt.DotLine if dashed == "dot" else Qt.DashLine)
+                    pen.setStyle(Qt.PenStyle.DotLine if dashed == "dot" else Qt.PenStyle.DashLine)
                 painter.setPen(pen)
                 painter.drawLine(QPointF(x1, y1), QPointF(x2, y2))
             elif kind == "polyline":
@@ -196,15 +197,15 @@ class HistoryGraph(QWidget):
                 pen = QPen(_colour(colour))
                 pen.setWidthF(width)
                 painter.setPen(pen)
-                painter.drawPolyline(*(QPointF(x, y) for x, y in points))
+                painter.drawPolyline(QPolygonF([QPointF(x, y) for x, y in points]))
             elif kind == "circle":
                 _, x, y, r, colour, filled = shape
                 pen = QPen(QColor(*OUTLINE) if filled else _colour(colour))
                 pen.setWidthF(1.5 if filled else 2.0)
                 painter.setPen(pen)
-                painter.setBrush(_colour(colour) if filled else Qt.NoBrush)
+                painter.setBrush(_colour(colour) if filled else Qt.BrushStyle.NoBrush)
                 painter.drawEllipse(QPointF(x, y), r, r)
-                painter.setBrush(Qt.NoBrush)
+                painter.setBrush(Qt.BrushStyle.NoBrush)
             elif kind == "text":
                 _, x, y, text, colour, align = shape
                 painter.setPen(_colour(colour))
@@ -224,7 +225,7 @@ class EditorFollower(QObject):
 
     def eventFilter(self, _watched, event):
         """The editor moved or was resized: the attached window goes with it."""
-        if event.type() in (QEvent.Move, QEvent.Resize):
+        if event.type() in (QEvent.Type.Move, QEvent.Type.Resize):
             self.history_window.follow_editor()
         return False
 
@@ -238,7 +239,7 @@ class AxisHistoryWindow(QDialog):
         self.win = win
         self.setWindowTitle("Axis History")
         try:  # no "?" button in the title bar
-            self.setWindowFlags(self.windowFlags() & ~Qt.WindowContextHelpButtonHint)
+            self.setWindowFlags(self.windowFlags() & ~Qt.WindowType.WindowContextHelpButtonHint)
         except (AttributeError, TypeError):
             pass
         self.paused_at = None  # the frozen time while paused
@@ -353,13 +354,13 @@ class AxisHistoryWindow(QDialog):
 
         self.scroll = QScrollArea()
         self.scroll.setWidgetResizable(True)
-        self.scroll.setFrameShape(QScrollArea.NoFrame)
+        self.scroll.setFrameShape(QScrollArea.Shape.NoFrame)
         self.lane_box = QWidget()
         self.lane_layout = QVBoxLayout(self.lane_box)
         self.lane_layout.setContentsMargins(0, 0, 0, 0)
         self.lane_layout.setSpacing(S(12))
         self.empty_label = QLabel("No axis is shown: tick one above, or click All.")
-        self.empty_label.setAlignment(Qt.AlignCenter)
+        self.empty_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.lane_layout.addWidget(self.empty_label, 1)
         self.scroll.setWidget(self.lane_box)
         layout.addWidget(self.scroll, 1)
@@ -367,7 +368,7 @@ class AxisHistoryWindow(QDialog):
         # v108.187: five seconds are shown; the bar goes back over the ten kept.
         back = QHBoxLayout()
         back.addWidget(QLabel(f"−{KEEP_S:g} s"))
-        self.time_bar = QScrollBar(Qt.Horizontal)
+        self.time_bar = QScrollBar(Qt.Orientation.Horizontal)
         steps = int(round((KEEP_S - VIEW_S) * SCROLL_STEPS_PER_S))
         self.time_bar.setRange(0, max(0, steps))
         self.time_bar.setPageStep(int(VIEW_S * SCROLL_STEPS_PER_S))
@@ -386,11 +387,11 @@ class AxisHistoryWindow(QDialog):
         layout.addLayout(back)
 
         self.keys_label = QLabel("")
-        self.keys_label.setTextFormat(Qt.RichText)
-        self.keys_label.setAlignment(Qt.AlignLeft | Qt.AlignTop)
+        self.keys_label.setTextFormat(Qt.TextFormat.RichText)
+        self.keys_label.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
         # Its rows are one line each and may be wider than a narrow window:
         # they are cut at its edge rather than making the window wider.
-        self.keys_label.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Fixed)
+        self.keys_label.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
         self.keys_label.setToolTip(
             "The keys of the axes shown, the newest on top, in rows that stand still while the graphs run.\n"
             "held: how long a Hold bind's key was down (compare with its Min Hold). tap: the tap's Tap Dwell.\n"
@@ -414,7 +415,7 @@ class AxisHistoryWindow(QDialog):
         self.set_text_size(self.text_size, remember=False)
         self.all_btn.setChecked(len(self.shown_axes()) == len(AXES))
         self._build_lanes()
-        self.setFocusPolicy(Qt.StrongFocus)
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self._no_focus()
         self._follower = EditorFollower(self)
         win.installEventFilter(self._follower)
@@ -493,7 +494,7 @@ class AxisHistoryWindow(QDialog):
     def _no_focus(self):
         """No control takes the keyboard: keys the binds send land on the window, which ignores them."""
         for child in self.findChildren(QWidget):
-            child.setFocusPolicy(Qt.NoFocus)
+            child.setFocusPolicy(Qt.FocusPolicy.NoFocus)
 
     def keyPressEvent(self, event):
         """Ignore every key (Esc and Enter included): with the Target on, they come from the binds."""
@@ -711,7 +712,7 @@ class AxisHistoryWindow(QDialog):
     def _screen_key(self):
         """The name of the screen the Mapper is on: each monitor has its own place for the editor."""
         try:
-            return str(self._screen().name() or "")
+            return str(screen_name(self._screen()) or "")
         except (AttributeError, RuntimeError, TypeError):
             return ""
 
@@ -1147,7 +1148,7 @@ def show_axis_history(win, axis=None):
 
 def add_axis_history_option(win, menu):
     """Add the checkable Options > Axis History; it starts on when it was on at the last exit."""
-    from PyQt5.QtWidgets import QAction
+    from PyQt6.QtGui import QAction
 
     action = QAction("Axis History", win)
     action.setCheckable(True)

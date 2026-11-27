@@ -262,7 +262,13 @@ def test_default_font_after_a_windows_scale_change(results):
     # then sized like every other font: Display % x the fit to the screen
     assert fonts["225% to 125%"]["app font"][1] == round(8.0 * fonts["225% to 125%"]["size factor"], 2)
     assert fonts["100% to 225%"]["app font"] == ["MS Shell Dlg 2", 8.25]
-    assert fonts["another default font"]["app font"] == ["Segoe UI", 9.0]
+    # v108.204: Qt 6 starts with another font (Segoe UI 9 pt); the Mapper keeps the one PyQt5 had,
+    # in the real font Windows draws "MS Shell Dlg 2" with (Qt 6's DirectWrite finds only real ones).
+    assert fonts["Qt 6's own default font"]["app font"] == ["MS Shell Dlg 2", 8.0]
+    assert any(
+        "as with PyQt5 (Qt gave Segoe UI 9 pt)" in n for n in fonts["Qt 6's own default font"]["notes"]
+    )
+    assert fonts["Windows draws it in Tahoma"]["app font"] == ["Tahoma", 8.0]
     assert fonts["no answer from Windows"]["app font"] == ["MS Shell Dlg 2", 18.0]
     assert fonts["no answer from Windows"]["notes"] == []
 
@@ -765,3 +771,35 @@ def test_axis_history_attaches_on_the_monitor_windows_names(results):
     assert x > h["editor"][0] and y == 0 and x + width <= 3840 + 1920 + 16
     assert h["notes"] == ["Axis History attached on \\\\.\\DISPLAY2: editor moved from 4340,200 to 3833,0"]
     assert h["editor back"] is True  # closing puts it back
+
+
+def test_pyqt6_monitors_keep_their_windows_names(results):
+    # v108.204: Qt 6.4+ names a screen by its monitor ("DELL P2418HT", "DELL P2418HT (2)"); the
+    # Mapper still knows it as Windows does, by its top-left corner, so saved positions, Positions
+    # Saved and the capture monitor of v108.203's files keep working.
+    qt6 = results["qt6"]
+    assert qt6["names"] == [D1, D2]
+    assert qt6["record"] == D2 and qt6["found by name"] == [True, True]
+    assert qt6["after a move"] == D2
+
+
+def test_pyqt6_gets_the_factors_as_a_list_in_its_order(results):
+    # v108.204: Qt 6 matches "name=factor" with its own names, so the factors go as a plain list,
+    # the primary monitor first (Qt's order), even when Windows lists another one first.
+    factors = results["qt6"]["factors"]
+    assert factors["to Qt"] == "2.0400;1.0000" and "=" not in factors["to Qt"]
+    assert factors["named, for the log"] == rf"{D1}=2.0400;{D2}=1.0000"
+    assert results["qt6"]["factors as handed"] == []
+    assert results["qt6"]["factors not as handed"] == [
+        f"Monitor scaling: Qt draws {D1} at 1.5000, not 2.0400"
+    ]
+
+
+def test_pyqt6_dpi_awareness_and_enums(results):
+    qt6 = results["qt6"]
+    # Per-monitor v2, as Qt 6 would ask for it, set before the monitors are measured.
+    assert qt6["awareness"] == ["per-monitor v2", [["SetProcessDpiAwarenessContext", -4]]]
+    # drawText's int: AlignLeft 0x1 | AlignVCenter 0x80 | TextSingleLine 0x100 (two kinds PyQt6 cannot OR).
+    assert qt6["flags"] == 0x181
+    # A mouse event's position() / globalPosition(); a context-menu event's pos() / globalPos().
+    assert qt6["points"] == [[3, 4], [30, 40], [5, 6], [50, 60]] and qt6["no point"] is None

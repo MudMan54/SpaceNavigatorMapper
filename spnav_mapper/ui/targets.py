@@ -3,9 +3,9 @@
 import json
 import os
 
-from PyQt5.QtCore import Qt
-from PyQt5.QtGui import QCursor, QFontMetrics
-from PyQt5.QtWidgets import QMenu, QMessageBox
+from PyQt6.QtCore import Qt
+from PyQt6.QtGui import QCursor, QFontMetrics
+from PyQt6.QtWidgets import QMenu, QMessageBox
 
 from ..paths import LAST_CONFIG_FILE
 from ..win32 import (
@@ -125,7 +125,7 @@ class TargetsMixin:
 
     def _on_app_state_changed(self, state):
         """Refresh targets when the Mapper becomes active."""
-        if int(state) == int(Qt.ApplicationActive):
+        if state == Qt.ApplicationState.ApplicationActive:
             self._refresh_windows_quietly()
 
     def _maybe_auto_refresh_windows(self):
@@ -189,7 +189,7 @@ class TargetsMixin:
         for i, label in enumerate(self._target_menu_labels()):
             hwnd = self.combo.itemData(i)
             if metrics.horizontalAdvance(label) > limit:
-                label = metrics.elidedText(label, Qt.ElideRight, limit)
+                label = metrics.elidedText(label, Qt.TextElideMode.ElideRight, limit)
             act = menu.addAction(label)
             if hwnd is not None:
                 act.setToolTip(self.combo.itemText(i))  # title — program file — path
@@ -199,7 +199,7 @@ class TargetsMixin:
                 act.setChecked(True)
                 preselect = act
         self._target_menu = menu  # kept alive while it is open
-        chosen = menu.exec_(QCursor.pos(), preselect) if preselect is not None else menu.exec_(QCursor.pos())
+        chosen = menu.exec(QCursor.pos(), preselect) if preselect is not None else menu.exec(QCursor.pos())
         if chosen is None:
             return
         if chosen.data() == UNLINK_PROGRAM:
@@ -261,10 +261,10 @@ class TargetsMixin:
             self,
             "Save target to profile?",
             "Save this target to the currently loaded profile?",
-            QMessageBox.Yes | QMessageBox.No,
-            QMessageBox.Yes,
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.Yes,
         )
-        if answer != QMessageBox.Yes:
+        if answer != QMessageBox.StandardButton.Yes:
             return
         try:
             try:

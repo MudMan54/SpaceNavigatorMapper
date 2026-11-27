@@ -1,13 +1,13 @@
 """Scroll overflowing text (profile names, comments) inside the existing Qt text rectangle."""
 
-from PyQt5.QtCore import QElapsedTimer, Qt, QTimer
-from PyQt5.QtGui import QColor, QPalette
-from PyQt5.QtWidgets import (
-    QLineEdit,
-    QStyle,
-    QStyleOptionFrame,
-    QStylePainter,
-)
+from PyQt6.QtCore import QElapsedTimer, Qt, QTimer
+from PyQt6.QtGui import QColor, QPalette
+from PyQt6.QtWidgets import QLineEdit, QStyle, QStyleOptionFrame, QStylePainter
+
+from .qt_compat import flags_int
+
+# One line, left and middle; PyQt6 cannot OR an alignment with a text flag, so as drawText's int.
+NAME_FLAGS = flags_int(Qt.AlignmentFlag.AlignLeft, Qt.AlignmentFlag.AlignVCenter, Qt.TextFlag.TextSingleLine)
 
 
 def scroll_offset(elapsed_ms, overflow_px):
@@ -64,7 +64,7 @@ class _Marquee:
         painter.setPen(QColor(colour) if colour else self.palette().color(role))
         offset = scroll_offset(self._clock.elapsed(), overflow)
         rect.setLeft(rect.left() - offset)
-        painter.drawText(rect, Qt.AlignLeft | Qt.AlignVCenter | Qt.TextSingleLine, text)
+        painter.drawText(rect, NAME_FLAGS, text)
 
 
 NAME_COLOUR_MARK = "/* name colour */"  # what set_name_colour() adds to the field's own style sheet
@@ -97,7 +97,7 @@ class ProfileDisplay(_Marquee, QLineEdit):
         """Paint the profile name at its scroll position."""
         option = QStyleOptionFrame()
         self.initStyleOption(option)
-        rect = self.style().subElementRect(QStyle.SE_LineEditContents, option, self)
+        rect = self.style().subElementRect(QStyle.SubElement.SE_LineEditContents, option, self)
         margins = self.textMargins()
         rect = rect.adjusted(margins.left() + 2, margins.top(), -margins.right() - 2, -margins.bottom())
         text = self.displayText()
@@ -105,8 +105,8 @@ class ProfileDisplay(_Marquee, QLineEdit):
         if not overflow or self.hasSelectedText():
             return super().paintEvent(event)
         painter = QStylePainter(self)
-        painter.drawPrimitive(QStyle.PE_PanelLineEdit, option)
-        self._draw_name(painter, text, rect, overflow, QPalette.Text)
+        painter.drawPrimitive(QStyle.PrimitiveElement.PE_PanelLineEdit, option)
+        self._draw_name(painter, text, rect, overflow, QPalette.ColorRole.Text)
 
 
 class ScrollingLineEdit(ProfileDisplay):

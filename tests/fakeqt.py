@@ -1,4 +1,4 @@
-"""A recording stand-in for PyQt5, Win32, the registry and a HID SpaceNavigator.
+"""A recording stand-in for PyQt6, Win32, the registry and a HID SpaceNavigator.
 
 It lets the whole Mapper start, run and be driven from tests on any OS, with
 virtual time. It is not a Qt emulator: layouts do not lay anything out and
@@ -8,15 +8,25 @@ check marks, styles, sizes, menus, timers, the widget tree) and *effects*
 processes, registry writes), so two versions of the app can be compared.
 
 Use:  env = fakeqt.install(); ...import the app...; env.advance(500)
+
+v108.204: it stands in for PyQt6 as strictly as tests/qt6_api.py describes it:
+each class is only in its own module (QAction is in QtGui), each enum only under
+its scoped name (Qt.AlignmentFlag.AlignLeft, never Qt.AlignLeft) and as a real
+Python enum, so int() of it fails and two kinds cannot be OR-ed, as in PyQt6.
 """
 
 import builtins
 import ctypes
+import enum
 import inspect
 import json
+import os
 import sys
 import types
 import zlib
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import qt6_api  # noqa: E402  (the PyQt6 this stand-in installs)
 
 # --------------------------------------------------------------------------
 # Virtual time
@@ -107,49 +117,84 @@ def _guard(fn, *args):
 # --------------------------------------------------------------------------
 
 
-class Enum(int):
-    def __new__(cls, name):
-        obj = int.__new__(cls, zlib.crc32(name.encode()) & 0x7FFFFFFF)
-        obj._name = name
-        return obj
-
-    def __getattr__(self, name):
-        if name.startswith("__"):
-            raise AttributeError(name)
-        return Enum(self._name + "." + name)
-
-    def __or__(self, other):
-        return Flag(int(self) | int(other))
-
-    __ror__ = __or__
-
-    def __and__(self, other):
-        return int(self) & int(other)
+class _QtEnum:
+    """repr and str as PyQt6 code writes them: "Qt.AlignmentFlag.AlignLeft"."""
 
     def __repr__(self):
-        return self._name
+        path = type(self).__qualname__
+        name = self._name_
+        if name is None or "|" in name:  # a combination of flags: the widest named ones first
+            value, left, parts = int(self._value_), int(self._value_), []
+            named = sorted(type(self).__members__.items(), key=lambda kv: -bin(int(kv[1]._value_)).count("1"))
+            for member_name, member in named:
+                bits = int(member._value_)
+                if bits and value & bits == bits and left & bits:
+                    parts.append(member_name)
+                    left &= ~bits
+            return "|".join(f"{path}.{p}" for p in parts) if parts else f"{path}({value})"
+        return f"{path}.{name}"
+
+    __str__ = __repr__
 
 
-class Flag(int):
-    def __or__(self, other):
-        return Flag(int(self) | int(other))
-
-    __ror__ = __or__
+class _Enum(_QtEnum, enum.Enum):
+    pass
 
 
-class EnumSpace:
-    def __init__(self, prefix=""):
-        self._prefix = prefix
+class _IntEnum(_QtEnum, enum.IntEnum):
+    pass
 
-    def __getattr__(self, name):
-        if name.startswith("__"):
-            raise AttributeError(name)
-        return Enum(self._prefix + name)
+
+class _Flag(_QtEnum, enum.Flag):
+    pass
+
+
+class _IntFlag(_QtEnum, enum.IntFlag):
+    pass
+
+
+_ENUM_BASES = {"Enum": _Enum, "IntEnum": _IntEnum, "Flag": _Flag, "IntFlag": _IntFlag}
+
+
+def make_enum(owner, name):
+    """owner.name of qt6_api as a Python enum, named as PyQt6 names it."""
+    kind = qt6_api.ENUMS[owner][name][0]
+    options = {}
+    if kind in qt6_api.FLAG_KINDS and sys.version_info >= (3, 11):
+        options["boundary"] = enum.KEEP  # Qt's own flags have bits no single flag names
+    return _ENUM_BASES[kind](
+        name, qt6_api.members(owner, name), module=__name__, qualname=f"{owner}.{name}", **options
+    )
+
+
+def expect(value, kind, where):
+    """`value` when it is a `kind` (an enum of qt6_api, or int), as PyQt6 insists; else TypeError."""
+    if kind is int:
+        ok = isinstance(value, int) and not isinstance(value, bool)
+    else:
+        ok = isinstance(value, kind)
+    if not ok:
+        name = getattr(kind, "__qualname__", str(kind))
+        raise TypeError(f"{where}: PyQt6 wants {name}, not {value!r}")
+    return value
+
+
+def enum_hint(cls_name, name):
+    """The AttributeError text for a name PyQt6 does not have on that class."""
+    hit = qt6_api.scoped(cls_name, name)
+    if hit is not None:
+        return f"PyQt6 has no {cls_name}.{name}; it is {cls_name}.{hit[1]}.{name}"
+    return f"PyQt6 has no {cls_name}.{name}"
 
 
 class QPoint:
     def __init__(self, x=0, y=0):
+        if isinstance(x, QPoint):  # QPoint(other)
+            x, y = x.x(), x.y()
         self._x, self._y = int(x), int(y)
+
+    def toPoint(self):  # QPointF.toPoint(): the stand-in's QPointF is a QPoint
+        return QPoint(self._x, self._y)
 
     def x(self):
         return self._x
@@ -388,8 +433,6 @@ class QFontMetrics:
     def horizontalAdvance(self, text, *a):
         return int(len(str(text)) * self._f._px_height() * 0.55 + 0.5)
 
-    width = horizontalAdvance
-
     def boundingRect(self, *a):
         text = a[-1] if a and isinstance(a[-1], str) else ""
         return QRect(0, 0, self.horizontalAdvance(text), self.height())
@@ -540,9 +583,9 @@ _OIDS = [0]
 
 class _Meta(type):
     def __getattr__(cls, name):
-        if name[:1].isupper() or name.startswith(("PM_", "SH_", "SE_", "CC_", "SC_", "PE_", "CE_")):
-            return Enum(cls.__name__ + "." + name)
-        raise AttributeError(name)
+        if name.startswith("__"):
+            raise AttributeError(name)
+        raise AttributeError(enum_hint(cls.__name__, name))
 
 
 class QObject(metaclass=_Meta):
@@ -674,8 +717,8 @@ QCloseEvent = QEvent
 
 
 def send_event(obj, kind_name):
-    """Deliver an event of QEvent.<kind_name> to obj's event filters."""
-    ev = QEvent(getattr(QEvent, kind_name))
+    """Deliver an event of QEvent.Type.<kind_name> to obj's event filters."""
+    ev = QEvent(getattr(QEvent.Type, kind_name))
     for f in list(getattr(obj, "_filters", [])):
         _guard(f.eventFilter, obj, ev)
     return ev
@@ -696,7 +739,7 @@ class QWidget(QObject):
         self._title = ""
         self._policy = None
         self._attrs = {}
-        self._flags = Flag(0)
+        self._flags = Qt.WindowType.Widget
         self._cursor = None
         self._focus = None
         self._icon = None
@@ -711,7 +754,7 @@ class QWidget(QObject):
         if self.isWindow():
             send_event(self, "Show")
             if not was:  # as Qt: a window being shown gets its showEvent
-                _guard(self.showEvent, QEvent(QEvent.Show))
+                _guard(self.showEvent, QEvent(QEvent.Type.Show))
 
     def hide(self):
         self._visible_flag = False
@@ -752,7 +795,7 @@ class QWidget(QObject):
         return p if isinstance(p, QWidget) else None
 
     def close(self):
-        ev = QEvent(QEvent.Close)
+        ev = QEvent(QEvent.Type.Close)
         handler = getattr(self, "closeEvent", None)
         if handler is not None:
             _guard(handler, ev)
@@ -822,13 +865,13 @@ class QWidget(QObject):
         return self._focus
 
     def setAttribute(self, a, on=True):
-        self._attrs[int(a)] = bool(on)
+        self._attrs[expect(a, Qt.WidgetAttribute, "QWidget.setAttribute")] = bool(on)
 
     def testAttribute(self, a):
-        return self._attrs.get(int(a), False)
+        return self._attrs.get(expect(a, Qt.WidgetAttribute, "QWidget.testAttribute"), False)
 
     def setWindowFlags(self, f):
-        self._flags = f
+        self._flags = expect(f, Qt.WindowType, "QWidget.setWindowFlags")
 
     def setWindowModality(self, m):
         self._modality = m
@@ -837,8 +880,8 @@ class QWidget(QObject):
         return getattr(self, "_modality", None)
 
     def overrideWindowFlags(self, f):
-        self._flags = f
-        FLAG_CHANGES.append((self, int(f)))
+        self._flags = expect(f, Qt.WindowType, "QWidget.overrideWindowFlags")
+        FLAG_CHANGES.append((self, f.value))
 
     def nativeEvent(self, event_type, message):
         return False, 0
@@ -1164,10 +1207,10 @@ class QWindow(QObject):
             self.screenChanged.emit(s)
 
     def setFlags(self, f):
-        self._flags = f
+        self._flags = expect(f, Qt.WindowType, "QWindow.setFlags")
 
     def flags(self):
-        return getattr(self, "_flags", Flag(0))
+        return getattr(self, "_flags", Qt.WindowType.Widget)
 
     def frameMargins(self):
         return QMargins(8, 31, 8, 8)
@@ -1389,7 +1432,11 @@ class QByteArray:
         return self
 
 
-class QIODevice(QObject):
+class QIODeviceBase:
+    """Qt 6: QIODevice's OpenModeFlag lives here."""
+
+
+class QIODevice(QObject, QIODeviceBase):
     pass
 
 
@@ -1452,6 +1499,13 @@ class QMimeData(QObject):
 
     def text(self):
         return self._text or ""
+
+
+class QDesktopServices:
+    @staticmethod
+    def openUrl(url):
+        effect("open-url", str(getattr(url, "_s", url)))
+        return True
 
 
 class QUrl:
@@ -1608,6 +1662,13 @@ class QPainterPath:
         return 0.0
 
 
+class QPolygonF(list):
+    """A list of QPointF, as PyQt6 builds one from an iterable."""
+
+
+QPolygon = QPolygonF
+
+
 class QPainter(metaclass=_Meta):
     def __init__(self, *a):
         pass
@@ -1616,6 +1677,19 @@ class QPainter(metaclass=_Meta):
         if name.startswith("__"):
             raise AttributeError(name)
         return lambda *a, **k: None
+
+    def drawText(self, *a):
+        # PyQt6: drawText(rect, int flags, text): the flags must be an int, not an enum.
+        if len(a) >= 3 and isinstance(a[0], (QRect, QRectF)):
+            expect(a[1], int, "QPainter.drawText")
+
+    def drawPolyline(self, *a):
+        # The Mapper hands it one QPolygonF (v108.204), which every PyQt6 takes.
+        if len(a) != 1 or not isinstance(a[0], QPolygonF):
+            raise TypeError("QPainter.drawPolyline: pass one QPolygonF")
+
+    def setRenderHint(self, hint, on=True):
+        expect(hint, QPainter.RenderHint, "QPainter.setRenderHint")
 
     def isActive(self):
         return True
@@ -1721,9 +1795,9 @@ class _Item:
             hint = self.obj.sizeHint()
             # As QWidgetItem::sizeHint(): an Ignored policy gives no width (height) to the layout.
             policy = getattr(self.obj, "_policy", None) or ()
-            if policy and repr(policy[0]) == "QSizePolicy.Ignored":
+            if policy and policy[0] == QSizePolicy.Policy.Ignored:
                 hint = QSize(0, hint.height())
-            if len(policy) > 1 and repr(policy[1]) == "QSizePolicy.Ignored":
+            if len(policy) > 1 and policy[1] == QSizePolicy.Policy.Ignored:
                 hint = QSize(hint.width(), 0)
             return hint
         if self.kind == "l":
@@ -1745,7 +1819,7 @@ class QLayout(QObject):
         self._spacing = 6
         self._margins = QMargins(9, 9, 9, 9)
         self._owner = None
-        self._align = 0
+        self._align = Qt.AlignmentFlag(0)
         self._constraint = None
         if parent is not None:
             parent.setLayout(self)
@@ -1763,7 +1837,7 @@ class QLayout(QObject):
             w.setParent(owner)
 
     def addWidget(self, w, *a, **k):
-        stretch = a[0] if a and isinstance(a[0], int) and not isinstance(a[0], Enum) else 0
+        stretch = a[0] if a and isinstance(a[0], int) and not isinstance(a[0], enum.Enum) else 0
         self._items.append(_Item("w", w, stretch, a[1:] if len(a) > 1 else None))
         self._adopt(w)
 
@@ -1942,7 +2016,7 @@ class _Textual(QWidget):
         super().__init__(*a, **k)
         # Like Qt: QLineEdit(None) / QLabel(None) means "no parent", not the text "None".
         self._text = "" if text is None else str(text)
-        self._align = 0
+        self._align = Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter  # Qt's default
 
     def setText(self, t):
         t = "" if t is None else str(t)
@@ -1952,7 +2026,7 @@ class _Textual(QWidget):
         return self._text
 
     def setAlignment(self, a):
-        self._align = a
+        self._align = expect(a, Qt.AlignmentFlag, "setAlignment")
 
     def alignment(self):
         return self._align
@@ -1970,8 +2044,14 @@ class QLabel(_Textual):
     def wordWrap(self):
         return getattr(self, "_wrap", False)
 
-    def setFrameStyle(self, *a):  # QLabel is a QFrame
-        pass
+    def setFrameStyle(self, style, *a):  # QLabel is a QFrame; PyQt6 takes an int here
+        expect(style, int, "QFrame.setFrameStyle")
+
+    def setFrameShape(self, shape):
+        self._frame_shape = expect(shape, QFrame.Shape, "QFrame.setFrameShape")
+
+    def setFrameShadow(self, shadow):
+        self._frame_shadow = expect(shadow, QFrame.Shadow, "QFrame.setFrameShadow")
 
     def setLineWidth(self, *a):
         pass
@@ -2295,14 +2375,14 @@ class QComboBox(QWidget):
             return None
         if role is None or role == 256:
             return self._items[i][1]
-        return self._items[i][2].get(int(role))
+        return self._items[i][2].get(role)
 
     def setItemData(self, i, value, role=None):
         if 0 <= i < len(self._items):
             if role is None or role == 256:
                 self._items[i][1] = value
             else:
-                self._items[i][2][int(role)] = value
+                self._items[i][2][role] = value
 
     def setItemText(self, i, t):
         if 0 <= i < len(self._items):
@@ -2825,9 +2905,9 @@ class QMenu(QWidget):
             self._menu_action._submenu = self
         return self._menu_action
 
-    CHOICES = []  # harness: text prefixes to pick from the next exec_()
+    CHOICES = []  # harness: text prefixes to pick from the next exec()
 
-    def exec_(self, *a):
+    def exec(self, *a):
         self.exec_pos = a[0] if a else None  # where it was opened (screen coordinates)
         self.aboutToShow.emit()
         if not QMenu.CHOICES:
@@ -2839,8 +2919,6 @@ class QMenu(QWidget):
                 return act
         effect("menu-choice-missing", want)
         return None
-
-    exec = exec_
 
     def popup(self, *a):
         self.aboutToShow.emit()
@@ -2867,11 +2945,11 @@ class QMenuBar(QMenu):
         self._corners = {}
 
     def setCornerWidget(self, w, corner=None):
-        self._corners[int(corner) if corner is not None else 0] = w
+        self._corners[corner] = w
         w.setParent(self)
 
     def cornerWidget(self, corner=None):
-        return self._corners.get(int(corner) if corner is not None else 0)
+        return self._corners.get(corner)
 
     def setNativeMenuBar(self, *a):
         pass
@@ -3060,11 +3138,11 @@ class QMainWindow(QWidget):
         self._state = "normal"
         self._geom = QRect(100, 100, 800, 600)
         # As in Qt: a top-level window starts with minimize, maximize and close buttons.
-        self._flags = Flag(
-            int(Qt.Window)
-            | int(Qt.WindowMinimizeButtonHint)
-            | int(Qt.WindowMaximizeButtonHint)
-            | int(Qt.WindowCloseButtonHint)
+        self._flags = (
+            Qt.WindowType.Window
+            | Qt.WindowType.WindowMinimizeButtonHint
+            | Qt.WindowType.WindowMaximizeButtonHint
+            | Qt.WindowType.WindowCloseButtonHint
         )
         QApplication._top.append(self)
 
@@ -3155,11 +3233,9 @@ class QDialog(QWidget):
         super().__init__(*a, **k)
         self._result = 0
 
-    def exec_(self):
+    def exec(self):
         effect("dialog", type(self).__name__, self._title)
-        return QDialog.RESULT
-
-    exec = exec_
+        return int(QDialog.RESULT)  # PyQt6: an int, as QDialog.DialogCode compares with
 
     def accept(self):  # as Qt: through done(), which a dialog may override
         self.done(1)
@@ -3340,11 +3416,13 @@ class QCoreApplication(QObject):
 
     @staticmethod
     def setAttribute(a, on=True):
-        QCoreApplication._attrs[int(a)] = bool(on)
+        QCoreApplication._attrs[expect(a, Qt.ApplicationAttribute, "QCoreApplication.setAttribute")] = bool(
+            on
+        )
 
     @staticmethod
     def testAttribute(a):
-        return QCoreApplication._attrs.get(int(a), False)
+        return QCoreApplication._attrs.get(a, False)
 
     @staticmethod
     def instance():
@@ -3481,13 +3559,11 @@ class QCoreApplication(QObject):
     def setDesktopFileName(self, *a):
         pass
 
-    def exec_(self):
+    def exec(self):
         hook = ENV.session
         if hook is not None:
             hook(self)
         return 0
-
-    exec = exec_
 
 
 QGuiApplication = QApplication = QCoreApplication
@@ -3524,14 +3600,18 @@ class QFileDialog(QDialog):
 
 
 class QMessageBox(QDialog):
-    ANSWER = None
+    ANSWER = None  # the StandardButton the next box is answered with (None: Yes for a question, else Ok)
+
+    @staticmethod
+    def _answer(kind):
+        if QMessageBox.ANSWER is not None:
+            return expect(QMessageBox.ANSWER, QMessageBox.StandardButton, "QMessageBox.ANSWER")
+        return QMessageBox.StandardButton.Yes if kind == "question" else QMessageBox.StandardButton.Ok
 
     @staticmethod
     def _box(kind, parent, title, text, *a):
         effect("message-box", kind, str(title), str(text))
-        if QMessageBox.ANSWER is not None:
-            return QMessageBox.ANSWER
-        return QMessageBox.Yes if kind == "question" else QMessageBox.Ok
+        return QMessageBox._answer(kind)
 
     @staticmethod
     def warning(*a, **k):
@@ -3560,30 +3640,39 @@ class QMessageBox(QDialog):
         self._box_info = str(text)
 
     def setIcon(self, icon, *a):
-        self._box_icon = icon
+        self._box_icon = expect(icon, QMessageBox.Icon, "QMessageBox.setIcon")
 
-    def setStandardButtons(self, *a):
-        pass
+    def setStandardButtons(self, buttons, *a):
+        self._box_buttons = expect(buttons, QMessageBox.StandardButton, "QMessageBox.setStandardButtons")
 
     def informativeText(self):
         return getattr(self, "_box_info", "")
 
-    def exec_(self):
-        """A message box made with QMessageBox(parent) (v108.194): as the static ones."""
+    def exec(self):
+        """A message box made with QMessageBox(parent) (v108.194): as the static ones.
+
+        As PyQt6: exec() gives an int; clickedButton() and standardButton() say which button it was.
+        """
         kinds = {
-            "QMessageBox.Warning": "warning",
-            "QMessageBox.Question": "question",
-            "QMessageBox.Critical": "critical",
+            QMessageBox.Icon.Warning: "warning",
+            QMessageBox.Icon.Question: "question",
+            QMessageBox.Icon.Critical: "critical",
         }
-        kind = kinds.get(repr(getattr(self, "_box_icon", "")), "information")
+        kind = kinds.get(getattr(self, "_box_icon", None), "information")
         effect("message-box-info", getattr(self, "_box_info", ""))
         added = getattr(self, "_added", [])
         if added:  # its own buttons: the one named by CLICK is clicked
             effect("message-box-buttons", [b.text() for b in added], QMessageBox.CLICK)
             self._clicked = next((b for b in added if b.text() == QMessageBox.CLICK), None)
-        return QMessageBox._box(kind, None, self._title, getattr(self, "_box_text", ""))
+            QMessageBox._box(kind, None, self._title, getattr(self, "_box_text", ""))
+            return 0
+        answer = QMessageBox._box(kind, None, self._title, getattr(self, "_box_text", ""))
+        self._clicked = QPushButton(repr(answer))
+        self._clicked._standard = answer
+        return int(answer)
 
-    exec = exec_
+    def standardButton(self, button):
+        return getattr(button, "_standard", QMessageBox.StandardButton.NoButton)
 
     def setEscapeButton(self, *a):
         pass
@@ -3597,6 +3686,8 @@ class QMessageBox(QDialog):
     CLICK = None  # the text of the button a test clicks in a box built with addButton (None: none)
 
     def addButton(self, *a):
+        if len(a) > 1:
+            expect(a[1], QMessageBox.ButtonRole, "QMessageBox.addButton")
         button = QPushButton(a[0]) if a and isinstance(a[0], str) else QPushButton()
         self._added = getattr(self, "_added", []) + [button]
         return button
@@ -3844,8 +3935,18 @@ def _user32(name):
         "RegisterWindowMessageW": lambda name: 0xC1A6 if str(name).endswith(".Exit") else 0xC1A5,
         "PostMessageW": lambda h, msg, w, l: effect("PostMessage", int(h), int(msg)) or 1,
         "AllowSetForegroundWindow": lambda pid: effect("AllowSetForegroundWindow", int(pid)) or 1,
+        # v108.204: per-monitor v2 is DPI_AWARENESS_CONTEXT -4 (a pointer value, so unsigned here).
+        "SetProcessDpiAwarenessContext": lambda ctx: (
+            effect("SetProcessDpiAwarenessContext", _context(ctx)) or 1
+        ),
     }
     return table.get(name, lambda *a: 0)
+
+
+def _context(ctx):
+    """A DPI_AWARENESS_CONTEXT handle as the number Windows defines (-4 for per-monitor v2)."""
+    value = getattr(ctx, "value", ctx) or 0
+    return value - (1 << (8 * ctypes.sizeof(ctypes.c_void_p))) if value >= 1 << 63 else value
 
 
 def _kernel32(name):
@@ -3977,6 +4078,7 @@ class FakeRegistry(types.ModuleType):
     def __init__(self):
         super().__init__("winreg")
         self.HKEY_CURRENT_USER = 0x80000001
+        self.HKEY_LOCAL_MACHINE = 0x80000002
         self.KEY_READ, self.KEY_WRITE, self.KEY_SET_VALUE, self.KEY_QUERY_VALUE = 1, 2, 2, 1
         self.KEY_ALL_ACCESS = 3
         self.REG_SZ = 1
@@ -4140,52 +4242,83 @@ _QT_NAMES = [
     n for n, v in list(globals().items()) if n.startswith("Q") or n in ("Qt", "pyqtSignal", "pyqtSlot")
 ]
 
-Qt = EnumSpace("Qt.")
+
+class Qt(metaclass=_Meta):
+    """The Qt namespace: only its scoped enums (qt6_api), as in PyQt6."""
+
+
+QIODeviceBase.__qualname__ = "QIODeviceBase"
+
+
+def _attach_enums():
+    """Every enum of qt6_api on its fake class (Qt.AlignmentFlag, QFrame.Shape, ...)."""
+    g = globals()
+    for owner, enums in qt6_api.ENUMS.items():
+        cls = g.get(owner)
+        if cls is None:
+            raise RuntimeError(f"fakeqt has no {owner} for its enums")
+        for name in enums:
+            type.__setattr__(cls, name, make_enum(owner, name))
+
+
+_attach_enums()
 # (widget, flags) for each overrideWindowFlags call
 FLAG_CHANGES = []
-QT_VERSION = 0x050F0A
-QT_VERSION_STR = "5.15.10"
-PYQT_VERSION_STR = "5.15.10"
+QT_VERSION = 0x060A00
+QT_VERSION_STR = "6.10.0"
+PYQT_VERSION_STR = "6.10.0"
+_QT_NAMES.append("Qt")
 
 
 def _module(name, attrs):
+    """One PyQt6 module holding exactly the classes qt6_api puts in it."""
     mod = types.ModuleType(name)
-    mod.__dict__.update(attrs)
+    short = name.rsplit(".", 1)[-1]
+    mod.__dict__.update({n: v for n, v in attrs.items() if qt6_api.MODULE_OF.get(n) == short})
 
-    def __getattr__(attr):  # unknown Qt class: a plain widget
-        if attr.startswith("Q"):
+    def __getattr__(attr):
+        if attr.startswith("__"):
+            raise AttributeError(attr)
+        home = qt6_api.MODULE_OF.get(attr)
+        if home == short:  # a class the stand-in has no model of: a plain widget
             cls = _Meta(attr, (QWidget,), {})
             setattr(mod, attr, cls)
             return cls
-        raise AttributeError(attr)
+        if home is not None:
+            raise AttributeError(f"{name} has no {attr}: in PyQt6 it is in PyQt6.{home}")
+        if attr in qt6_api.GONE:
+            raise AttributeError(f"PyQt6 has no {attr}: use {qt6_api.GONE[attr]}")
+        raise AttributeError(f"{name} has no {attr}")
 
     mod.__getattr__ = __getattr__
     return mod
 
 
 def install(screens=None):
-    """Install fake PyQt5 / Win32 / winreg / hid / Popen and virtual time."""
+    """Install fake PyQt6 / Win32 / winreg / hid / Popen and virtual time."""
     import subprocess
     import time as time_mod
 
     g = globals()
     qt = {n: g[n] for n in _QT_NAMES if n in g}
     qt.update(Qt=Qt, QT_VERSION=QT_VERSION, QT_VERSION_STR=QT_VERSION_STR, PYQT_VERSION_STR=PYQT_VERSION_STR)
-    core = _module("PyQt5.QtCore", qt)
-    gui = _module("PyQt5.QtGui", qt)
-    widgets = _module("PyQt5.QtWidgets", qt)
-    pkg = types.ModuleType("PyQt5")
+    core = _module("PyQt6.QtCore", qt)
+    gui = _module("PyQt6.QtGui", qt)
+    widgets = _module("PyQt6.QtWidgets", qt)
+    pkg = types.ModuleType("PyQt6")
     pkg.QtCore, pkg.QtGui, pkg.QtWidgets = core, gui, widgets
     pkg.__path__ = []
     sys.modules.update(
         {
-            "PyQt5": pkg,
-            "PyQt5.QtCore": core,
-            "PyQt5.QtGui": gui,
-            "PyQt5.QtWidgets": widgets,
-            "PyQt5.sip": types.ModuleType("PyQt5.sip"),
+            "PyQt6": pkg,
+            "PyQt6.QtCore": core,
+            "PyQt6.QtGui": gui,
+            "PyQt6.QtWidgets": widgets,
+            "PyQt6.sip": types.ModuleType("PyQt6.sip"),
         }
     )
+    for gone in ("PyQt5", "PyQt5.QtCore", "PyQt5.QtGui", "PyQt5.QtWidgets"):
+        sys.modules[gone] = None  # an import of PyQt5 fails, as on a PC with only PyQt6
 
     QCoreApplication._screens = screens or [
         QScreen(r"\\.\DISPLAY1", QRect(0, 0, 2560, 1440), QRect(0, 0, 2560, 1400))
@@ -4318,6 +4451,11 @@ def describe_menu(menu, depth=0):
     return out
 
 
+def _corner_key(corner):
+    """A menu bar corner as the snapshot names it ("Qt.Corner.TopLeftCorner")."""
+    return repr(corner)
+
+
 def snapshot(win):
     """Everything a user could see or that later behaviour depends on."""
     if win is None:
@@ -4335,7 +4473,7 @@ def snapshot(win):
         "style_hash": zlib.crc32(win._style.encode()),
         "central": describe(win._central) if win._central is not None else None,
         "menu": describe_menu(mb) if mb else None,
-        "corner": {k: describe(v) for k, v in mb._corners.items()} if mb else None,
+        "corner": {_corner_key(k): describe(v) for k, v in mb._corners.items()} if mb else None,
         "status": sb._msg if sb else None,
         "status_widgets": [describe(w) for w in sb._perm] if sb else None,
         "timers": sorted((t._interval, t._single) for t in CLOCK.timers if t._active),

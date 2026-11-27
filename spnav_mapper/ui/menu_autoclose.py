@@ -16,9 +16,11 @@ before: those carry the CLOSES_MENU property or have no check mark.
 
 import time
 
-from PyQt5.QtCore import QEvent, QObject, QPoint, QRect, Qt, QTimer
-from PyQt5.QtGui import QCursor
-from PyQt5.QtWidgets import QApplication, QMenu
+from PyQt6.QtCore import QEvent, QObject, QPoint, QRect, Qt, QTimer
+from PyQt6.QtGui import QCursor
+from PyQt6.QtWidgets import QApplication, QMenu
+
+from .qt_compat import local_point
 
 POLL_MS = 100  # how often the mouse is looked at while a drop-down is open
 LEAVE_MS = 400  # how long the mouse may be away (crossing a gap, say) before the menu closes
@@ -166,9 +168,9 @@ class StayOpen(QObject):
     def eventFilter(self, menu, event):
         """Take a left click on a setting: trigger it, keep the menu open."""
         try:
-            if event.type() != QEvent.MouseButtonRelease or event.button() != Qt.LeftButton:
+            if event.type() != QEvent.Type.MouseButtonRelease or event.button() != Qt.MouseButton.LeftButton:
                 return False
-            action = menu.actionAt(event.pos())
+            action = menu.actionAt(local_point(event))
             if not stays_open(action):
                 return False
             action.trigger()

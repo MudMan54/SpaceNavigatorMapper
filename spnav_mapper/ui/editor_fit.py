@@ -10,10 +10,11 @@
 
 import ctypes
 
-from PyQt5.QtCore import QEvent, QObject, Qt, QTimer
-from PyQt5.QtWidgets import QScrollArea, QStyle
+from PyQt6.QtCore import QEvent, QObject, Qt, QTimer
+from PyQt6.QtWidgets import QScrollArea, QStyle
 
 from . import scaling as _ui_scaling
+from .monitor_scale import screen_name
 from .scaling import restore_readable_height
 
 
@@ -22,17 +23,17 @@ def prepare_full_scroll(win):
     # Six bind rows per axis make the full editor larger than the available
     # area on some displays. Scroll each axis grid instead of clipping it.
     try:
-        from PyQt5.QtWidgets import QScrollArea, QSizePolicy
+        from PyQt6.QtWidgets import QScrollArea, QSizePolicy
 
         full = win.centralWidget()
         if full is None:
             return
         for scroll in full.findChildren(QScrollArea):
             scroll.setWidgetResizable(True)
-            scroll.setVerticalScrollBarPolicy(Qt.ScrollBarAsNeeded)
-            scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAsNeeded)
+            scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+            scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
             scroll.setMinimumSize(0, 0)
-            scroll.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
+            scroll.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         full.setMinimumSize(0, 0)
     except Exception:
         pass
@@ -102,7 +103,7 @@ def fit_controls_to_text(win):
     to protect their text and popup display.
     """
     try:
-        from PyQt5.QtWidgets import QComboBox, QLabel, QLineEdit, QPushButton, QWidget
+        from PyQt6.QtWidgets import QComboBox, QLabel, QLineEdit, QPushButton, QWidget
 
         roots = [win]
         try:
@@ -163,7 +164,7 @@ def _refit_to_screen(win):
     if screen is None or handle is None:
         return
     target = getattr(win, "_placement_target", None)
-    if target and screen.name() != target[0]:
+    if target and screen_name(screen) != target[0]:
         return  # a just-restored window strayed: placement will move it back
     area = screen.availableGeometry()
     margins = handle.frameMargins()
@@ -175,7 +176,7 @@ def _refit_to_screen(win):
     prepare_full_scroll(win)
     width, height = editor_needed_size(win)
     if height > room_h:
-        width += win.style().pixelMetric(QStyle.PM_ScrollBarExtent) + 4
+        width += win.style().pixelMetric(QStyle.PixelMetric.PM_ScrollBarExtent) + 4
     width, height = min(width, room_w), min(height, room_h)
     win.setMinimumSize(200, 200)
     current = win.geometry()
@@ -184,7 +185,7 @@ def _refit_to_screen(win):
     win.setGeometry(x, y, width, height)
     win._screen_ratio = screen.devicePixelRatio()
     _note(
-        f"Re-fitted the editor to {screen.name()} (scale {screen.devicePixelRatio():.3f}): {width}x{height}"
+        f"Re-fitted the editor to {screen_name(screen)} (scale {screen.devicePixelRatio():.3f}): {width}x{height}"
     )
 
 
@@ -230,7 +231,7 @@ def _watch_window_screen(win):
 class _ScreenWatchFilter(QObject):
     def eventFilter(self, obj, event):
         """Start following monitor changes once the window has a native handle."""
-        if event.type() in (QEvent.Show, QEvent.WinIdChange):
+        if event.type() in (QEvent.Type.Show, QEvent.Type.WinIdChange):
             _watch_window_screen(obj)
         return False
 
@@ -273,11 +274,11 @@ def log_editor_fit(win):
     need = editor_needed_size(win)
     info = _ui_scaling.UI_SCALE_INFO
     try:  # Windows' own sizes: too large when the scale changed since sign-in
-        scroll = int(win.style().pixelMetric(QStyle.PM_ScrollBarExtent))
+        scroll = int(win.style().pixelMetric(QStyle.PixelMetric.PM_ScrollBarExtent))
     except (AttributeError, RuntimeError, TypeError, ValueError):
         scroll = 0
     _note(
-        f"Editor size: needs {need[0]}x{need[1]}, {screen.name()} has {room[0]}x{room[1]} "
+        f"Editor size: needs {need[0]}x{need[1]}, {screen_name(screen)} has {room[0]}x{room[1]} "
         f"(fit {info.get('fit_factor', 1.0)}, layout scale {_ui_scaling.SCALE}, "
         f"font {win.font().pointSizeF():g} pt, scroll bar {scroll} px)"
     )

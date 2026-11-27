@@ -604,14 +604,14 @@ def macro_bind_case():
     panel.qb_play.setCurrentText("Repeat")
     rows += [not panel.macro_group.isHidden(), not panel.repeat_group.isHidden()]
     opened = []
-    saved_exec = macro_editor.MacroEditor.exec_
-    macro_editor.MacroEditor.exec_ = lambda self: opened.append(self.windowTitle()) or 0
+    saved_exec = macro_editor.MacroEditor.exec
+    macro_editor.MacroEditor.exec = lambda self: opened.append(self.windowTitle()) or 0
     try:
         panel._open_picker_for(0)  # double-click: the macro editor, not the key picker
         QMenu.CHOICES = ["Edit macro…"]
         panel.slot_btns[0].contextMenuEvent(None)
     finally:
-        macro_editor.MacroEditor.exec_ = saved_exec
+        macro_editor.MacroEditor.exec = saved_exec
     panel.set_macro(0, [{"tap": ["q"]}, {"delay": 100}, {"tap": ["w"]}])
     button = panel.slot_btns[0]
     label, tip = button.text(), button.toolTip().splitlines()[:5]
@@ -1183,7 +1183,7 @@ def menus_stay_open_case():
     from spnav_mapper.ui import menu_autoclose
 
     class Click:
-        def __init__(self, at, button=Qt.LeftButton, kind=QEvent.MouseButtonRelease):
+        def __init__(self, at, button=Qt.MouseButton.LeftButton, kind=QEvent.Type.MouseButtonRelease):
             self._at, self._button, self._kind = at, button, kind
 
         def type(self):
@@ -1192,8 +1192,8 @@ def menus_stay_open_case():
         def button(self):
             return self._button
 
-        def pos(self):
-            return self._at
+        def position(self):  # PyQt6's QMouseEvent: a QPointF
+            return QPoint(0, self._at)
 
     menu = QMenu("Options")
     setting = menu.addAction("Device LED")
@@ -1206,7 +1206,10 @@ def menus_stay_open_case():
     off.setEnabled(False)
     sub = menu.addMenu("Load Backup")
     rows = {id(a): a for a in menu.actions()}
-    menu.actionAt = lambda at: {0: setting, 1: command, 2: window_item, 3: off, 4: sub.menuAction()}.get(at)
+    # Click(n): row n of the menu (its position's y).
+    menu.actionAt = lambda at: {0: setting, 1: command, 2: window_item, 3: off, 4: sub.menuAction()}.get(
+        at.y()
+    )
     refreshed = []
     menu._spnav_refresh = lambda: refreshed.append("menu")
     stay = menu_autoclose.StayOpen()
@@ -1222,8 +1225,8 @@ def menus_stay_open_case():
         "disabled": stay.eventFilter(menu, Click(3)),
         "submenu": stay.eventFilter(menu, Click(4)),
         "no item": stay.eventFilter(menu, Click(9)),
-        "right button": stay.eventFilter(menu, Click(0, Qt.RightButton)),
-        "press": stay.eventFilter(menu, Click(0, kind=QEvent.MouseButtonPress)),
+        "right button": stay.eventFilter(menu, Click(0, Qt.MouseButton.RightButton)),
+        "press": stay.eventFilter(menu, Click(0, kind=QEvent.Type.MouseButtonPress)),
     }
     out["untouched"] = [setting.isChecked(), window_item.isChecked(), off.isChecked()]
     assert rows
@@ -1290,7 +1293,7 @@ def tips_case():
             self._at = at or QPoint(5, 5)
 
         def type(self):
-            return QEvent.ToolTip
+            return QEvent.Type.ToolTip
 
         def pos(self):
             return self._at
@@ -1302,7 +1305,7 @@ def tips_case():
         def type(self):
             return self._kind
 
-        def globalPos(self):
+        def globalPosition(self):  # PyQt6's QMouseEvent: a QPointF
             return self._at
 
     saved_pos = QCursor._pos
@@ -1322,12 +1325,12 @@ def tips_case():
         ]
         out["again is the same tip"] = [shown.eventFilter(button, Due()), label.isVisible()]
         inside = QPoint(corner.x() + 40, corner.y() + 10)
-        shown.eventFilter(win, Other(QEvent.MouseMove, inside))
+        shown.eventFilter(win, Other(QEvent.Type.MouseMove, inside))
         out["stays while over the button"] = label.isVisible()
-        shown.eventFilter(win, Other(QEvent.MouseMove, QPoint(corner.x() - 30, corner.y())))
+        shown.eventFilter(win, Other(QEvent.Type.MouseMove, QPoint(corner.x() - 30, corner.y())))
         out["leaves with the pointer"] = [label.isVisible(), shown.probe.isActive()]
         shown.eventFilter(button, Due())
-        shown.eventFilter(win, Other(QEvent.KeyPress))
+        shown.eventFilter(win, Other(QEvent.Type.KeyPress))
         out["leaves on a key"] = [label.isVisible(), shown.anchor is None]
         # A long tip is wrapped at the comment box's width.
         button.setToolTip("word " * 60)
@@ -1471,7 +1474,10 @@ def fit_to_screen_case():
 
 
 def stale_font_case():
-    """v108.152: after the Windows scale changed since sign-in, Qt's default font is given the size Windows meant."""
+    """v108.152: after the Windows scale changed since sign-in, Qt's default font is given the size Windows meant.
+
+    v108.204: and under Qt 6, whose default font is another one, the font PyQt5 had.
+    """
     from fakeqt import QApplication, QCoreApplication, QFont
 
     from spnav_mapper.ui import monitor_scale, scaling
@@ -1496,13 +1502,20 @@ def stale_font_case():
         "225% to 100%": (full_hd, signed_in_225, ("MS Shell Dlg 2", 18.0)),
         "225% to 125%": (full_hd_125, signed_in_225, ("MS Shell Dlg 2", 14.4)),
         "100% to 225%": (four_k, signed_in_100, ("MS Shell Dlg 2", 3.67)),
-        "another default font": (full_hd, signed_in_225, ("Segoe UI", 9.0)),
+        "Qt 6's own default font": (full_hd, signed_in_225, ("Segoe UI", 9.0)),
+        "Windows draws it in Tahoma": (full_hd, signed_in_225, ("Segoe UI", 9.0), "Tahoma"),
         "no answer from Windows": (full_hd, (0, None), ("MS Shell Dlg 2", 18.0)),
     }
     out = {}
+    from spnav_mapper.ui.system_font import SUBSTITUTES_KEY
+
+    registry = fakeqt.ENV.registry
     try:
         monitor_scale.HOME_NAME = ""
-        for label, (screen, (dpi, gui_font), (family, points)) in cases.items():
+        for label, (screen, (dpi, gui_font), (family, points), *real) in cases.items():
+            registry.values.pop((SUBSTITUTES_KEY, "MS Shell Dlg 2"), None)
+            if real:  # Windows' FontSubstitutes: "MS Shell Dlg 2" is drawn in this font
+                registry.values[(SUBSTITUTES_KEY, "MS Shell Dlg 2")] = real[0]
             QCoreApplication._screens = [screen]
             W32.system_dpi, W32.gui_font = dpi, gui_font
             font = QFont(family)
@@ -1516,6 +1529,7 @@ def stale_font_case():
                 "notes": [n for n in NOTES if "font" in n],
             }
     finally:
+        registry.values.pop((SUBSTITUTES_KEY, "MS Shell Dlg 2"), None)
         W32.system_dpi, W32.gui_font = 0, None
         QCoreApplication._screens, QCoreApplication._app_font = saved[0], saved[1]
         monitor_scale.HOME_NAME = saved[2]
@@ -1611,7 +1625,9 @@ def monitor_change_case():
     restart.restart_after_display_change = lambda win: restarts.append(1)
     out = {}
 
-    def run(label, at_start, now, answer=fakeqt.QMessageBox.Yes, shown=True, checks=1, then=None):
+    def run(
+        label, at_start, now, answer=fakeqt.QMessageBox.StandardButton.Yes, shown=True, checks=1, then=None
+    ):
         os.environ.pop(monitor_scale.QT_ENV, None)
         W32.monitors = list(at_start)
         monitor_scale.configure_before_qapplication(SANDBOX, 1.0, note=NOTES.append)
@@ -1641,13 +1657,25 @@ def monitor_change_case():
     run("disconnected: nothing to ask", [big, small], [big])
     run("taskbar moved: nothing to ask", [big, small], [big, (D2, 3840, 0, 1920, 1080, 1080, 96, False)])
     run("scaling changed", [big, small], [big, small_125])
-    run("declined: not asked again", [big], [big, small], answer=fakeqt.QMessageBox.No, checks=2)
+    run(
+        "declined: not asked again",
+        [big],
+        [big, small],
+        answer=fakeqt.QMessageBox.StandardButton.No,
+        checks=2,
+    )
 
     def change_again(win):
         W32.monitors = [big, small_125]
         out["declined: asked for other monitors"] = monitor_watch.check_monitors(win)
 
-    run("declined, then changed again", [big], [big, small], answer=fakeqt.QMessageBox.No, then=change_again)
+    run(
+        "declined, then changed again",
+        [big],
+        [big, small],
+        answer=fakeqt.QMessageBox.StandardButton.No,
+        then=change_again,
+    )
 
     def show_later(win):
         win.show()
@@ -1874,7 +1902,7 @@ def match_width_case():
     matcher = MatchWidth(source, targets)
     before = [t.maximumWidth() for t in targets]
     source.setGeometry(0, 0, 263, 30)
-    matcher.eventFilter(source, fakeqt.QEvent(fakeqt.QEvent.Resize))
+    matcher.eventFilter(source, fakeqt.QEvent(fakeqt.QEvent.Type.Resize))
     after = [[t.minimumWidth(), t.maximumWidth()] for t in targets]
     again = matcher.apply()  # nothing left to change
     return {
@@ -1932,7 +1960,7 @@ def elevation_case():
         out["tray"] = win._tray.messages
         out["status"] = win.statusBar().currentMessage()
         first = len(fakeqt.EFFECTS)
-        for answer in (fakeqt.QMessageBox.No, fakeqt.QMessageBox.Yes):
+        for answer in (fakeqt.QMessageBox.StandardButton.No, fakeqt.QMessageBox.StandardButton.Yes):
             fakeqt.QMessageBox.ANSWER = answer
             guard.check_target(1100)
         fakeqt.QMessageBox.ANSWER = None
@@ -2058,6 +2086,104 @@ def menu_autoclose_case():
     return out
 
 
+def qt6_case():
+    """v108.204: what PyQt6 changed. Qt 6.4+ names screens by their monitor; the Mapper still
+    knows them as \\\\.\\DISPLAYn. The per-monitor factors go to Qt as a list in its order;
+    the process is DPI aware before the monitors are measured; enums are not ints."""
+    from fakeqt import EFFECTS, QApplication, QCoreApplication, QPoint, Qt
+
+    from spnav_mapper import app as app_module
+    from spnav_mapper.ui import image_capture, monitor_scale, placement, qt_compat, window_placement
+
+    out = {}
+    saved = (list(QCoreApplication._screens), list(W32.monitors), dict(os.environ), dict(monitor_scale.INFO))
+    try:
+        # Two monitors alike: Qt 6 calls them "DELL P2418HT" and "DELL P2418HT (2)"; Windows lists the
+        # second one first (the primary is not always first in EnumDisplayMonitors' order).
+        QCoreApplication._screens = [
+            QScreen("DELL P2418HT", QRect(0, 0, 2560, 1440), QRect(0, 0, 2560, 1400), dpr=1.5),
+            QScreen("DELL P2418HT (2)", QRect(3840, 0, 1920, 1080), QRect(3840, 0, 1920, 1040), dpr=1.0),
+        ]
+        W32.monitors = [
+            (D2, 3840, 0, 1920, 1080, 1040, 96, False),
+            (D1, 0, 0, 3840, 2160, 2100, 144, True),
+        ]
+        monitor_scale.forget_screen_names()
+        screens = QApplication.screens()
+        out["names"] = [monitor_scale.screen_name(s) for s in screens]
+        out["record"] = window_placement.screen_record(screens[1])["screen_name"]
+        out["found by name"] = [
+            image_capture.screen_named(D2) is screens[1],
+            placement._screen_named(D1) is screens[0],
+        ]
+        # The second monitor moved to the left of the first: its corner, and so its name, follow.
+        QCoreApplication._screens[1] = QScreen(
+            "DELL P2418HT (2)", QRect(-1920, 0, 1920, 1080), QRect(-1920, 0, 1920, 1040)
+        )
+        W32.monitors = [(D2, -1920, 0, 1920, 1080, 1040, 96, False), (D1, 0, 0, 3840, 2160, 2100, 144, True)]
+        out["after a move"] = monitor_scale.screen_name(QApplication.screens()[1])
+        W32.monitors = [(D2, 3840, 0, 1920, 1080, 1040, 96, False), (D1, 0, 0, 3840, 2160, 2100, 144, True)]
+        QCoreApplication._screens[1] = QScreen(
+            "DELL P2418HT (2)", QRect(3840, 0, 1920, 1080), QRect(3840, 0, 1920, 1040), dpr=1.0
+        )
+        monitor_scale.forget_screen_names()
+        # The per-monitor factors: a plain list, the primary monitor's first.
+        os.environ.pop(monitor_scale.QT_ENV, None)
+        os.environ.pop(monitor_scale.ENV_MARK, None)
+        monitor_scale.configure_before_qapplication(SANDBOX, 1.0, note=NOTES.append)
+        info = monitor_scale.INFO
+        out["factors"] = {
+            "to Qt": os.environ.get(monitor_scale.QT_ENV),
+            "named, for the log": info.get("spec"),
+            "home": info.get("home"),
+        }
+        wanted = monitor_scale.factors_in_use(info, info.get("monitors") or ())
+        QCoreApplication._screens[0]._dpr = wanted[D1]
+        QCoreApplication._screens[1]._dpr = wanted[D2]
+        out["factors as handed"] = monitor_scale.factors_check(QApplication.screens())
+        QCoreApplication._screens[0]._dpr = 1.5  # Qt kept Windows' own 150% for it
+        out["factors not as handed"] = monitor_scale.factors_check(QApplication.screens())
+        # DPI awareness, before the monitors are measured.
+        del EFFECTS[:]
+        out["awareness"] = [app_module.set_dpi_awareness(), [list(e[1:]) for e in EFFECTS if "Dpi" in e[1]]]
+        # Enums: drawText's int flags; mouse and context-menu positions.
+        flags = Qt.AlignmentFlag.AlignLeft, Qt.AlignmentFlag.AlignVCenter, Qt.TextFlag.TextSingleLine
+        out["flags"] = qt_compat.flags_int(*flags)
+
+        class Mouse:  # PyQt6's QMouseEvent: QPointF positions
+            def position(self):
+                return QPoint(3, 4)
+
+            def globalPosition(self):
+                return QPoint(30, 40)
+
+        class Menu:  # QContextMenuEvent still has pos() / globalPos()
+            def pos(self):
+                return QPoint(5, 6)
+
+            def globalPos(self):
+                return QPoint(50, 60)
+
+        out["points"] = [
+            [p.x(), p.y()]
+            for p in (
+                qt_compat.local_point(Mouse()),
+                qt_compat.global_point(Mouse()),
+                qt_compat.local_point(Menu()),
+                qt_compat.global_point(Menu()),
+            )
+        ]
+        out["no point"] = qt_compat.global_point(object())
+    finally:
+        QCoreApplication._screens, W32.monitors = saved[0], saved[1]
+        os.environ.clear()
+        os.environ.update(saved[2])
+        monitor_scale.INFO.clear()
+        monitor_scale.INFO.update(saved[3])
+        monitor_scale.forget_screen_names()
+    return out
+
+
 results = {
     # Qt mis-maps the window into the gap: Windows' answer is used.
     "save in the logical gap": save_case((2700, 200, 300, 120), D2, (3840 + 100, 200)),
@@ -2107,5 +2233,6 @@ results = {
     "match width": match_width_case(),
     "elevation": elevation_case(),
     "menu autoclose": menu_autoclose_case(),
+    "qt6": qt6_case(),
 }
 print(json.dumps(results))

@@ -2,6 +2,8 @@
 
 import os
 
+from .monitor_scale import screen_name
+
 # UI scale (auto-tuned). Anchored so that at 2560x1440 the scale equals 0.60.
 # You can override via SPNAV_UI_SCALE (e.g., 0.60, 0.85, 1.10).
 SCALE = 0.65
@@ -50,7 +52,7 @@ def _saved_display_screen(app):
         from .monitor_scale import HOME_NAME
 
         if HOME_NAME:
-            named = [screen for screen in app.screens() if screen.name() == HOME_NAME]
+            named = [screen for screen in app.screens() if screen_name(screen) == HOME_NAME]
             if len(named) == 1:
                 return named[0]
     except (ImportError, AttributeError, RuntimeError):
@@ -66,7 +68,7 @@ def _saved_display_screen(app):
         screens = list(app.screens())
         name = str(info.get("screen_name", ""))
         if name:
-            named = [screen for screen in screens if screen.name() == name]
+            named = [screen for screen in screens if screen_name(screen) == name]
             if len(named) == 1:
                 return named[0]
         position = info.get("screen_geometry") or {}
@@ -132,7 +134,7 @@ def _screen_scale_metrics(screen):
         except Exception:
             pass
         try:
-            out["name"] = str(screen.name())
+            out["name"] = str(screen_name(screen))
         except Exception:
             pass
         try:
@@ -320,11 +322,12 @@ def _apply_dynamic_scale(_app):
         # must be scaled before MainWindow/AxisPanel construction.
         # v108.152: after the Windows scale changed since sign-in, Qt starts
         # with a default font of the wrong size; give it the size Windows meant.
+        # v108.204: and Qt 6 starts with another font than Qt 5 did; the Mapper keeps PyQt5's.
         try:
             from ..bootstrap import note
-            from .system_font import fix_stale_default_font
+            from .system_font import use_windows_gui_font
 
-            fix_stale_default_font(_app, note)
+            use_windows_gui_font(_app, note)
         except ImportError:
             pass
         try:
@@ -634,12 +637,14 @@ def fit_axis_combo_width(widget):
         return None
     # Measure the actual closed control with this theme's arrow and borders.
     # Qt's label painter also insets text by one pixel on each side.
-    from PyQt5.QtWidgets import QStyle, QStyleOptionComboBox
+    from PyQt6.QtWidgets import QStyle, QStyleOptionComboBox
 
     option = QStyleOptionComboBox()
     widget.initStyleOption(option)
     option.rect.setWidth(longest + 100)
-    edit = widget.style().subControlRect(QStyle.CC_ComboBox, option, QStyle.SC_ComboBoxEditField, widget)
+    edit = widget.style().subControlRect(
+        QStyle.ComplexControl.CC_ComboBox, option, QStyle.SubControl.SC_ComboBoxEditField, widget
+    )
     width = longest + option.rect.width() - edit.width() + 2
     widget.setMinimumWidth(0)
     widget.setMaximumWidth(width)

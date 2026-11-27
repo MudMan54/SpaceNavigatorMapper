@@ -14,17 +14,9 @@ the bottom like a ball let go, each bounce lower, and comes to rest there.
 
 import math
 
-from PyQt5.QtCore import QEvent, QPointF, QRectF, Qt, QTimer
-from PyQt5.QtGui import (
-    QBrush,
-    QColor,
-    QConicalGradient,
-    QCursor,
-    QPainter,
-    QPainterPath,
-    QPen,
-)
-from PyQt5.QtWidgets import QApplication, QWidget
+from PyQt6.QtCore import QEvent, QPointF, QRectF, Qt, QTimer
+from PyQt6.QtGui import QBrush, QColor, QConicalGradient, QCursor, QPainter, QPainterPath, QPen
+from PyQt6.QtWidgets import QApplication, QWidget
 
 
 class RainbowOverlay(QWidget):
@@ -37,10 +29,10 @@ class RainbowOverlay(QWidget):
         self._phase = 0.0
         self._hover_on = False
         self._wanted = True
-        self.setAttribute(Qt.WA_TransparentForMouseEvents, True)
-        self.setAttribute(Qt.WA_NoSystemBackground, True)
-        self.setAttribute(Qt.WA_TranslucentBackground, True)
-        self.setFocusPolicy(Qt.NoFocus)
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
+        self.setAttribute(Qt.WidgetAttribute.WA_NoSystemBackground, True)
+        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
+        self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.setGeometry(target.rect())
         target.installEventFilter(self)
         self.show()
@@ -49,14 +41,14 @@ class RainbowOverlay(QWidget):
     def eventFilter(self, watched, event):
         """Keep the overlay the size of its widget."""
         if watched is self._title_target and event.type() in (
-            QEvent.Resize,
-            QEvent.Show,
-            QEvent.FontChange,
-            QEvent.StyleChange,
+            QEvent.Type.Resize,
+            QEvent.Type.Show,
+            QEvent.Type.FontChange,
+            QEvent.Type.StyleChange,
         ):
             try:
                 self.setGeometry(watched.rect())
-                if event.type() == QEvent.Show and self._wanted:
+                if event.type() == QEvent.Type.Show and self._wanted:
                     self.show()
                 self.raise_()
             except RuntimeError:
@@ -113,7 +105,7 @@ class RainbowOverlay(QWidget):
         painter = None
         try:
             painter = QPainter(self)
-            painter.setRenderHint(QPainter.Antialiasing, True)
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
             # The inset keeps the glow inside the title's box; the radius
             # is clamped to the title's height.
             bounds = QRectF(3.5, 3.5, self.width() - 7.0, self.height() - 7.0)
@@ -128,18 +120,18 @@ class RainbowOverlay(QWidget):
                 hue = (i % 6) * 60
                 halo.setColorAt(i / 6.0, self._rainbow(hue, 75))
             pen = QPen(QBrush(halo), 1.6)
-            pen.setCapStyle(Qt.RoundCap)
-            pen.setJoinStyle(Qt.RoundJoin)
+            pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+            pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
             painter.setPen(pen)
-            painter.setBrush(Qt.NoBrush)
+            painter.setBrush(Qt.BrushStyle.NoBrush)
             painter.drawPath(path)
 
             # Transparent glow + bright multicolor band orbit the border.
             for thickness, alpha in ((6.2, 28), (3.9, 72), (2.1, 240)):
                 spark = self._orbit_gradient(cx, cy, alpha)
                 edge_pen = QPen(QBrush(spark), thickness)
-                edge_pen.setCapStyle(Qt.RoundCap)
-                edge_pen.setJoinStyle(Qt.RoundJoin)
+                edge_pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+                edge_pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
                 painter.setPen(edge_pen)
                 painter.drawPath(path)
         except (RuntimeError, AttributeError, TypeError, ValueError):
@@ -203,10 +195,10 @@ class SweepLine(RainbowOverlay):
         middle = w / 2.0
         length = (middle - max(5.0, w * 0.06)) * reach
         painter = QPainter(self)
-        painter.setRenderHint(QPainter.Antialiasing, True)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
         pen = QPen(QColor(*self.RGB, alpha))
         pen.setWidthF(thick)
-        pen.setCapStyle(Qt.RoundCap)
+        pen.setCapStyle(Qt.PenCapStyle.RoundCap)
         painter.setPen(pen)
         for side in self._sides:
             end = middle + length if side == "+" else middle - length
@@ -289,8 +281,8 @@ class ReboundBounce(SweepLine):
             return
         _height, alpha = self.bounce()
         painter = QPainter(self)
-        painter.setRenderHint(QPainter.Antialiasing, True)
-        painter.setPen(Qt.NoPen)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+        painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(QBrush(QColor(*self.RGB, alpha)))
         for x, y, radius in spots:
             painter.drawEllipse(QPointF(x, y), radius, radius)

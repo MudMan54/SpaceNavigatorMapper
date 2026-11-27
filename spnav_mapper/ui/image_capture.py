@@ -38,9 +38,9 @@ import os
 import threading
 import time
 
-from PyQt5.QtCore import Qt, QTimer
-from PyQt5.QtGui import QGuiApplication
-from PyQt5.QtWidgets import (
+from PyQt6.QtCore import Qt, QTimer
+from PyQt6.QtGui import QGuiApplication
+from PyQt6.QtWidgets import (
     QApplication,
     QComboBox,
     QDialog,
@@ -64,6 +64,7 @@ from ..win32 import (
     window_exists,
     window_monitor_name,
 )
+from .monitor_scale import screen_name
 from .scaling import P, S
 
 PROMPT_TEXT = (  # Don's wording
@@ -126,7 +127,7 @@ def screen_choices(win, game_name=""):
     friendly = monitor_friendly_names()
     out = []
     for number, screen in enumerate(QGuiApplication.screens(), 1):
-        name = screen.name()
+        name = screen_name(screen)
         g = screen.geometry()
         short = name.rsplit("\\", 1)[-1]
         if short.upper().startswith("DISPLAY") and short[7:].isdigit():
@@ -155,14 +156,14 @@ def mapper_screen_name(win):
         from .placement import window_screen
 
         screen = window_screen(win)
-        return screen.name() if screen is not None else ""
+        return screen_name(screen) if screen is not None else ""
     except Exception:  # not on Windows
         return ""
 
 
 def screen_named(name):
     """The connected QScreen with this device name, or None."""
-    return next((s for s in QGuiApplication.screens() if s.name() == name), None)
+    return next((s for s in QGuiApplication.screens() if screen_name(s) == name), None)
 
 
 def file_tip(info):
@@ -241,7 +242,7 @@ def looks_black(image, grid=9):
         return False
 
 
-def cut_to_monitor(image, screen_name):
+def cut_to_monitor(image, wanted):
     """(image, cut): an image of the whole desktop cut to the chosen monitor; any other as it is."""
     screens = QGuiApplication.screens()
     rects, chosen, ratios = [], None, {1.0}
@@ -249,7 +250,7 @@ def cut_to_monitor(image, screen_name):
         g = screen.geometry()
         rect = (g.x(), g.y(), g.width(), g.height())
         rects.append(rect)
-        if screen.name() == screen_name:
+        if screen_name(screen) == wanted:
             chosen = rect
         try:
             ratios.add(float(screen.devicePixelRatio()))
@@ -303,15 +304,9 @@ def tone(win, kind):
 
 def line_up_labels(labels):
     """The rows' labels as wide as the widest (v108.198), so the boxes after them start in one line."""
-    from PyQt5.QtGui import QFontMetrics
+    from PyQt6.QtGui import QFontMetrics
 
-    widths = []
-    for label in labels:
-        metrics = QFontMetrics(label.font())
-        try:
-            widths.append(metrics.horizontalAdvance(label.text()))
-        except AttributeError:  # Qt before 5.11
-            widths.append(metrics.width(label.text()))
+    widths = [QFontMetrics(label.font()).horizontalAdvance(label.text()) for label in labels]
     width = max(widths or [0]) + S(6)
     for label in labels:
         label.setMinimumWidth(width)
@@ -345,7 +340,7 @@ class CaptureSettingsPanel(QWidget):
         self.screen_combo = QComboBox()
         row.addWidget(self.screen_combo, 1)
         self.preview = QLabel()
-        self.preview.setAlignment(Qt.AlignCenter)
+        self.preview.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.preview.setFixedSize(P(PREVIEW_W), P(PREVIEW_H))
         self.preview.setStyleSheet("QLabel { background:#111827; border:1px solid #334155; }")
         row.addWidget(self.preview)
@@ -458,7 +453,10 @@ class CaptureSettingsPanel(QWidget):
             return
         self.preview.setPixmap(
             shot.scaled(
-                self.preview.width(), self.preview.height(), Qt.KeepAspectRatio, Qt.SmoothTransformation
+                self.preview.width(),
+                self.preview.height(),
+                Qt.AspectRatioMode.KeepAspectRatio,
+                Qt.TransformationMode.SmoothTransformation,
             )
         )
 
@@ -551,8 +549,8 @@ class CapturePrompt(QDialog):
         self.target = selected_set(note_dialog)  # v108.200: what "in the selected set" adds to
         self.setWindowTitle("Image Capture")
         try:
-            self.setWindowFlags(self.windowFlags() & ~Qt.WindowContextHelpButtonHint)
-            self.setWindowModality(Qt.NonModal)
+            self.setWindowFlags(self.windowFlags() & ~Qt.WindowType.WindowContextHelpButtonHint)
+            self.setWindowModality(Qt.WindowModality.NonModal)
         except (AttributeError, TypeError):
             pass
         from .profile_note_dialog import red_header

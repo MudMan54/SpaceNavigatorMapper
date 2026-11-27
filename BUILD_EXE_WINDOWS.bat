@@ -9,8 +9,9 @@ rem  first build, and a C compiler. Nuitka uses Visual Studio Build Tools
 rem  ("Desktop development with C++") if installed; otherwise it offers to
 rem  download MinGW64 for you - answer Yes.
 rem
-rem  The EXE is placed beside main.py, so it uses the same configs\ folder as
-rem  the Python version. The generated C code stays in build\main.build.
+rem  The EXE is placed beside main.py. Like the Python version it keeps its
+rem  profiles and settings in Documents\SpaceNavigator Mapper\config.
+rem  The generated C code stays in build\main.build.
 rem ===========================================================================
 cd /d "%~dp0"
 
@@ -52,7 +53,7 @@ rem --- Compile ---
 %PY% -m nuitka main.py ^
     --onefile ^
     --windows-console-mode=disable ^
-    --enable-plugin=pyqt5 ^
+    --enable-plugin=pyqt6 ^
     --include-data-dir=spnav_mapper\resources=spnav_mapper\resources ^
     --windows-icon-from-ico=spnav_mapper\resources\SpaceNavigatorMapper.ico ^
     --company-name="MudMan54" ^

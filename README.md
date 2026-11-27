@@ -145,9 +145,10 @@ choose. Logic by Don Muddiman; code by Don Muddiman, ChatGPT and Claude.
   1700 x 900 Qt pixels of room (1920 x 1080 at 125% or 150%) the editor and its
   fonts are drawn smaller, to the share of the screen it takes on 3840 x 2160
   at 225% (`scaling.fit_factor`). The title bar has no maximize button.
-  After the Windows scale changes without signing out, Qt 5.15 starts with a
-  default font of the wrong size (QTBUG-101951); `ui/system_font.py` gives it
-  the size Windows meant.
+  After the Windows scale changes without signing out, Qt 5.15 started with a
+  default font of the wrong size (QTBUG-101951), and Qt 6 starts with another
+  font altogether; `ui/system_font.py` gives Qt the font PyQt5 had, at the size
+  Windows meant, so v108.204 on PyQt6 looks as before.
 - **Tray and start-up.** Close to the system tray, minimize to the taskbar,
   and start hidden in the tray when Windows starts. Right-click the tray icon >
   *Profiles* to make another profile active without opening the window. The
@@ -179,6 +180,9 @@ Windows 10 or 11 with Python 3.10 or newer:
 py -m pip install -r requirements.txt
 py main.py
 ```
+
+The Mapper runs on PyQt6 (from v108.204; before, PyQt5). Started without
+PyQt6, it offers to install it with `python -m pip install PyQt6`.
 
 `SpaceNavigatorMapper.pyw` starts it without a console window.
 `RUN_DEBUG_WINDOWS.bat` keeps a console open, so you can see startup errors.
@@ -333,8 +337,9 @@ py -m ruff format .
 ```
 
 The tests need neither Windows, a display nor a device. `tests/fakeqt.py` is a
-small stand-in for PyQt5, Win32, the registry and a HID SpaceNavigator, with
-virtual time. `tests/session.py` starts the whole app on it, moves the axes,
+small stand-in for PyQt6, Win32, the registry and a HID SpaceNavigator, with
+virtual time; it is as strict as PyQt6 itself about modules and enums
+(`tests/qt6_api.py`), and `tests/test_qt6.py` checks every source file against it. `tests/session.py` starts the whole app on it, moves the axes,
 clicks through the menus, and records what a user would see and every key sent.
 `tests/test_session.py` checks those sessions, and `tests/test_noback.py`
 checks NoBack and Tick against the real axis code, and `tests/test_placement.py`

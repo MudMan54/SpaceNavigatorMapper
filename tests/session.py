@@ -12,7 +12,7 @@ records what a user could see (widget tree, menus, status bar, tray), the
 effects (keys sent, HID reports, dialogs, processes, registry writes), the
 configs/ files and any exception that escaped a Qt callback.
 
-Runs in its own interpreter, because the fakes patch PyQt5, ctypes, time and
+Runs in its own interpreter, because the fakes patch PyQt6, ctypes, time and
 sys.platform. Sandbox paths and the launcher name are replaced by <SBX> and
 <ENTRY> so runs of different builds can be compared.
 """
@@ -270,7 +270,7 @@ def probe(win):
         out["version_label"] = {
             "points": label.font().pointSizeF(),
             "comment_points": comment.font().pointSizeF(),
-            "right_aligned": bool(int(label.alignment()) & 0x2),
+            "right_aligned": bool(label.alignment() & fakeqt.Qt.AlignmentFlag.AlignRight),
         }
     axes = getattr(win, "axes", {})
     out["axes"] = {n: json.loads(json.dumps(p.get_config(), default=repr)) for n, p in axes.items()}
@@ -310,7 +310,7 @@ def probe(win):
             "pdf": data[:5] == b"%PDF-",
         }
     # v108.151: no maximize ("full window") button
-    out["maximize_button"] = bool(int(win.windowFlags()) & int(fakeqt.Qt.WindowMaximizeButtonHint))
+    out["maximize_button"] = bool(win.windowFlags() & fakeqt.Qt.WindowType.WindowMaximizeButtonHint)
     out["comment1"] = win.comment1.text()
     switch = getattr(win, "_switch_probe", None)
     if switch is not None:  # v108.147: Switch to… opened with the Mapper in front
@@ -368,7 +368,7 @@ def probe(win):
                 {
                     type(c).__name__
                     for c in window.findChildren(fakeqt.QWidget)
-                    if c.focusPolicy() != fakeqt.Qt.NoFocus
+                    if c.focusPolicy() != fakeqt.Qt.FocusPolicy.NoFocus
                 }
             )
             if window
@@ -493,11 +493,11 @@ def v187(W):
 
     def save_reload():
         dialogs = sys.modules["spnav_mapper.ui.save_reload_dialog"].SaveReloadDialog
-        saved_exec, dialogs.exec_ = dialogs.exec_, lambda dialog: 1
+        saved_exec, dialogs.exec = dialogs.exec, lambda dialog: 1
         try:
             find_widget(W().centralWidget(), QPushButton, text="Save/Reload").click()
         finally:
-            dialogs.exec_ = saved_exec
+            dialogs.exec = saved_exec
 
     # --- Min Hold: the Tap Dwell line of a Hold bind ---
     def min_hold():
@@ -996,7 +996,7 @@ def v190(W):
 
     def typed(text, run):
         """`run()` opens the caption window: `text` is typed in it, then OK."""
-        saved = fakeqt.QDialog.exec_
+        saved = fakeqt.QDialog.exec
 
         def ok(dialog):
             prompt, box = W()._caption_prompt
@@ -1005,11 +1005,11 @@ def v190(W):
                 return 1
             return saved(dialog)
 
-        fakeqt.QDialog.exec_ = ok
+        fakeqt.QDialog.exec = ok
         try:
             return run()
         finally:
-            fakeqt.QDialog.exec_ = saved
+            fakeqt.QDialog.exec = saved
 
     def prompt_probe(prompt):
         return {
@@ -1221,7 +1221,7 @@ def v190(W):
     def copy_to(replace=False):
         def run():
             dialogs = pictures.CopyToProfilesDialog
-            saved = dialogs.exec_
+            saved = dialogs.exec
 
             def tick(dialog):
                 for box in dialog.boxes:
@@ -1231,14 +1231,14 @@ def v190(W):
                 W()._v190["copy fonts"] = fonts_of(dialog)
                 return 1
 
-            dialogs.exec_ = tick
+            dialogs.exec = tick
             try:
                 images = [dict(i) for i in W().profile_note_images]
                 if replace:
                     images[0]["data"] = images[1]["data"][:-8] + "AAAAAA=="  # a new image, the same caption
                 line = pictures.copy_to_profiles(W(), images)
             finally:
-                dialogs.exec_ = saved
+                dialogs.exec = saved
             W()._v190.setdefault("copied", []).append(
                 [line, [i["caption"] for i in note_of(other)["images"]], note_of(other)["text"]]
             )
@@ -1258,7 +1258,7 @@ def v190(W):
     def remove():
         dialog = notes.ProfileNoteDialog(W())
         dialog.pictures.tiles[0].select.setChecked(True)
-        fakeqt.QMessageBox.ANSWER = fakeqt.QMessageBox.Yes
+        fakeqt.QMessageBox.ANSWER = fakeqt.QMessageBox.StandardButton.Yes
         dialog.pictures.remove(dialog.pictures.selected())
         fakeqt.QMessageBox.ANSWER = None
         dialog.save()
@@ -1363,7 +1363,7 @@ def v190(W):
         fakeqt.QMessageBox.ANSWER = None
         probe["restore while open"] = [backup.restore(), prompt.status.text()]
         env.win32.processes = ["System", "explorer.exe"]  # the game has closed
-        fakeqt.QMessageBox.ANSWER = fakeqt.QMessageBox.Yes
+        fakeqt.QMessageBox.ANSWER = fakeqt.QMessageBox.StandardButton.Yes
         probe["restored"] = [backup.restore(), prompt.status.text().replace(SBX, "<SBX>")]
         with open(mw4, "rb") as stream:
             probe["file back"] = stream.read() == original
@@ -1386,7 +1386,7 @@ def v190(W):
         probe["starts"] = [[title, named(start)] for _kind, title, start in starts[-2:]]
         probe["menu"] = [a.text() for a in backup.menu._actions if a.text()]
         fakeqt.QFileDialog.ANSWERS = [exported]
-        fakeqt.QMessageBox.ANSWER = fakeqt.QMessageBox.Yes  # replace the backup there
+        fakeqt.QMessageBox.ANSWER = fakeqt.QMessageBox.StandardButton.Yes  # replace the backup there
         browsed = backup.browse_zip()
         kept = read(game).get("game_files") or {}
         probe["browse"] = {
@@ -1690,7 +1690,7 @@ def v190(W):
                 self.dy = dy
 
             def type(self):
-                return fakeqt.QEvent.Wheel
+                return fakeqt.QEvent.Type.Wheel
 
             def angleDelta(self):
                 return fakeqt.QPoint(0, self.dy)
@@ -1700,7 +1700,7 @@ def v190(W):
         strip._wheel.eventFilter(strip.scroll.viewport(), Wheel(120))
         probe["wheel back"] = bar.value() == step_px
         probe["other events"] = strip._wheel.eventFilter(
-            strip.scroll.viewport(), fakeqt.QEvent(fakeqt.QEvent.Show)
+            strip.scroll.viewport(), fakeqt.QEvent(fakeqt.QEvent.Type.Show)
         )
         # A page of a set selected: the whole set, each with a double frame; an image alone, a thin one.
         first = next(n for n, i in enumerate(dialog.images) if i.get("set"))
@@ -1886,7 +1886,7 @@ def v190(W):
         class DeleteKey:
             @staticmethod
             def key():
-                return fakeqt.Qt.Key_Delete
+                return fakeqt.Qt.Key.Key_Delete
 
         viewer_window.keyPressEvent(DeleteKey())
         probe["delete key"] = before_key - len(dialog.images)
@@ -1923,7 +1923,7 @@ def session(app):
     if SCRIPT == "tray":
         step(
             "restore from login tray",
-            lambda: _tray(W()).activated.emit(fakeqt.QSystemTrayIcon.DoubleClick),
+            lambda: _tray(W()).activated.emit(fakeqt.QSystemTrayIcon.ActivationReason.DoubleClick),
             500,
         )
 
@@ -2075,13 +2075,13 @@ def session(app):
             )
             return answer
 
-        saved_exec = dialogs.exec_
-        dialogs.exec_ = exec_
+        saved_exec = dialogs.exec
+        dialogs.exec = exec_
         try:
             # The editor's button: not the prompt's own (it says Save/Reload too).
             find_widget(W().centralWidget(), QPushButton, text="Save/Reload").click()
         finally:
-            dialogs.exec_ = saved_exec
+            dialogs.exec = saved_exec
         W()._save_reload_probe = seen
 
     # v108.142: Save/Reload asks first; Cancel saves nothing.
@@ -2424,7 +2424,7 @@ def session(app):
     def maximize():
         # v108.151: Win+Up or snapping to the top edge maximizes; the Mapper undoes it.
         W().showMaximized()
-        W().changeEvent(fakeqt.QEvent(fakeqt.QEvent.WindowStateChange))
+        W().changeEvent(fakeqt.QEvent(fakeqt.QEvent.Type.WindowStateChange))
 
     step("maximize is undone", maximize, 100)
 
@@ -2485,8 +2485,8 @@ def session(app):
             fakeqt.QMessageBox.ANSWER = None
             fakeqt.QMenu.CHOICES = []
 
-    step("unlink program cancelled", lambda: delete_linked_program(fakeqt.QMessageBox.No), 200)
-    step("delete linked program", lambda: delete_linked_program(fakeqt.QMessageBox.Yes), 400)
+    step("unlink program cancelled", lambda: delete_linked_program(fakeqt.QMessageBox.StandardButton.No), 200)
+    step("delete linked program", lambda: delete_linked_program(fakeqt.QMessageBox.StandardButton.Yes), 400)
 
     # v108.148: Save/Reload's prompt can change the file name.
     def rename_setup():
@@ -2505,7 +2505,10 @@ def session(app):
 
     step("moved to second monitor", second_monitor, 800)
     step("minimize", lambda: find_action(W(), "Options", "Minimize to Taskbar").trigger())
-    step("restore from tray", lambda: _tray(W()).activated.emit(fakeqt.QSystemTrayIcon.DoubleClick))
+    step(
+        "restore from tray",
+        lambda: _tray(W()).activated.emit(fakeqt.QSystemTrayIcon.ActivationReason.DoubleClick),
+    )
     step(
         "autostart on",
         lambda: find_action(W(), "Options", "Auto-start in System Tray with Windows").trigger(),
@@ -2639,7 +2642,7 @@ def session(app):
             before = x.binds[x.selected_index]["min"]
             env.win32.windows.append(MAPPER_WINDOW)
             env.win32.foreground = MAPPER_WINDOW[0]
-            fakeqt.QMessageBox.ANSWER = fakeqt.QMessageBox.No
+            fakeqt.QMessageBox.ANSWER = fakeqt.QMessageBox.StandardButton.No
             x.min_inc.click()
             env.advance(50)
             fakeqt.QMessageBox.ANSWER = None
@@ -2651,8 +2654,11 @@ def session(app):
                 "changed min kept": x.binds[x.selected_index]["min"] == before + 1,
             }
 
-        step("edit: Auto Load warns, Manual On chosen", edit_in_auto_load(fakeqt.QMessageBox.Yes))
-        step("edit: Auto Load kept", edit_in_auto_load(fakeqt.QMessageBox.No))
+        step(
+            "edit: Auto Load warns, Manual On chosen",
+            edit_in_auto_load(fakeqt.QMessageBox.StandardButton.Yes),
+        )
+        step("edit: Auto Load kept", edit_in_auto_load(fakeqt.QMessageBox.StandardButton.No))
         step("edit: back to the game keeps the changes", back_to_the_game_keeps_changes)
         step("exit", lambda: find_action(W(), "Options", "Exit SpaceNavigator Mapper").trigger(), 500)
     elif SCRIPT == "tray_exit":

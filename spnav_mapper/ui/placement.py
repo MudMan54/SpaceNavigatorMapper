@@ -26,14 +26,15 @@ they are dropped the next time the file is written.
 import json
 import os
 
-from PyQt5.QtCore import QTimer
-from PyQt5.QtGui import QGuiApplication
-from PyQt5.QtWidgets import QStyle
+from PyQt6.QtCore import QTimer
+from PyQt6.QtGui import QGuiApplication
+from PyQt6.QtWidgets import QStyle
 
 from ..paths import CONFIG_DIR
 from ..settings import ensure_dir
 from ..win32 import client_offset_on_monitor, window_monitor_name
 from .editor_fit import _mouse_held, _note, editor_needed_size, prepare_full_scroll
+from .monitor_scale import screen_name
 from .window_placement import client_rect, read_views, screen_record, select_screen
 
 WINDOW_STATE_FILE = os.path.join(CONFIG_DIR, "window_state.json")
@@ -68,7 +69,7 @@ def connected_screen(record):
         same = [s for s in screens if (s.serialNumber() or "") == serial]
         if len(same) == 1:
             return same[0]
-    return next((s for s in screens if s.name() == record.get("screen_name")), None)
+    return next((s for s in screens if screen_name(s) == record.get("screen_name")), None)
 
 
 def set_positions_monitor(win, screen):
@@ -84,7 +85,7 @@ def set_positions_monitor(win, screen):
     if record is not None:
         win._shared_monitor = screen_record(screen)
     current = window_screen(win) if win.isVisible() else None
-    if screen is not None and current is not None and current.name() == screen.name():
+    if screen is not None and current is not None and screen_name(current) == screen_name(screen):
         save_window_placement(win)  # the current view's position on it, now
     else:
         _write_state(win)
@@ -135,7 +136,7 @@ def _screen_named(name):
     """The connected monitor with this name, or None."""
     if not name:
         return None
-    return next((s for s in QGuiApplication.screens() if s.name() == name), None)
+    return next((s for s in QGuiApplication.screens() if screen_name(s) == name), None)
 
 
 def _hwnd(win):
@@ -182,7 +183,7 @@ def save_window_placement(win):
     relative = None
     if screen is not None and not normal:
         native = client_offset_on_monitor(hwnd)
-        if native is not None and native[0] == screen.name():
+        if native is not None and native[0] == screen_name(screen):
             ratio = float(screen.devicePixelRatio() or 1.0)
             relative = (round(native[1] / ratio), round(native[2] / ratio))
     if screen is None:
@@ -205,13 +206,13 @@ def save_window_placement(win):
         h=g.height(),
     )
     views[VIEW] = info
-    _monitor_positions(win).setdefault(screen.name(), {})[VIEW] = _position(info)
+    _monitor_positions(win).setdefault(screen_name(screen), {})[VIEW] = _position(info)
     chosen = positions_monitor()
     win._shared_monitor = dict(chosen) if chosen else screen_record(screen)
     _write_state(win)
     # v108.189: in the start-up log, to compare with where the next start puts it.
     _note(
-        f"Saved the editor's position on {screen.name()}: {relative[0]},{relative[1]} from its "
+        f"Saved the editor's position on {screen_name(screen)}: {relative[0]},{relative[1]} from its "
         f"work area, {g.width()}x{g.height()} (Positions Saved: "
         f"{chosen['screen_name'] if chosen else 'none checked'})"
     )
@@ -286,7 +287,7 @@ def restore_window_placement(win, startup=False, keep=False):
     prepare_full_scroll(win)
     size = editor_needed_size(win)
     if size[1] > area.height() - edges[1] - edges[3]:
-        size = (size[0] + win.style().pixelMetric(QStyle.PM_ScrollBarExtent) + 4, size[1])
+        size = (size[0] + win.style().pixelMetric(QStyle.PixelMetric.PM_ScrollBarExtent) + 4, size[1])
     if info.get("centre"):
         info = dict(
             info,
@@ -296,7 +297,7 @@ def restore_window_placement(win, startup=False, keep=False):
     rect = client_rect(info, (area.x(), area.y(), area.width(), area.height()), size, edges)
     win.setMinimumSize(200, 200)
     win.setGeometry(*rect)
-    win._placement_target = (screen.name(), rect, 0)
+    win._placement_target = (screen_name(screen), rect, 0)
     win._placed_centred = bool(info.get("centre"))
     for i, delay in enumerate(PLACEMENT_CHECKS_MS):
         final = i == len(PLACEMENT_CHECKS_MS) - 1
@@ -304,7 +305,7 @@ def restore_window_placement(win, startup=False, keep=False):
     for delay in SETTLE_MS:
         QTimer.singleShot(delay, lambda w=win: settle_editor_size(w))
     how = "centred" if info.get("centre") else "saved position"
-    _note(f"Restored the editor on {screen.name()} at {rect[0]},{rect[1]} ({how})")
+    _note(f"Restored the editor on {screen_name(screen)} at {rect[0]},{rect[1]} ({how})")
     return True
 
 
@@ -317,12 +318,12 @@ def _keep_on_target_screen(win, final=False):
     if win.isVisible() and not win.isMinimized() and not _mouse_held():
         current = window_screen(win)
         wanted = _screen_named(name)
-        if current is not None and wanted is not None and current.name() != name:
+        if current is not None and wanted is not None and screen_name(current) != name:
             if corrections < MAX_PLACEMENT_CORRECTIONS:
                 win.windowHandle().setScreen(wanted)
                 win.setGeometry(*rect)
                 win._placement_target = (name, rect, corrections + 1)
-                _note(f"Window opened on {current.name()} instead of {name}; moved it back.")
+                _note(f"Window opened on {screen_name(current)} instead of {name}; moved it back.")
     if final:
         win._placement_target = None
 
@@ -354,7 +355,7 @@ def settle_editor_size(win):
     screen = (_screen_named(target[0]) if target else None) or on
     if screen is None or handle is None:
         return False
-    strayed = on is not None and on.name() != screen.name()
+    strayed = on is not None and screen_name(on) != screen_name(screen)
     area = screen.availableGeometry()
     margins = handle.frameMargins()
     left, top, right, bottom = (
@@ -364,7 +365,7 @@ def settle_editor_size(win):
     prepare_full_scroll(win)
     width, height = editor_needed_size(win)
     if height > room_h:
-        width += win.style().pixelMetric(QStyle.PM_ScrollBarExtent) + 4
+        width += win.style().pixelMetric(QStyle.PixelMetric.PM_ScrollBarExtent) + 4
     g = win.geometry()
     x, y, now_w, now_h = target[1] if strayed else (g.x(), g.y(), g.width(), g.height())
     width = max(now_w, min(width, room_w))
@@ -379,7 +380,7 @@ def settle_editor_size(win):
     if target:
         win._placement_target = (target[0], (x, y, width, height), target[2])
     if strayed:
-        _note(f"Editor to grow to {width}x{height} once it is back on {screen.name()}")
+        _note(f"Editor to grow to {width}x{height} once it is back on {screen_name(screen)}")
         return True
     win.setGeometry(x, y, width, height)
     _note(f"Editor grown to hold its content: {now_w}x{now_h} -> {width}x{height}")

@@ -18,11 +18,11 @@ def fit_full_editor_title_label(label):
     effective font metrics then reflect the user's saved font scale.
     No animations or layouts are replaced.
     """
-    from PyQt5.QtWidgets import QSizePolicy
+    from PyQt6.QtWidgets import QSizePolicy
 
     try:
         label.ensurePolished()
-        label.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Preferred)
+        label.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Preferred)
         label.setFixedWidth(title_button_width(label.fontMetrics().horizontalAdvance(label.text())))
     except (RuntimeError, AttributeError, TypeError, ValueError):
         pass

@@ -285,6 +285,76 @@ def _another_copy_running():
     return 0
 
 
+# v108.204: the Mapper runs on PyQt6; before, it used PyQt5.
+QT_PACKAGE = "PyQt6"
+PIP_TIMEOUT_S = 900  # a slow line: PyQt6 and its Qt are about 80 MB
+
+
+def pip_command() -> list:
+    """The command that installs PyQt6 for the Python running the Mapper (python.exe, not pythonw.exe)."""
+    exe = Path(sys.executable)
+    if exe.name.lower() == "pythonw.exe" and (exe.parent / "python.exe").exists():
+        exe = exe.parent / "python.exe"
+    return [str(exe), "-m", "pip", "install", QT_PACKAGE]
+
+
+def _import_qt() -> str:
+    """'' when PyQt6's widgets import, else why not."""
+    try:
+        import importlib
+
+        importlib.invalidate_caches()
+        importlib.import_module(QT_PACKAGE + ".QtWidgets")
+        return ""
+    except ImportError as exc:  # not installed, or its DLLs do not load
+        return f"{type(exc).__name__}: {exc}"
+
+
+def _run_pip(command) -> bool:
+    """Run pip in a console window of its own (its progress shows there); True when it succeeded."""
+    import subprocess
+
+    try:
+        flags = getattr(subprocess, "CREATE_NEW_CONSOLE", 0)
+        return subprocess.run(command, creationflags=flags, timeout=PIP_TIMEOUT_S).returncode == 0
+    except (OSError, ValueError, subprocess.SubprocessError) as exc:
+        note(f"pip did not run: {exc!r}")
+        return False
+
+
+def qt_ready(import_qt=_import_qt, ask=None, run_pip=_run_pip, tell=None) -> bool:
+    """True when PyQt6 is there; else offers to install it, and says how when it was not installed."""
+    why = import_qt()
+    if not why:
+        return True
+    ask = _ask if ask is None else ask
+    tell = _message_box if tell is None else tell
+    command = pip_command()
+    shown = " ".join(f'"{part}"' if " " in part else part for part in command)
+    title = "SpaceNavigator Mapper — PyQt6 needed"
+    note(f"{QT_PACKAGE} does not load ({why}).")
+    if ask(
+        title,
+        f"SpaceNavigator Mapper {VERSION} runs on PyQt6 (versions before v108.204 used PyQt5), "
+        f"and PyQt6 does not load for this Python:\n{why}\n\nInstall PyQt6 now? This runs:\n{shown}",
+    ):
+        note(f"Installing {QT_PACKAGE}: {shown}")
+        if run_pip(command):
+            why = import_qt()
+            if not why:
+                note(f"{QT_PACKAGE} installed.")
+                return True
+            note(f"{QT_PACKAGE} installed but does not load ({why}).")
+        else:
+            note(f"Installing {QT_PACKAGE} failed.")
+    tell(
+        title,
+        f"SpaceNavigator Mapper {VERSION} needs PyQt6. Install it from a Command Prompt with\n\n"
+        f"{shown}\n\nthen start the Mapper again.\n\nLog: {log_path()}",
+    )
+    return False
+
+
 def _start_ui() -> int:
     """Run the Qt application once this copy holds the instance lock."""
     try:
@@ -299,6 +369,8 @@ def _start_ui() -> int:
             note(f"Profiles and settings in {paths.CONFIG_DIR}{moved}.")
         except Exception as exc:  # noqa: BLE001 - never stops the start
             note("Copying the old configs folder skipped: " + repr(exc))
+        if not qt_ready():
+            return 1
         note("Importing the modular UI and device components...")
         from .app import run
 

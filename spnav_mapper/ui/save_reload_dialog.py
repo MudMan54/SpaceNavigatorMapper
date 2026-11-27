@@ -8,8 +8,8 @@ that one; the file loaded before stays as it is.
 import os
 import re
 
-from PyQt5.QtCore import Qt
-from PyQt5.QtWidgets import QDialog, QHBoxLayout, QLabel, QLineEdit, QPushButton, QVBoxLayout
+from PyQt6.QtCore import Qt
+from PyQt6.QtWidgets import QDialog, QHBoxLayout, QLabel, QLineEdit, QPushButton, QVBoxLayout
 
 from .scaling import S
 
@@ -50,7 +50,7 @@ class SaveReloadDialog(QDialog):
         super().__init__(parent)
         self.setWindowTitle("Save/Reload")
         try:  # no "?" button in the title bar
-            self.setWindowFlags(self.windowFlags() & ~Qt.WindowContextHelpButtonHint)
+            self.setWindowFlags(self.windowFlags() & ~Qt.WindowType.WindowContextHelpButtonHint)
         except (AttributeError, TypeError):
             pass
         self.folder = os.path.dirname(path)
@@ -133,6 +133,6 @@ def ask_save_reload_path(parent, path):
     """Show the prompt for `path`; the file to save and reload, or None when cancelled."""
     dialog = SaveReloadDialog(parent, path)
     try:
-        return dialog.chosen_path() if dialog.exec_() else None
+        return dialog.chosen_path() if dialog.exec() else None
     finally:
         dialog.deleteLater()

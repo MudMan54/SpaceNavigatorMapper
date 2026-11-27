@@ -18,11 +18,11 @@ out by guesswork, so the edges meet exactly. A row's minimum width is its
 controls' minimum widths.
 """
 
-from PyQt5.QtCore import QEvent, QPoint, QSize, QTimer
-from PyQt5.QtWidgets import QSizePolicy, QWidget
+from PyQt6.QtCore import QEvent, QPoint, QSize, QTimer
+from PyQt6.QtWidgets import QSizePolicy, QWidget
 
 BUTTONS = 3  # Save/Reload, Save as and Load: Target's share of the row is reckoned with three, as before
-WATCHED = (QEvent.Move, QEvent.Resize, QEvent.Show)
+WATCHED = (QEvent.Type.Move, QEvent.Type.Resize, QEvent.Type.Show)
 
 
 def profile_button_widths(row_width, spacing, beside_width, target_width=None):
@@ -131,7 +131,7 @@ class JustifiedRow(QWidget):
         super().__init__(parent)
         self.profile_button, self.selector, self.spacing = profile_button, selector, int(spacing)
         self.controls = []
-        self.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Fixed)
+        self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
         self._timer = QTimer(self)
         self._timer.setSingleShot(True)
         self._timer.setInterval(0)
@@ -157,7 +157,7 @@ class JustifiedRow(QWidget):
 
     def event(self, event):
         """A control's size hint changed (its text or font): a new size for the row, then a new place."""
-        if event.type() == QEvent.LayoutRequest:
+        if event.type() == QEvent.Type.LayoutRequest:
             self.updateGeometry()
             self._timer.start()
         return super().event(event)

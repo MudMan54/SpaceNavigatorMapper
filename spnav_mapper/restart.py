@@ -128,7 +128,7 @@ def restart_after_display_change(window):
             allow_foreground(pid)
     except (OSError, ValueError) as exc:
         note("Unable to restart after display change: " + repr(exc))
-        from PyQt5.QtWidgets import QMessageBox
+        from PyQt6.QtWidgets import QMessageBox
 
         QMessageBox.warning(
             window,
@@ -151,7 +151,7 @@ def close_for_successor(window, title):
         closed = window.close()
         if not closed:
             note("Restart: application close was not accepted; successor waits for mutex.")
-            from PyQt5.QtWidgets import QMessageBox
+            from PyQt6.QtWidgets import QMessageBox
 
             QMessageBox.warning(
                 window,
@@ -163,7 +163,7 @@ def close_for_successor(window, title):
         return True
     except Exception as exc:
         note("Restart window close error: " + repr(exc))
-        from PyQt5.QtWidgets import QMessageBox
+        from PyQt6.QtWidgets import QMessageBox
 
         QMessageBox.warning(
             window,

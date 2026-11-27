@@ -5,6 +5,53 @@ with every update since. The user's README is the PDF reference manual,
 `spnav_mapper/resources/SpaceNavigator_Mapper_README.pdf`: right-click the
 "SpaceNavigator Mapper" title in the app to open it.
 
+## v108.204 — PyQt6
+
+Don's request after v108.203: "do the PyQt6 version". The Mapper now runs on
+PyQt6 (Qt 6) instead of PyQt5 (Qt 5). Nothing it does was meant to change.
+
+- **Installing**: `py -m pip install -r requirements.txt` installs PyQt6. A
+  start without PyQt6 offers to install it (Windows asks: Yes runs
+  `python -m pip install PyQt6` in a console window of its own, then the Mapper
+  starts); No, or a failed install, says the command to type. PyQt5 can stay
+  installed; the Mapper no longer uses it. The EXE has PyQt6 inside
+  (Nuitka's pyqt6 plugin, in BUILD_EXE_WINDOWS.bat and the release workflow).
+- **The same fonts as before**: Qt 6 starts with another default font than
+  Qt 5 (Segoe UI 9 pt, larger again from Qt 6.8 on), which would have made all
+  the Mapper's text bigger and cut some off. The Mapper gives Qt the font PyQt5
+  had: Windows' default GUI font ("MS Shell Dlg 2", taken as the real font
+  Windows draws it with, usually Tahoma) at the size Windows meant (v108.152).
+- **Monitors keep their names**: Qt 6.4 and later name a screen by its
+  monitor's model ("DELL P2418HT") where Qt 5 used Windows' name
+  (`\\.\DISPLAY1`). The Mapper finds each screen's Windows name from its
+  top-left corner, so the positions saved per monitor, Display > Positions
+  Saved and the Image Capture monitor kept in profiles go on working as saved
+  by v108.203.
+- **Per-monitor sizes**: the scale factors of v108.116 now go to Qt as a list
+  in its own order of the screens (the primary monitor first), since Qt 6
+  matches named ones with its new names. `startup.log` gives the factors with
+  the Windows names ("… (home …; to Qt 1.5000;1.0000)") and says if Qt drew a
+  monitor at another factor than it was handed.
+- **DPI awareness**: Qt 6 always scales for each monitor's DPI; the PyQt5
+  settings for it are gone. The Mapper makes itself per-monitor DPI aware
+  (version 2, as Qt 6 does) before it measures the monitors; `startup.log` says
+  "DPI awareness: per-monitor v2".
+- **In the code**: every enum has its PyQt6 name (`Qt.AlignmentFlag.AlignLeft`,
+  `QMessageBox.StandardButton.Yes`); QAction, QActionGroup and QShortcut come
+  from QtGui; `exec()` for `exec_()`; mouse positions from `position()` and
+  `globalPosition()` (`ui/qt_compat.py`); flags of two kinds are joined as one
+  int for drawText (`flags_int()`); the tip's frame gets its shape and shadow
+  separately; `QEvent.ApplicationStateChange` for the deprecated
+  `ApplicationDeactivate`; the Axis History line is drawn from a `QPolygonF`.
+- **Tests**: `tests/qt6_api.py` describes PyQt6 as far as the Mapper uses it.
+  The stand-in Qt (`tests/fakeqt.py`) now is PyQt6 as strictly as that: each
+  class only in its own module, each enum only under its scoped name and as a
+  real Python enum (int() of one fails, two kinds cannot be OR-ed), exec()
+  only. `tests/test_qt6.py` reads every source file against the table. The
+  scripted sessions give the same results as v108.203's on PyQt5, apart from
+  random set ids and clock-stamped file names.
+- Untested on Windows and with a real PyQt6, like v108.178 to v108.203.
+
 ## v108.203 — Everything in Documents\SpaceNavigator Mapper; "image"; Browse for a backup ZIP
 
 Don's requests after v108.202.

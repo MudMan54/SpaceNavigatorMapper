@@ -11,17 +11,9 @@ import json
 import os
 from ctypes import wintypes
 
-from PyQt5.QtCore import QEvent, QTimer
-from PyQt5.QtGui import QFont, QGuiApplication, QIcon
-from PyQt5.QtWidgets import (
-    QAction,
-    QActionGroup,
-    QFileDialog,
-    QMenu,
-    QMessageBox,
-    QSystemTrayIcon,
-    QWidget,
-)
+from PyQt6.QtCore import QEvent, QTimer
+from PyQt6.QtGui import QAction, QActionGroup, QFont, QGuiApplication, QIcon
+from PyQt6.QtWidgets import QFileDialog, QMenu, QMessageBox, QSystemTrayIcon, QWidget
 
 from ..backups import list_backups
 from ..display_preferences import (
@@ -38,6 +30,7 @@ from ..single_instance import exit_message_id, is_exit_message, is_restore_messa
 from .axis_history_window import add_axis_history_option, undock_for_close
 from .editor_fit import prepare_full_scroll
 from .menu_autoclose import closes_menu
+from .monitor_scale import screen_name
 from .placement import (
     connected_screen,
     positions_monitor,
@@ -72,7 +65,7 @@ def application_icon():
     if embedded:
         import base64
 
-        from PyQt5.QtGui import QPixmap
+        from PyQt6.QtGui import QPixmap
 
         pixmap = QPixmap()
         pixmap.loadFromData(base64.b64decode(embedded), "ICO")
@@ -231,10 +224,15 @@ def activate_profile_from_tray(win, path):
     if tray is not None:
         if loaded:
             tray.showMessage(
-                "SpaceNavigator Mapper", f"Active profile: {name}", QSystemTrayIcon.Information, 2500
+                "SpaceNavigator Mapper",
+                f"Active profile: {name}",
+                QSystemTrayIcon.MessageIcon.Information,
+                2500,
             )
         else:
-            tray.showMessage("SpaceNavigator Mapper", f"Could not load {name}", QSystemTrayIcon.Warning, 4000)
+            tray.showMessage(
+                "SpaceNavigator Mapper", f"Could not load {name}", QSystemTrayIcon.MessageIcon.Warning, 4000
+            )
     return loaded
 
 
@@ -275,7 +273,7 @@ def _add_window_controls(win):
             tray.setContextMenu(menu)
 
             def _tray_activated(reason):
-                if reason == QSystemTrayIcon.DoubleClick:
+                if reason == QSystemTrayIcon.ActivationReason.DoubleClick:
                     restore_from_taskbar(win)
 
             tray.activated.connect(_tray_activated)
@@ -484,7 +482,7 @@ def _add_display_menu(win):
 
 def monitor_label(screen, index):
     """'Display 2 — 2560 × 1440, 100%  (primary)', from Windows' own numbers when available."""
-    name = screen.name()
+    name = screen_name(screen)
     short = name.rsplit("\\", 1)[-1] or f"Monitor {index}"
     if short.upper().startswith("DISPLAY") and short[7:].isdigit():
         short = f"Display {short[7:]}"
@@ -513,7 +511,7 @@ def _fill_positions_menu(win, menu):
     for index, screen in enumerate(QGuiApplication.screens(), 1):
         action = QAction(monitor_label(screen, index), menu)
         action.setCheckable(True)
-        action.setChecked(chosen_screen is not None and screen.name() == chosen_screen.name())
+        action.setChecked(chosen_screen is not None and screen_name(screen) == screen_name(chosen_screen))
         action.setToolTip(
             "Checked: the editor's position on this monitor is saved, and it always opens "
             "there, at start-up too. Unchecked: it opens centred."
@@ -700,7 +698,7 @@ class WindowChromeMixin:
     def changeEvent(self, event):
         """v108.151: a maximize from the keyboard (Win+Up) or snapping is undone."""
         super().changeEvent(event)
-        if event.type() == QEvent.WindowStateChange and self.isMaximized():
+        if event.type() == QEvent.Type.WindowStateChange and self.isMaximized():
             QTimer.singleShot(0, self.showNormal)
 
     def closeEvent(self, event):

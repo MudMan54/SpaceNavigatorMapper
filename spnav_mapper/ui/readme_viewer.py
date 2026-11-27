@@ -20,9 +20,9 @@ import re
 import sys
 from pathlib import Path
 
-from PyQt5.QtCore import Qt
-from PyQt5.QtGui import QCursor, QFont
-from PyQt5.QtWidgets import (
+from PyQt6.QtCore import Qt
+from PyQt6.QtGui import QCursor, QFont
+from PyQt6.QtWidgets import (
     QComboBox,
     QDialog,
     QHBoxLayout,
@@ -136,8 +136,8 @@ def open_pdf(path):
         except OSError:  # no program is associated with PDF files
             return False
     try:
-        from PyQt5.QtCore import QUrl
-        from PyQt5.QtGui import QDesktopServices
+        from PyQt6.QtCore import QUrl
+        from PyQt6.QtGui import QDesktopServices
 
         return bool(QDesktopServices.openUrl(QUrl.fromLocalFile(str(Path(path)))))
     except Exception:
@@ -164,22 +164,22 @@ class ReadmeBrowser(QTextBrowser):
 
     def keyPressEvent(self, event):
         """Ctrl + plus / minus: next or previous text size; Ctrl + 0: 100%."""
-        if event.modifiers() & Qt.ControlModifier:
+        if event.modifiers() & Qt.KeyboardModifier.ControlModifier:
             key = event.key()
-            if key in (Qt.Key_Plus, Qt.Key_Equal):
+            if key in (Qt.Key.Key_Plus, Qt.Key.Key_Equal):
                 self.viewer.step_text_size(+1)
                 return
-            if key in (Qt.Key_Minus, Qt.Key_Underscore):
+            if key in (Qt.Key.Key_Minus, Qt.Key.Key_Underscore):
                 self.viewer.step_text_size(-1)
                 return
-            if key == Qt.Key_0:
+            if key == Qt.Key.Key_0:
                 self.viewer.set_text_size(1.0)
                 return
         super().keyPressEvent(event)
 
     def wheelEvent(self, event):
         """Ctrl + wheel steps the text size; the wheel alone scrolls."""
-        if event.modifiers() & Qt.ControlModifier:
+        if event.modifiers() & Qt.KeyboardModifier.ControlModifier:
             self.viewer.step_text_size(+1 if event.angleDelta().y() > 0 else -1)
             event.accept()
             return
@@ -194,7 +194,7 @@ class ReadmeViewer(QDialog):
         super().__init__(parent)
         self.setWindowTitle(TITLE)
         try:  # no "?" button in the title bar
-            self.setWindowFlags(self.windowFlags() & ~Qt.WindowContextHelpButtonHint)
+            self.setWindowFlags(self.windowFlags() & ~Qt.WindowType.WindowContextHelpButtonHint)
         except (AttributeError, TypeError):
             pass
         layout = QVBoxLayout(self)
@@ -222,7 +222,7 @@ class ReadmeViewer(QDialog):
         text = window_text(readme_text())
         try:
             self.browser.setMarkdown(text)
-        except AttributeError:  # Qt before 5.14
+        except AttributeError:  # a Qt without Markdown
             self.browser.setPlainText(text)
         layout.addWidget(self.browser)
         foot = QHBoxLayout()
@@ -317,5 +317,5 @@ def readme_menu(win):
 def show_readme_menu(win, pos=None):
     """Right-click on the title: show the README drop-down at the pointer."""
     menu = win._readme_menu = readme_menu(win)  # kept alive while it is open
-    menu.exec_(pos if pos is not None else QCursor.pos())
+    menu.exec(pos if pos is not None else QCursor.pos())
     return menu

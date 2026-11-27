@@ -10,8 +10,8 @@ under the game's settings file (Browse…), which is kept in the profile.
 
 import os
 
-from PyQt5.QtCore import Qt
-from PyQt5.QtWidgets import (
+from PyQt6.QtCore import Qt
+from PyQt6.QtWidgets import (
     QApplication,
     QDialog,
     QFileDialog,
@@ -202,9 +202,9 @@ class GameBackup:
                 "question",
                 "Back Up Game Settings",
                 f"Replace the backup {old['name']} (saved {old.get('saved', '')}) with the game's files now?",
-                default=QMessageBox.No,
+                default=QMessageBox.StandardButton.No,
             )
-            if answer != QMessageBox.Yes:
+            if answer != QMessageBox.StandardButton.Yes:
                 self.say("Backup cancelled.")
                 return None
         try:
@@ -284,9 +284,9 @@ class GameBackup:
             f"Restore the game's settings from {entry['name']} (saved {entry.get('saved', '')})?",
             f"{entry.get('files', 0)} files are put back into {folder}. Files there that are not in the "
             f"backup stay as they are. The files there now are kept first in {kept_in}.",
-            default=QMessageBox.No,
+            default=QMessageBox.StandardButton.No,
         )
-        if answer != QMessageBox.Yes:
+        if answer != QMessageBox.StandardButton.Yes:
             self.say("Restore cancelled.")
             return False
         if program_running(exe):  # started while the prompt was open
@@ -364,9 +364,9 @@ class GameBackup:
                 "question",
                 "Browse for a Backup ZIP",
                 f"Replace the backup {old['name']} (saved {old.get('saved', '')}) with {os.path.basename(path)}?",
-                default=QMessageBox.No,
+                default=QMessageBox.StandardButton.No,
             )
-            if answer != QMessageBox.Yes:
+            if answer != QMessageBox.StandardButton.Yes:
                 self.say("Nothing changed.")
                 return None
         try:
@@ -399,9 +399,9 @@ class GameBackup:
             "Remove Game Settings Backup",
             f"Remove the backup {entry['name']} from the profile?",
             "The game's own files are not touched. The profile's previous contents go to the backups folder.",
-            default=QMessageBox.No,
+            default=QMessageBox.StandardButton.No,
         )
-        if answer != QMessageBox.Yes:
+        if answer != QMessageBox.StandardButton.Yes:
             return False
         try:
             self.store_backup(None)
@@ -456,21 +456,21 @@ def _target_exe(win):
 
 def show_report(parent, win, title, text):
     """A report to read (a comparison), in a fixed-width font at the drop-downs' size."""
-    from PyQt5.QtGui import QFont
+    from PyQt6.QtGui import QFont
 
     from .profile_note_dialog import note_font, use_dropdown_font
 
     dialog = QDialog(parent)
     dialog.setWindowTitle(title)
     try:
-        dialog.setWindowFlags(dialog.windowFlags() & ~Qt.WindowContextHelpButtonHint)
+        dialog.setWindowFlags(dialog.windowFlags() & ~Qt.WindowType.WindowContextHelpButtonHint)
     except (AttributeError, TypeError):
         pass
     layout = QVBoxLayout(dialog)
     view = QPlainTextEdit()
     view.setReadOnly(True)
     view.setPlainText(text)
-    view.setLineWrapMode(QPlainTextEdit.NoWrap)
+    view.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
     view.setMinimumSize(S(900), S(480))
     layout.addWidget(view, 1)
     row = QHBoxLayout()
@@ -487,5 +487,5 @@ def show_report(parent, win, title, text):
     fixed.setPointSizeF(note_font(win).pointSizeF())
     view.setFont(fixed)
     win._last_report = dialog
-    dialog.exec_()
+    dialog.exec()
     return dialog

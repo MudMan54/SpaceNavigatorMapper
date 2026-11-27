@@ -69,6 +69,8 @@ HALF_TIP = (
 )
 CHECK_D = 26  # the selection's check mark on a thumbnail, round, in P() pixels (v108.195; v108.198)
 SCROLL_AGAIN_MS = 120  # v108.201: the row scrolled to a new picture again, after Qt has laid it out
+BLINK_MS = 500  # v108.202: the page of a set clicked blinks, its frame this long yellow, then green
+BLINK_COLOUR = "#facc15"
 
 
 def ask_remove_which(strip, clicked, count):
@@ -80,13 +82,11 @@ def ask_remove_which(strip, clicked, count):
     box = QMessageBox(strip.dialog)
     box.setIcon(QMessageBox.Question)
     box.setWindowTitle("Remove Screenshots")
-    box.setText(
-        f"Remove the picture you clicked ({page_text(image, strip.images)}), or all {count} selected?"
-    )
+    box.setText(f"Remove the image you clicked ({page_text(image, strip.images)}), or all {count} selected?")
     box.setInformativeText(
         "Selecting one page of a set selects the whole set. Save Note writes the note without them."
     )
-    this = box.addButton("This Picture", QMessageBox.DestructiveRole)
+    this = box.addButton("This Image", QMessageBox.DestructiveRole)  # v108.202: Don's wording
     every = box.addButton(f"All {count} Selected", QMessageBox.DestructiveRole)
     cancel = box.addButton("Cancel", QMessageBox.RejectRole)
     box.setDefaultButton(cancel)
@@ -109,12 +109,14 @@ def FRAME():
     return room, min(room, max(1, S(2)))
 
 
-def tile_sheet(selected, in_set):
+def tile_sheet(selected, in_set, blink=False):
     """A tile's frame (v108.200): thin and gray; thin and green when selected; a double green
-    frame when it is a page of a selected set (selecting one page selects the whole set)."""
+    frame when it is a page of a selected set (selecting one page selects the whole set); v108.202:
+    `blink`, the page clicked in its yellow turn."""
     room, thin = FRAME()
     if selected and in_set:
-        return f"QFrame#NoteThumb {{ border:{room}px double #16a34a; border-radius:{S(6)}px; margin:0px; }}"
+        colour = BLINK_COLOUR if blink else "#16a34a"
+        return f"QFrame#NoteThumb {{ border:{room}px double {colour}; border-radius:{S(6)}px; margin:0px; }}"
     colour = "#16a34a" if selected else "#334155"
     return (
         f"QFrame#NoteThumb {{ border:{thin}px solid {colour}; border-radius:{S(6)}px; "
@@ -506,8 +508,9 @@ class NoteThumb(QFrame):
     def _selected(self, on):
         """Ticked or unticked: the green frame, and its set's other pages with it."""
         self._show_selected(on)
-        self.strip.clicked = self.index if on else None  # v108.201: the page Remove can take alone
         self.strip.select_set(self.index, on)
+        # v108.201: the page Remove can take alone; v108.202: it blinks while its set is selected.
+        self.strip.clicked = self.index if on else None
 
     def _show_selected(self, on):
         """A selected tile has a green frame, a page of a set a double one (v108.200); the same room
@@ -603,6 +606,7 @@ class NoteThumbStrip(QWidget):
         super().__init__(dialog)
         self.dialog, self.images = dialog, images
         self.tiles = []
+        self._clicked, self._blink_timer, self._blink_tile, self._blink_on = None, None, None, False
         self._last_menu = None
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -881,6 +885,63 @@ class NoteThumbStrip(QWidget):
         return report
 
     # --- v108.201: the row brought to a picture (the last saved, as the row fills) ---
+    # --- v108.202: the page of a set clicked blinks (it is the one Remove's "This Image" takes) ---
+    @property
+    def clicked(self):
+        """The index of the thumbnail the user ticked last (None: none, or Select All/None)."""
+        return self._clicked
+
+    @clicked.setter
+    def clicked(self, index):
+        """A thumbnail ticked (or None): its blink starts when it is a page of a set, else stops."""
+        self._clicked = index
+        self._update_blink()
+
+    def _blinking_index(self):
+        """The page that blinks: the one clicked, while it and its set are selected."""
+        index = self._clicked
+        if index is None or not 0 <= index < len(self.tiles):
+            return None
+        if len(self.members(index)) < 2 or not self.tiles[index].select.isChecked():
+            return None
+        return index
+
+    def _update_blink(self):
+        """Start the blink on the page clicked, or stop it (its frame as selected again)."""
+        index = self._blinking_index()
+        tile = self.tiles[index] if index is not None else None
+        old = self._blink_tile
+        if old is not None and old is not tile:
+            try:
+                old._show_selected(old.select.isChecked())
+            except RuntimeError:  # its tile is gone
+                pass
+        self._blink_tile = tile
+        if self._blink_timer is None:
+            self._blink_timer = QTimer(self)
+            self._blink_timer.setInterval(BLINK_MS)
+            self._blink_timer.timeout.connect(self._blink)
+        if tile is None:
+            self._blink_timer.stop()
+            self._blink_on = False
+            return None
+        self._blink_on = False
+        self._blink()  # yellow at once
+        self._blink_timer.start()
+        return index
+
+    def _blink(self):
+        """One turn of the blink: yellow, then green, and so on."""
+        tile = self._blink_tile
+        if tile is None:
+            return None
+        self._blink_on = not self._blink_on
+        try:
+            tile.setStyleSheet(tile_sheet(True, True, blink=self._blink_on))
+        except RuntimeError:
+            self._blink_tile = None
+        return self._blink_on
+
     def scroll_to(self, index):
         """Bring the `index`th thumbnail into view, once the row has been laid out with it."""
         if not 0 <= index < len(self.tiles):

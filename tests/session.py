@@ -1543,6 +1543,9 @@ def v190(W):
     def notes_images():
         return importlib.import_module("spnav_mapper.note_images")
 
+    def notes_pictures():
+        return importlib.import_module("spnav_mapper.ui.note_pictures")
+
     def note_window_200():
         probe = W()._v190["note 200"] = {}
         dialog = notes.ProfileNoteDialog(W())
@@ -1717,6 +1720,14 @@ def v190(W):
         page = members[1]  # its second page, clicked: the whole set is selected
         strip.tiles[page]._picture_pressed()
         probe["selected"] = [strip.selected() == members, strip.clicked == page]
+        # v108.202: the page clicked blinks, yellow then green; the set's other pages stay green.
+        yellow = lambda n: "#facc15" in strip.tiles[n].styleSheet()  # noqa: E731
+        blink = [[yellow(n) for n in members]]
+        env.advance(notes_pictures().BLINK_MS)
+        blink.append([yellow(n) for n in members])
+        env.advance(notes_pictures().BLINK_MS)
+        blink.append([yellow(n) for n in members])
+        probe["blink"] = [blink, strip._blink_timer.isActive(), page]
         pages = lambda: len([i for i in dialog.images if i.get("set") == set_id])  # noqa: E731
         before = pages()
         # Remove: which? Cancel removes nothing.
@@ -1726,23 +1737,28 @@ def v190(W):
         finally:
             QMB.CLICK = None
         probe["box"] = strip._remove_box
-        probe["cancel"] = pages() == before
-        # This Picture: only the page clicked.
+        probe["cancel"] = [pages() == before, strip._blink_timer.isActive()]
+        # This Image: only the page clicked.
         gone = notes_images().image_mark(dialog.images[page])  # the set is still selected after Cancel
-        QMB.CLICK = "This Picture"
+        QMB.CLICK = "This Image"
         try:
             strip.remove_selected()
         finally:
             QMB.CLICK = None
         marks = [notes_images().image_mark(i) for i in dialog.images]
         probe["this picture"] = [before - pages(), gone in marks, strip.message.text(), strip.selected()]
+        probe["blink after"] = [
+            strip._blink_timer.isActive(),
+            any(yellow(n) for n in range(len(strip.tiles))),
+        ]
         probe["dropdown"] = round(
             importlib.import_module("spnav_mapper.ui.window_chrome").dropdown_font(W()).pointSizeF(), 2
         )
-        # Pictures alone selected: the plain question, as before (no "This Picture").
+        # Pictures alone selected: the plain question, as before (no "This Image"); no blink.
         strip._remove_box = None
         lone = next(n for n, i in enumerate(dialog.images) if not i.get("set"))
         strip.tiles[lone]._picture_pressed()
+        probe["alone blink"] = strip._blink_timer.isActive()
         count = len(dialog.images)
         strip.remove_selected()
         probe["alone"] = [strip._remove_box, count - len(dialog.images)]

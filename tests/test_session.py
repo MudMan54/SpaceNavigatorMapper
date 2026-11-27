@@ -1515,15 +1515,22 @@ def test_a_picture_of_a_set_can_be_removed_alone(v190):
     probe = _v190(v190, "note window: a picture of a set removed alone")["remove 201"]
     # A click on the second page selects the whole set (v108.200), and it is the page clicked.
     assert probe["selected"] == [True, True]
+    # v108.202: the page clicked blinks (yellow, green, yellow…); the set's other pages do not.
+    (first, second, third), running, page = probe["blink"]
+    assert running and first == third and first == [n == 1 for n in range(len(first))]
+    assert not any(second)
     # Remove asks which: the picture clicked, all selected, or Cancel (the default), in the
     # drop-downs' font.
     box = probe["box"]
-    assert box["text"] == "Remove the picture you clicked (page 2 of 5), or all 5 selected?"
-    assert box["buttons"] == ["This Picture", "All 5 Selected", "Cancel"] and box["font"] == probe["dropdown"]
-    assert probe["cancel"] is True
-    # This Picture: that page only; then nothing is selected.
+    # v108.202: "image" (Don's wording).
+    assert box["text"] == "Remove the image you clicked (page 2 of 5), or all 5 selected?"
+    assert box["buttons"] == ["This Image", "All 5 Selected", "Cancel"] and box["font"] == probe["dropdown"]
+    assert probe["cancel"] == [True, True]  # still selected, still blinking
+    # This Image: that page only; then nothing is selected, and nothing blinks.
     removed, still_there, said, selected = probe["this picture"]
     assert removed == 1 and not still_there and said.startswith("1 removed.") and selected == []
+    assert probe["blink after"] == [False, False]
+    assert probe["alone blink"] is False  # a picture on its own does not blink
     # A picture on its own: the plain question, as before.
     assert probe["alone"] == [None, 1]
     # The viewer's Remove: the picture shown only (a page of a set), then the next one; Delete too.

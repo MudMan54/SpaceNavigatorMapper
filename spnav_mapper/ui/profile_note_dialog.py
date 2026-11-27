@@ -558,6 +558,10 @@ class ProfileNoteDialog(QDialog):
         timer = getattr(self, "_edit_timer", None)
         if timer is not None:
             timer.stop()
+        try:
+            self.pictures.clicked = None  # v108.202: the blink stops
+        except (AttributeError, RuntimeError):
+            pass
         shade_editor(self.win, False)
         super().done(result)
 

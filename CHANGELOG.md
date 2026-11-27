@@ -5,6 +5,20 @@ with every update since. The user's README is the PDF reference manual,
 `spnav_mapper/resources/SpaceNavigator_Mapper_README.pdf`: right-click the
 "SpaceNavigator Mapper" title in the app to open it.
 
+## v108.202 — "Remove the image you clicked"; the image clicked blinks
+
+Don's requests after v108.201.
+
+- Remove with a set selected now asks *Remove the **image** you clicked
+  (page 2 of 5), or all 5 selected?*, and its button is **This Image**
+  (was This Picture).
+- **The image clicked in a set blinks**: its double frame turns yellow,
+  then green, every half second, while its set is selected, so it is plain
+  which image This Image takes. It stops when the set is unselected, after
+  Select All / None, after a Remove, and when the window closes. A picture
+  on its own does not blink.
+- Untested on Windows, like v108.178 to v108.201.
+
 ## v108.201 — The Snipping Tool's second copy; a picture of a set removed alone
 
 Don's report on v108.200 (10 of 10 pictures saved with the Snipping Tool,

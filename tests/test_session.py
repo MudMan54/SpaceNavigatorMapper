@@ -1184,8 +1184,9 @@ def test_a_monitor_by_hand_and_a_caption_in_the_viewer(v190):
     # The first monitor chosen by hand: remembered for the profile; the desktop cut to it.
     assert probe["screen"] == "\\\\.\\DISPLAY1"
     assert probe["images"] == [[3840, 2160, "Movement tab"], [2560, 1440, "Combat tab"]]
-    # The viewer's top row: the zoom buttons, then the caption box, then Open in Windows and Close.
-    assert probe["bar"] == ["QPushButton"] * 6 + ["QLabel", "CaptionEdit", "QPushButton", "QPushButton"]
+    # The viewer's top row: the zoom buttons, then the caption box, then Open in Windows, Remove
+    # (v108.201) and Close.
+    assert probe["bar"] == ["QPushButton"] * 6 + ["QLabel", "CaptionEdit"] + ["QPushButton"] * 3
     assert probe["viewer caption"] == [120, "Caption (at most 120 characters)", "Combat tab"]
     # A caption longer than its box scrolls (a ticker): it waits 1.5 s at its start, then moves.
     assert probe["short scrolls"] is False and probe["long scrolls"][0] is True
@@ -1241,6 +1242,15 @@ def test_one_capture_is_one_set_of_pages(v190):
     assert probe["one in the file"] == [1, None] and probe["two"] == [1, 2]
     # The same picture told twice at once (a program setting the clipboard twice): nothing, no tone.
     assert probe["echo"] == ["✔ Page 2 saved in game.json", ["saved", "saved"]]
+    # v108.201: the Snipping Tool's second copy of the same screenshot, seconds later: nothing,
+    # no low tone, not counted (Don: a double beep and a low tone for each of 10 pictures).
+    assert probe["snipping tool"] == [
+        "✔ Page 2 saved in game.json",
+        ["saved", "saved"],
+        "2 pictures saved (pages 1 to 2 of one set).",
+    ]
+    # The row of thumbnails scrolled to the picture just saved.
+    assert probe["scrolled to"] == [True, True]
     assert probe["same"] == "✖ Not saved: the same as the picture before (scroll, or go to the next tab)."
     # Half size: the monitor's 3840 to 1920; Alt+Print Screen's window (1600 wide) kept as it is, halved.
     assert probe["pages"] == [[1, True, 1920], [2, True, 1920], [3, True, 800]]
@@ -1498,3 +1508,27 @@ def test_image_capture_saves_in_the_set_or_separate(v190):
     assert probe["in the window"] == [1, 2, 3, 4, 5]
     assert probe["into line"] == "Image Capture ended: 2 pictures saved (added to the selected set)."
     assert probe["changes"] == []  # saved as they came: nothing for Save Note
+
+
+# v108.201 -----------------------------------------------------------------------
+def test_a_picture_of_a_set_can_be_removed_alone(v190):
+    probe = _v190(v190, "note window: a picture of a set removed alone")["remove 201"]
+    # A click on the second page selects the whole set (v108.200), and it is the page clicked.
+    assert probe["selected"] == [True, True]
+    # Remove asks which: the picture clicked, all selected, or Cancel (the default), in the
+    # drop-downs' font.
+    box = probe["box"]
+    assert box["text"] == "Remove the picture you clicked (page 2 of 5), or all 5 selected?"
+    assert box["buttons"] == ["This Picture", "All 5 Selected", "Cancel"] and box["font"] == probe["dropdown"]
+    assert probe["cancel"] is True
+    # This Picture: that page only; then nothing is selected.
+    removed, still_there, said, selected = probe["this picture"]
+    assert removed == 1 and not still_there and said.startswith("1 removed.") and selected == []
+    # A picture on its own: the plain question, as before.
+    assert probe["alone"] == [None, 1]
+    # The viewer's Remove: the picture shown only (a page of a set), then the next one; Delete too.
+    assert probe["viewer"] == [True, False, True, True, "Remove"]
+    assert probe["delete key"] == 1
+    # A viewer not opened from the note window: Remove ghosted, and it does nothing.
+    assert probe["no owner"] == [False, False]
+    assert probe["changes"] == ["the pictures"]

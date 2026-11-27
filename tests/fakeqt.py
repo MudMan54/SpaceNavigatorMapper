@@ -2640,6 +2640,10 @@ class QScrollArea(QFrame):
             self._vbar.setRange(0, 0)
         return self._vbar
 
+    def ensureWidgetVisible(self, widget, *a):
+        self._ensured = widget  # what was brought into view (the fake lays nothing out)
+        effect("scroll-to", type(widget).__name__)
+
     def horizontalScrollBar(self):
         if getattr(self, "_hbar", None) is None:  # one bar, kept (its value is the row's scroll)
             self._hbar = QScrollBar(self)
@@ -3577,6 +3581,12 @@ class QMessageBox(QDialog):
         return QMessageBox._box(kind, None, self._title, getattr(self, "_box_text", ""))
 
     exec = exec_
+
+    def setEscapeButton(self, *a):
+        pass
+
+    def text(self):
+        return getattr(self, "_box_text", "")
 
     def setDefaultButton(self, *a):
         pass

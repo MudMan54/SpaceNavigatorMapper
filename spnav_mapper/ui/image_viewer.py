@@ -328,6 +328,13 @@ class ImageViewer(QWidget):
             "Save Note writes it."
         )
         self.caption_edit.textEdited.connect(self._caption_typed)
+        # v108.201: Remove the picture shown (only it, a page of a set too), from the note window.
+        self.remove_btn = _button(
+            "Remove",
+            "Remove this picture from the note (Delete): only it, also when it is a page of a set. "
+            "Save Note writes the note without it.",
+            self.remove_shown,
+        )
         close = _button("Close", "Close the viewer (Esc).", self.close)
         for widget in (
             self.prev_btn,
@@ -341,6 +348,7 @@ class ImageViewer(QWidget):
         bar.addWidget(self.zoom_label)
         bar.addWidget(self.caption_edit, 1)
         bar.addWidget(self.windows_btn)
+        bar.addWidget(self.remove_btn)
         bar.addWidget(close)
         layout.addLayout(bar)
         self.caption = QLabel("")
@@ -376,6 +384,7 @@ class ImageViewer(QWidget):
         self.caption_edit.setCursorPosition(0)
         self.caption_edit.blockSignals(False)
         self.caption_edit.setReadOnly(self._strip() is None)
+        self.remove_btn.setEnabled(self._strip() is not None)  # v108.201: only from the note window
         self._show_zoom()
 
     def _strip_index(self):
@@ -398,6 +407,23 @@ class ImageViewer(QWidget):
         if strip is None:
             return ""
         return strip.set_caption(index, text)
+
+    def remove_shown(self):
+        """Remove (v108.201): the picture shown, from the Profile Note window, after asking; then the
+        next one is shown (the viewer closes when none is left). True when it was removed."""
+        strip, index = self._strip_index()
+        if strip is None:
+            return False
+        shown = self.images[self.index]
+        if not strip.remove([index], parent=self):
+            return False
+        kept = [i for i in self.images if i is not shown and any(i is s for s in strip.images)]
+        self.images = kept
+        if not kept:
+            self.close()
+            return True
+        self.show_image(min(self.index, len(kept) - 1))
+        return True
 
     def step(self, by):
         """The next (or previous) picture."""
@@ -425,6 +451,7 @@ class ImageViewer(QWidget):
             Qt.Key_Equal: lambda: self.canvas.zoom_steps(1),
             Qt.Key_Minus: lambda: self.canvas.zoom_steps(-1),
             Qt.Key_Escape: self.close,
+            Qt.Key_Delete: self.remove_shown,  # v108.201
         }
         action = actions.get(key)
         if action is None:

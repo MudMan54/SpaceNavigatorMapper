@@ -5,6 +5,32 @@ with every update since. The user's README is the PDF reference manual,
 `spnav_mapper/resources/SpaceNavigator_Mapper_README.pdf`: right-click the
 "SpaceNavigator Mapper" title in the app to open it.
 
+## v108.201 — The Snipping Tool's second copy; a picture of a set removed alone
+
+Don's report on v108.200 (10 of 10 pictures saved with the Snipping Tool,
+but a double beep and a low tone for each, and "10 not saved (the same as
+the picture before)").
+
+- **Fixed: the low tone after each saved picture.** Windows 11's Snipping
+  Tool puts each screenshot on the clipboard twice, the second copy a few
+  seconds later; the Mapper took it as a second Print Screen of the same
+  page. The same picture again within **10 seconds** (1.5 before) is now
+  not saved, not counted and silent; after 10 seconds it still gets the low
+  tone and *the same as the picture before*.
+- **The row scrolls to the picture just saved** as Image Capture fills it
+  (and to the last picture added or pasted).
+- **Fixed: one picture of a set could not be removed** with Remove:
+  selecting one page selects the whole set, so Remove took them all. Remove
+  with a set selected now asks *Remove the picture you clicked (page 2 of
+  5), or all 5 selected?* — **This Picture**, **All 5 Selected**,
+  **Cancel** (the default; Esc). After a Remove nothing stays selected.
+- **Remove in the viewer** (after Open in Windows, or the Delete key):
+  the picture shown, only it (a page of a set too), after asking; the next
+  picture is shown, and the viewer closes when none is left. Save Note
+  writes the note without it. Ghosted in a viewer not opened from the
+  Profile Note window.
+- Untested on Windows, like v108.178 to v108.200.
+
 ## v108.200 — Profile Edit; sets edited; the note window's colours and wheel
 
 Don's list after v108.199.

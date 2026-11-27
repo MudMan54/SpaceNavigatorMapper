@@ -68,6 +68,38 @@ HALF_TIP = (
     "settings menu is 2-5 MB at full size)."
 )
 CHECK_D = 26  # the selection's check mark on a thumbnail, round, in P() pixels (v108.195; v108.198)
+SCROLL_AGAIN_MS = 120  # v108.201: the row scrolled to a new picture again, after Qt has laid it out
+
+
+def ask_remove_which(strip, clicked, count):
+    """Remove with a set selected and one of its pages clicked (v108.201): "this" (the picture
+    clicked), "all" (all `count` selected), or "" (Cancel, Esc or the box's ×)."""
+    from .profile_note_dialog import use_dropdown_font
+
+    image = strip.images[clicked]
+    box = QMessageBox(strip.dialog)
+    box.setIcon(QMessageBox.Question)
+    box.setWindowTitle("Remove Screenshots")
+    box.setText(
+        f"Remove the picture you clicked ({page_text(image, strip.images)}), or all {count} selected?"
+    )
+    box.setInformativeText(
+        "Selecting one page of a set selects the whole set. Save Note writes the note without them."
+    )
+    this = box.addButton("This Picture", QMessageBox.DestructiveRole)
+    every = box.addButton(f"All {count} Selected", QMessageBox.DestructiveRole)
+    cancel = box.addButton("Cancel", QMessageBox.RejectRole)
+    box.setDefaultButton(cancel)
+    box.setEscapeButton(cancel)
+    use_dropdown_font(box, strip.dialog.win)
+    box.exec_()
+    clicked_button = box.clickedButton()
+    strip._remove_box = {
+        "text": box.text(),
+        "buttons": [this.text(), every.text(), cancel.text()],
+        "font": round(box.font().pointSizeF(), 2),
+    }
+    return "this" if clicked_button is this else "all" if clicked_button is every else ""
 
 
 def FRAME():
@@ -474,6 +506,7 @@ class NoteThumb(QFrame):
     def _selected(self, on):
         """Ticked or unticked: the green frame, and its set's other pages with it."""
         self._show_selected(on)
+        self.strip.clicked = self.index if on else None  # v108.201: the page Remove can take alone
         self.strip.select_set(self.index, on)
 
     def _show_selected(self, on):
@@ -633,7 +666,7 @@ class NoteThumbStrip(QWidget):
         self.select_btn.clicked.connect(self.select_all_or_none)
         self.remove_btn = QPushButton("Remove")
         self.remove_btn.setToolTip("Remove the selected pictures from the note (Save Note writes it).")
-        self.remove_btn.clicked.connect(lambda: self.remove(self.selected()))
+        self.remove_btn.clicked.connect(lambda: self.remove_selected())  # v108.201: a page alone, or its set
         for button in (
             self.capture_btn,
             self.add_btn,
@@ -661,6 +694,7 @@ class NoteThumbStrip(QWidget):
     def refresh(self):
         """Show the pictures again (after one was added or removed); the selected stay selected (v108.200)."""
         chosen = {id(tile.image) for tile in self.tiles if tile.select.isChecked()}
+        self.clicked = None  # v108.201: the tiles are new: no picture clicked among them yet
         for tile in self.tiles:
             self.row.removeWidget(tile)
             tile.setParent(None)
@@ -778,6 +812,7 @@ class NoteThumbStrip(QWidget):
             tile.select.setChecked(on)
             tile.select.blockSignals(False)
             tile._show_selected(on)
+        self.clicked = None  # v108.201: no one picture clicked: Remove takes all that are selected
         self.selection_changed()
         return on
 
@@ -840,8 +875,39 @@ class NoteThumbStrip(QWidget):
         merged, report = merge_images(self.images, images)
         self.images[:] = merged
         self.refresh()
+        if images:
+            self.scroll_to_mark(image_mark(list(images)[-1]))  # v108.201: the last one added in view
         self.say(f"{what}: {report_text(report)}. Save Note writes the note with them.")
         return report
+
+    # --- v108.201: the row brought to a picture (the last saved, as the row fills) ---
+    def scroll_to(self, index):
+        """Bring the `index`th thumbnail into view, once the row has been laid out with it."""
+        if not 0 <= index < len(self.tiles):
+            return None
+        self._scroll_target = index
+        for delay in (0, SCROLL_AGAIN_MS):  # now, and again once Qt has laid the new tile out
+            QTimer.singleShot(delay, self._scroll_now)
+        return index
+
+    def scroll_to_mark(self, mark):
+        """Bring the thumbnail of the picture `mark` into view (None when it is not in the row)."""
+        index = next((n for n, image in enumerate(self.images) if image_mark(image) == mark), None)
+        return None if index is None else self.scroll_to(index)
+
+    def _scroll_now(self):
+        """The scroll itself: the target thumbnail fully in view, at the right when it is the last."""
+        index = getattr(self, "_scroll_target", None)
+        if index is None or not 0 <= index < len(self.tiles):
+            return None
+        try:
+            self.scroll.ensureWidgetVisible(self.tiles[index], 0, 0)
+            if index == len(self.tiles) - 1:
+                bar = self.scroll.horizontalScrollBar()
+                bar.setValue(bar.maximum())
+        except (AttributeError, RuntimeError):
+            return None
+        return index
 
     def add_files(self, into=None):
         """Add Image…: PNG or JPEG files (v108.200: `into`, the index of a picture: into its set)."""
@@ -902,6 +968,8 @@ class NoteThumbStrip(QWidget):
         if full:
             text += f"; {full} left out (a set holds {MAX_PAGES} pages)"
         self._set_changed(text)
+        if incoming:
+            self.scroll_to_mark(image_mark(incoming[-1]))  # v108.201
         return report
 
     def move_page(self, index, step):
@@ -995,28 +1063,49 @@ class NoteThumbStrip(QWidget):
 
         return open_compare(self.dialog.win, [self.images[chosen[0]], self.images[chosen[1]]], self.dialog)
 
-    def remove(self, indexes):
-        """Remove pictures from the note, after asking (Save Note writes the note without them)."""
+    def remove_selected(self):
+        """Remove (v108.201): the selected pictures. With a set selected (one page selects its set)
+        and one of its pages clicked: that picture alone, or all that are selected, or neither."""
+        chosen = self.selected()
+        clicked = getattr(self, "clicked", None)
+        if clicked in chosen and len(chosen) > 1 and len(self.members(clicked)) > 1:
+            which = ask_remove_which(self, clicked, len(chosen))
+            if which == "this":
+                return self.remove([clicked], ask=False)
+            if which == "all":
+                return self.remove(chosen, ask=False)
+            return False
+        return self.remove(chosen)
+
+    def remove(self, indexes, ask=True, parent=None):
+        """Remove pictures from the note, after asking (Save Note writes the note without them).
+        `ask` False: asked already (v108.201); `parent`: the window the question is shown over."""
         indexes = sorted(set(i for i in indexes if 0 <= i < len(self.images)), reverse=True)
         if not indexes:
             return False
         count = len(indexes)
         from .profile_note_dialog import message_box
 
-        answer = message_box(
-            self.dialog,
-            self.dialog.win,
-            "question",
-            "Remove Screenshots",
-            f"Remove {count} picture{'s' if count != 1 else ''} from the note?",
-            "Save Note writes the note without them; Close asks first (v108.199).",
-            default=QMessageBox.No,
-        )
+        answer = QMessageBox.Yes
+        if ask:
+            answer = message_box(
+                parent or self.dialog,
+                self.dialog.win,
+                "question",
+                "Remove Screenshots",
+                f"Remove {count} picture{'s' if count != 1 else ''} from the note?",
+                "Save Note writes the note without them; Close asks first (v108.199).",
+                default=QMessageBox.No,
+            )
         if answer != QMessageBox.Yes:
             return False
         for index in indexes:
             del self.images[index]
         tidy_sets(self.images)  # v108.200: the pages left numbered again; a set of one, a picture
+        for tile in self.tiles:  # v108.201: nothing stays selected, so a second Remove takes no more
+            tile.select.blockSignals(True)
+            tile.select.setChecked(False)
+            tile.select.blockSignals(False)
         self.refresh()
         self.say(f"{count} removed. Save Note writes the note without them.")
         return True

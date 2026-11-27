@@ -79,7 +79,11 @@ FILE_PLACEHOLDER = "none: Browse... example: *.txt and *.txt0; see browse button
 FILE_FILTER = "Game settings (*.txt *.txt0 *.txt1 *.cst *.ini *.cfg PROFSAVE_profile);;All files (*)"
 PREVIEW_W, PREVIEW_H = 240, 180  # the monitor's preview: Don's size, in P() pixels (v108.198)
 SETTLE_MS = 150  # after the clipboard changes, before it is read (a program may set it twice)
-ECHO_S = 1.5  # the same picture again this soon after it was saved: the same Print Screen, told twice
+# The same picture again this soon after it was saved: the same Print Screen told twice, not saved
+# again and with no tone. v108.201: 10 s (1.5 before): Windows 11's Snipping Tool puts each
+# screenshot on the clipboard twice, the second copy a few seconds later (Don heard a double beep and
+# a low tone for each of 10 pictures).
+ECHO_S = 10.0
 SAVED_TONE = ((1175, 70), (0, 60), (1175, 70))  # (Hz, ms): a double beep, high
 NOT_SAVED_TONE = ((330, 320),)  # a single low tone
 # v108.200: how the pictures of a capture are saved (Don: "in the set or separate").
@@ -839,6 +843,7 @@ def _show_in_window(note_dialog, record):
             strip.images.append(dict(record))
         tidy_sets(strip.images, renumber=False)  # v108.200: a page added to a set goes with its set
         strip.refresh()
+        strip.scroll_to_mark(mark)  # v108.201: the row shows the picture just saved
     except (AttributeError, RuntimeError):  # the window is gone
         pass
 

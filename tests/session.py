@@ -1434,7 +1434,16 @@ def v190(W):
         fakeqt.CLIPBOARD.put_from_windows(fakeqt.CLIPBOARD.image())  # the same, told twice at once
         env.advance(300)
         probe["echo"] = [prompt.status.text(), list(W()._tones)]
-        env.advance(2000)
+        # v108.201: the Snipping Tool's second copy, a few seconds later: nothing again, no tone.
+        env.advance(2700)
+        fakeqt.CLIPBOARD.put_from_windows(fakeqt.CLIPBOARD.image())
+        env.advance(300)
+        probe["snipping tool"] = [prompt.status.text(), list(W()._tones), prompt.count.text()]
+        probe["scrolled to"] = [
+            dialog.pictures.scroll._ensured is dialog.pictures.tiles[-1],
+            dialog.pictures._scroll_target == len(dialog.pictures.tiles) - 1,
+        ]
+        env.advance(11000)
         put(2560 + 3840, 2160, 0xFF203040)  # Print Screen again, not scrolled: the same picture
         probe["same"] = prompt.status.text()
         put(1600, 900, 0xFF304050)  # Alt+Print Screen: the game's window only, kept as it is
@@ -1694,6 +1703,85 @@ def v190(W):
         dialog.reject()
 
     step("image capture: into the selected set, or separate", capture_places)
+
+    # --- v108.201: a picture of a set removed alone, from the Remove button and from the viewer ---
+    def remove_from_set():
+        probe = W()._v190["remove 201"] = {}
+        QMB = fakeqt.QMessageBox
+        dialog = notes.ProfileNoteDialog(W())
+        dialog.show()
+        strip = dialog.pictures
+        first = next(n for n, i in enumerate(dialog.images) if i.get("set"))
+        set_id = dialog.images[first]["set"]
+        members = strip.members(first)
+        page = members[1]  # its second page, clicked: the whole set is selected
+        strip.tiles[page]._picture_pressed()
+        probe["selected"] = [strip.selected() == members, strip.clicked == page]
+        pages = lambda: len([i for i in dialog.images if i.get("set") == set_id])  # noqa: E731
+        before = pages()
+        # Remove: which? Cancel removes nothing.
+        QMB.CLICK = "Cancel"
+        try:
+            strip.remove_selected()
+        finally:
+            QMB.CLICK = None
+        probe["box"] = strip._remove_box
+        probe["cancel"] = pages() == before
+        # This Picture: only the page clicked.
+        gone = notes_images().image_mark(dialog.images[page])  # the set is still selected after Cancel
+        QMB.CLICK = "This Picture"
+        try:
+            strip.remove_selected()
+        finally:
+            QMB.CLICK = None
+        marks = [notes_images().image_mark(i) for i in dialog.images]
+        probe["this picture"] = [before - pages(), gone in marks, strip.message.text(), strip.selected()]
+        probe["dropdown"] = round(
+            importlib.import_module("spnav_mapper.ui.window_chrome").dropdown_font(W()).pointSizeF(), 2
+        )
+        # Pictures alone selected: the plain question, as before (no "This Picture").
+        strip._remove_box = None
+        lone = next(n for n, i in enumerate(dialog.images) if not i.get("set"))
+        strip.tiles[lone]._picture_pressed()
+        count = len(dialog.images)
+        strip.remove_selected()
+        probe["alone"] = [strip._remove_box, count - len(dialog.images)]
+        # The viewer's Remove: the picture shown only (a page of the set), then the next is shown.
+        first = next(n for n, i in enumerate(dialog.images) if i.get("set") == set_id)
+        viewer_window = viewer.open_viewer(W(), dialog.images, first, dialog)
+        shown = notes_images().image_mark(dialog.images[first])
+        total = len(viewer_window.images)
+        removed = viewer_window.remove_shown()
+        probe["viewer"] = [
+            removed,
+            shown in [notes_images().image_mark(i) for i in dialog.images],
+            len(viewer_window.images) == total - 1,
+            viewer_window.remove_btn.isEnabled(),
+            viewer_window.remove_btn.text(),
+        ]
+        # Delete in the viewer does the same.
+        before_key = len(dialog.images)
+
+        class DeleteKey:
+            @staticmethod
+            def key():
+                return fakeqt.Qt.Key_Delete
+
+        viewer_window.keyPressEvent(DeleteKey())
+        probe["delete key"] = before_key - len(dialog.images)
+        viewer_window.close()
+        # A viewer not opened from the note window (no owner): Remove is ghosted and does nothing.
+        lone_viewer = viewer.open_viewer(W(), list(dialog.images), 0)
+        probe["no owner"] = [lone_viewer.remove_btn.isEnabled(), lone_viewer.remove_shown()]
+        lone_viewer.close()
+        probe["changes"] = dialog.unsaved_changes()
+        fakeqt.QMessageBox.CLICK = "Close"
+        try:
+            dialog.reject()
+        finally:
+            fakeqt.QMessageBox.CLICK = None
+
+    step("note window: a picture of a set removed alone", remove_from_set)
     step("exit", lambda: find_action(W(), "Options", "Exit SpaceNavigator Mapper").trigger(), 500)
 
 

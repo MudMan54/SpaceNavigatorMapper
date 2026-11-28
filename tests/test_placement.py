@@ -142,8 +142,12 @@ def test_second_launch_asks_the_running_copy_to_show_itself(results):
     # Only the Qt window titled "SpaceNavigator Mapper…", not an Explorer folder
     # of that name; no ShowWindow or SetForegroundWindow from the second copy.
     assert result["calls"] == [["AllowSetForegroundWindow", 777], ["PostMessage", 0x200, 0xC1A5]]
-    assert result["handled"] == [True, 0]
-    assert result["other message"] == [False, 0]
+    # v108.205: the message is caught by a window subclass (comctl32), not nativeEvent (which crashed
+    # PyQt6 at winId()); it answers 0, and any other message goes on to Qt (DefSubclassProc).
+    assert result["listening"] is True
+    assert result["handled"] == 0
+    assert result["other message"] == [7, [["DefSubclassProc", 0x0200]]]
+    assert result["subclass off when the window goes"] is True
     assert result["restored"] == ["restored"]  # the tray's own restore path, once
     assert result["visible"] is True
     assert result["minimized comes back"] == [True, False]

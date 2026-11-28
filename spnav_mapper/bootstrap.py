@@ -298,16 +298,37 @@ def pip_command() -> list:
     return [str(exe), "-m", "pip", "install", QT_PACKAGE]
 
 
-def _import_qt() -> str:
-    """'' when PyQt6's widgets import, else why not."""
-    try:
-        import importlib
+def _import_qt(after_install=False):
+    """('', '') when PyQt6's widgets import, else (why not, the module that was missing or '').
 
-        importlib.invalidate_caches()
+    v108.205: no importlib.invalidate_caches() first (v108.204 did): it imports
+    importlib.metadata and so the email package, which an EXE built with Nuitka
+    does not carry, and the EXE then blamed PyQt6. Only right after pip put PyQt6
+    in place is it needed, and then in a Python, which has them.
+    """
+    import importlib
+
+    try:
+        if after_install:
+            try:
+                importlib.invalidate_caches()
+            except Exception:  # noqa: BLE001 - only a help to find the new package
+                pass
         importlib.import_module(QT_PACKAGE + ".QtWidgets")
-        return ""
-    except ImportError as exc:  # not installed, or its DLLs do not load
-        return f"{type(exc).__name__}: {exc}"
+        return "", ""
+    except ImportError as exc:  # not installed, its DLLs do not load, or something it needs is missing
+        import traceback
+
+        note(
+            "Importing PyQt6 failed:\n"
+            + "".join(traceback.format_exception(type(exc), exc, exc.__traceback__))
+        )
+        return f"{type(exc).__name__}: {exc}", str(getattr(exc, "name", "") or "")
+
+
+def is_built_exe() -> bool:
+    """True in the EXE (Nuitka sets __compiled__, PyInstaller sys.frozen): pip cannot help there."""
+    return bool(getattr(sys, "frozen", False) or "__compiled__" in globals())
 
 
 def _run_pip(command) -> bool:
@@ -322,17 +343,32 @@ def _run_pip(command) -> bool:
         return False
 
 
-def qt_ready(import_qt=_import_qt, ask=None, run_pip=_run_pip, tell=None) -> bool:
-    """True when PyQt6 is there; else offers to install it, and says how when it was not installed."""
-    why = import_qt()
+def qt_ready(import_qt=_import_qt, ask=None, run_pip=_run_pip, tell=None, built_exe=None) -> bool:
+    """True when PyQt6 loads; else says why, and offers pip only when PyQt6 itself is missing from a Python."""
+    why, missing = import_qt()
     if not why:
         return True
     ask = _ask if ask is None else ask
     tell = _message_box if tell is None else tell
+    built_exe = is_built_exe() if built_exe is None else built_exe
+    title = "SpaceNavigator Mapper — PyQt6 does not load"
+    note(f"{QT_PACKAGE} does not load ({why}).")
+    if built_exe:
+        tell(
+            title,
+            f"This SpaceNavigator Mapper {VERSION} EXE could not load part of itself:\n{why}\n\n"
+            f"Build the EXE again with BUILD_EXE_WINDOWS.bat, or start main.py with Python.\n\nLog: {log_path()}",
+        )
+        return False
+    if missing and missing.split(".")[0] != QT_PACKAGE:
+        tell(
+            title,
+            f"PyQt6 is installed, but loading it needs the module '{missing}', which this Python "
+            f"({sys.executable}) cannot find:\n{why}\n\nThe full error is in the log: {log_path()}",
+        )
+        return False
     command = pip_command()
     shown = " ".join(f'"{part}"' if " " in part else part for part in command)
-    title = "SpaceNavigator Mapper — PyQt6 needed"
-    note(f"{QT_PACKAGE} does not load ({why}).")
     if ask(
         title,
         f"SpaceNavigator Mapper {VERSION} runs on PyQt6 (versions before v108.204 used PyQt5), "
@@ -340,7 +376,7 @@ def qt_ready(import_qt=_import_qt, ask=None, run_pip=_run_pip, tell=None) -> boo
     ):
         note(f"Installing {QT_PACKAGE}: {shown}")
         if run_pip(command):
-            why = import_qt()
+            why, _missing = import_qt(True)
             if not why:
                 note(f"{QT_PACKAGE} installed.")
                 return True

@@ -1,7 +1,7 @@
 # SpaceNavigator Mapper — Full Editor README
 
 **Application:** SpaceNavigator Mapper (Windows / PyQt6)  
-**Version:** v108.204 (11/27/2026)  
+**Version:** v108.205 (11/27/2026)  
 **Purpose:** Map a 3Dconnexion SpaceNavigator's six motion axes and two hardware buttons to keyboard inputs.  
 **Interface covered:** the Full Editor, the application's only interface. Compact Mode was removed in v108.137.  
 **Logic by:** Don Muddiman  
@@ -363,9 +363,9 @@ The editor's title bar has no maximize button; a maximize from the keyboard (Win
 
 <!-- BEGIN FUNCTION REFERENCE: written by tools/build_readme_pdf.py -->
 
-The inventory lists every **top-level function and class method** of the `spnav_mapper` package of v108.204, with its source line and purpose (the first line of its docstring). It is written by `tools/build_readme_pdf.py` from the source, so it stays complete when the code changes. An underscore prefix means an internal helper or event handler; it does not imply a user-visible control. Nested callbacks are not listed. Line numbers refer to v108.204 and change in later releases.
+The inventory lists every **top-level function and class method** of the `spnav_mapper` package of v108.205, with its source line and purpose (the first line of its docstring). It is written by `tools/build_readme_pdf.py` from the source, so it stays complete when the code changes. An underscore prefix means an internal helper or event handler; it does not imply a user-visible control. Nested callbacks are not listed. Line numbers refer to v108.205 and change in later releases.
 
-**1196 functions and methods in 59 modules.**
+**1201 functions and methods in 60 modules.**
 
 ### 8.1. Start-up, paths and preferences
 
@@ -381,7 +381,7 @@ The inventory lists every **top-level function and class method** of the `spnav_
 
 </div>
 
-#### `bootstrap.py` — 13 functions
+#### `bootstrap.py` — 14 functions
 
 <div class="functions">
 
@@ -396,10 +396,11 @@ The inventory lists every **top-level function and class method** of the `spnav_
 | `_ask()` | 213 | A native Yes / No question (works before Qt starts); True for Yes. |
 | `_another_copy_running()` | 229 | Another copy holds the instance lock: show it, or replace another version. |
 | `pip_command()` | 293 | The command that installs PyQt6 for the Python running the Mapper (python.exe, not pythonw.exe). |
-| `_import_qt()` | 301 | '' when PyQt6's widgets import, else why not. |
-| `_run_pip()` | 313 | Run pip in a console window of its own (its progress shows there); True when it succeeded. |
-| `qt_ready()` | 325 | True when PyQt6 is there; else offers to install it, and says how when it was not installed. |
-| `_start_ui()` | 358 | Run the Qt application once this copy holds the instance lock. |
+| `_import_qt()` | 301 | ('', '') when PyQt6's widgets import, else (why not, the module that was missing or ''). |
+| `is_built_exe()` | 329 | True in the EXE (Nuitka sets __compiled__, PyInstaller sys.frozen): pip cannot help there. |
+| `_run_pip()` | 334 | Run pip in a console window of its own (its progress shows there); True when it succeeded. |
+| `qt_ready()` | 346 | True when PyQt6 loads; else says why, and offers pip only when PyQt6 itself is missing from a Python. |
+| `_start_ui()` | 394 | Run the Qt application once this copy holds the instance lock. |
 
 </div>
 
@@ -1109,47 +1110,46 @@ The inventory lists every **top-level function and class method** of the `spnav_
 
 </div>
 
-#### `ui/window_chrome.py` — 35 functions
+#### `ui/window_chrome.py` — 34 functions
 
 <div class="functions">
 
 | Function / method                 | Line | Purpose                                                    |
 |-----------------------------------|-----:|------------------------------------------------------------|
-| `_icon_candidates()` | 45 | A user icon beside the app first, then the bundled one. |
-| `application_icon()` | 56 | The Mapper's icon, from resources or the single file. |
-| `_profile_label()` | 76 | The loaded JSON profile (not the foreground game/target). |
-| `refresh_title()` | 88 | Show the loaded profile in the window title and tray tip. |
-| `restore_from_taskbar()` | 109 | Show the window again: from the tray, the taskbar or a second launch. |
-| `profile_items()` | 135 | (name, path, modified) for every profile in the config folder, sorted by name. |
-| `exit_for_second_launch()` | 157 | The taskbar's Exit SpaceNavigator Mapper (a launch with --exit): exit as Options > Exit does. |
-| `show_for_second_launch()` | 168 | Another launch found this copy running: show it, in front of all windows. |
-| `fill_tray_profiles()` | 196 | The tray's Profiles submenu: every profile in the config folder, the active one checked. |
-| `activate_profile_from_tray()` | 218 | Load `path` as the active profile, as the editor's Load button does. |
-| `_add_window_controls()` | 239 | Adds the window controls (Options menu, tray icon) after the editor is built. |
-| `read_close_preference()` | 291 | True when X closes to the system tray. |
-| `write_close_preference()` | 304 | Store the Close to System Tray choice. |
-| `_set_close_preference()` | 325 | Apply and store the Close to System Tray choice. |
-| `exit_application()` | 334 | Close the window for real (not to the tray), which shuts down. |
-| `view_menu()` | 346 | The Options menu (created when missing). |
-| `_add_close_menu()` | 354 | Add Close to System Tray and prepare Exit. |
-| `_add_display_menu()` | 373 | Add the rest of Options and the Display menu. |
-| `monitor_label()` | 483 | 'Display 2 — 2560 × 1440, 100% (primary)', from Windows' own numbers when available. |
-| `_fill_positions_menu()` | 506 | One check box per connected monitor; at most one checked. |
-| `_choose_positions_monitor()` | 531 | Positions Saved: save the position on a monitor (or none). |
-| `_grown()` | 552 | A copy of a font made larger by some points. |
-| `_keep_size()` | 562 | Make the widget's current font size explicit, so a parent's change skips it. |
-| `enlarge_menu_bar_headings()` | 572 | Make the menu-bar headings (Auto-Profiles, Options, Display) `points` larger. |
-| `_menus_under()` | 593 | `menus` and all their submenus, each once. |
-| `grow_menu_fonts()` | 607 | Make each menu and submenu `points` larger than it is now. |
-| `dropdown_font()` | 620 | The font of the menu bar's drop-downs (Auto-Profiles, Options, Display); None without them. |
-| `enlarge_menu_fonts()` | 634 | Make the menu-bar menus (Auto-Profiles, Options, Display) and their submenus `points` larger. |
-| `WindowChromeMixin._init_window_chrome()` | 640 | Set up the icon, menus, tray and title effect. |
-| `WindowChromeMixin.nativeEvent()` | 653 | Answer a second launch's "show yourself" message (single_instance). |
-| `WindowChromeMixin._init_close_to_tray()` | 668 | Read the Close to System Tray choice. |
-| `WindowChromeMixin._init_display_menu()` | 675 | Build the Options and Display menus. |
-| `WindowChromeMixin.changeEvent()` | 698 | v108.151: a maximize from the keyboard (Win+Up) or snapping is undone. |
-| `WindowChromeMixin.closeEvent()` | 704 | X: hide to the tray, or shut down. |
-| `WindowChromeMixin._shutdown_on_close()` | 723 | Release keys, switch the LED off, save last_config.json and close the device. |
+| `_icon_candidates()` | 44 | A user icon beside the app first, then the bundled one. |
+| `application_icon()` | 55 | The Mapper's icon, from resources or the single file. |
+| `_profile_label()` | 75 | The loaded JSON profile (not the foreground game/target). |
+| `refresh_title()` | 87 | Show the loaded profile in the window title and tray tip. |
+| `restore_from_taskbar()` | 108 | Show the window again: from the tray, the taskbar or a second launch. |
+| `profile_items()` | 134 | (name, path, modified) for every profile in the config folder, sorted by name. |
+| `exit_for_second_launch()` | 156 | The taskbar's Exit SpaceNavigator Mapper (a launch with --exit): exit as Options > Exit does. |
+| `show_for_second_launch()` | 167 | Another launch found this copy running: show it, in front of all windows. |
+| `fill_tray_profiles()` | 195 | The tray's Profiles submenu: every profile in the config folder, the active one checked. |
+| `activate_profile_from_tray()` | 217 | Load `path` as the active profile, as the editor's Load button does. |
+| `_add_window_controls()` | 238 | Adds the window controls (Options menu, tray icon) after the editor is built. |
+| `read_close_preference()` | 290 | True when X closes to the system tray. |
+| `write_close_preference()` | 303 | Store the Close to System Tray choice. |
+| `_set_close_preference()` | 324 | Apply and store the Close to System Tray choice. |
+| `exit_application()` | 333 | Close the window for real (not to the tray), which shuts down. |
+| `view_menu()` | 345 | The Options menu (created when missing). |
+| `_add_close_menu()` | 353 | Add Close to System Tray and prepare Exit. |
+| `_add_display_menu()` | 372 | Add the rest of Options and the Display menu. |
+| `monitor_label()` | 482 | 'Display 2 — 2560 × 1440, 100% (primary)', from Windows' own numbers when available. |
+| `_fill_positions_menu()` | 505 | One check box per connected monitor; at most one checked. |
+| `_choose_positions_monitor()` | 530 | Positions Saved: save the position on a monitor (or none). |
+| `_grown()` | 551 | A copy of a font made larger by some points. |
+| `_keep_size()` | 561 | Make the widget's current font size explicit, so a parent's change skips it. |
+| `enlarge_menu_bar_headings()` | 571 | Make the menu-bar headings (Auto-Profiles, Options, Display) `points` larger. |
+| `_menus_under()` | 592 | `menus` and all their submenus, each once. |
+| `grow_menu_fonts()` | 606 | Make each menu and submenu `points` larger than it is now. |
+| `dropdown_font()` | 619 | The font of the menu bar's drop-downs (Auto-Profiles, Options, Display); None without them. |
+| `enlarge_menu_fonts()` | 633 | Make the menu-bar menus (Auto-Profiles, Options, Display) and their submenus `points` larger. |
+| `WindowChromeMixin._init_window_chrome()` | 639 | Set up the icon, menus, tray and title effect. |
+| `WindowChromeMixin._init_close_to_tray()` | 652 | Read the Close to System Tray choice. |
+| `WindowChromeMixin._init_display_menu()` | 659 | Build the Options and Display menus. |
+| `WindowChromeMixin.changeEvent()` | 682 | v108.151: a maximize from the keyboard (Win+Up) or snapping is undone. |
+| `WindowChromeMixin.closeEvent()` | 688 | X: hide to the tray, or shut down. |
+| `WindowChromeMixin._shutdown_on_close()` | 707 | Release keys, switch the LED off, save last_config.json and close the device. |
 
 </div>
 
@@ -2107,6 +2107,20 @@ The inventory lists every **top-level function and class method** of the `spnav_
 | `show_tip_now()` | 316 | Show the tip of a drop-down's item at once, without the hover wait (v108.179). True when shown. |
 | `_comment_width()` | 335 | The width of an axis's comment box (0 when there is none yet). |
 | `install_tips()` | 344 | Show the Mapper's hover tips in its own tip window from now on. |
+
+</div>
+
+#### `ui/window_messages.py` — 5 functions
+
+<div class="functions">
+
+| Function / method                 | Line | Purpose                                                    |
+|-----------------------------------|-----:|------------------------------------------------------------|
+| `_comctl32()` | 29 | comctl32 with the subclass functions' types (a private instance), or None. |
+| `answer()` | 44 | True when `message_id` is a second start's Show or Exit message; it is then acted on, after this message. |
+| `_NewHandle.__init__()` | 61 | Watch `win`, the main window. |
+| `_NewHandle.eventFilter()` | 66 | On WinIdChange, subclass the new handle; every event goes on. |
+| `listen()` | 76 | Catch the Show and Exit messages posted to `win` from now on; True when it listens. |
 
 </div>
 

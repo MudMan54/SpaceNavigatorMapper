@@ -5,6 +5,35 @@ with every update since. The user's README is the PDF reference manual,
 `spnav_mapper/resources/SpaceNavigator_Mapper_README.pdf`: right-click the
 "SpaceNavigator Mapper" title in the app to open it.
 
+## v108.205 — v108.204 starts: no crash at the window, the EXE loads PyQt6
+
+Don's report on v108.204: the EXE said "PyQt6 does not load … No module named
+'email'", and the .py stopped without a word. His startup.log and fatal.log
+showed both causes.
+
+- **The .py crashed as Qt made the main window**: fatal.log has "Windows fatal
+  exception: access violation" at `hwnd = int(self.winId())` in
+  `_apply_custom_titlebar_color`, every start. The main window's `nativeEvent()`
+  (written in Python; it catches a second start's Show / Exit message) is the
+  one piece of the Mapper Qt calls while it makes the window, and under PyQt6
+  that crashed. It is gone: `ui/window_messages.py` catches the same messages
+  with a Win32 window subclass (comctl32's SetWindowSubclass) on the same
+  window, so second starts of every version, and the taskbar's Restore / Exit
+  SpaceNavigator Mapper, work as before. startup.log: "Listening for a second
+  start's Show / Exit messages."
+- **The EXE blamed PyQt6 for a module it never needed**: v108.204's start-up
+  check called `importlib.invalidate_caches()` before importing PyQt6, which
+  imports `importlib.metadata` and so the `email` package. The EXE does not
+  carry those (the Mapper never uses them), so the check failed by itself. It
+  now imports PyQt6 straight away; the full error goes to startup.log.
+- **The PyQt6 box asks only when it can help**: pip is offered only when PyQt6
+  itself is missing and the Mapper runs with Python, never from the EXE (where
+  it was "pip did not run … cannot find the file"), and not when PyQt6 is there
+  but something it needs is not.
+- Tests: no Python `nativeEvent` / `nativeEventFilter` anywhere (test_qt6.py);
+  the stand-in's PostMessageW hands a message to the window subclass as Windows
+  would; the check is shown not to import email. Scripted sessions as v108.204's.
+
 ## v108.204 — PyQt6
 
 Don's request after v108.203: "do the PyQt6 version". The Mapper now runs on

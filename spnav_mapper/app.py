@@ -130,6 +130,13 @@ def run():
     from .version import VERSION
 
     single_instance.mark_window_version(int(w.winId()), VERSION)
+    # v108.205: a second start's Show / Exit messages, through a window subclass (not nativeEvent).
+    from .ui import window_messages
+
+    if window_messages.listen(w):
+        _startup_note("Listening for a second start's Show / Exit messages.")
+    else:
+        _startup_note("Not listening for a second start's messages: the window subclass was refused.")
     # v108.174: a start that is not administrator can still show or close this copy when it is.
     single_instance.accept_messages_from_lower(int(w.winId()))
     # v108.165: the taskbar button's right-click menu: Restore and Exit SpaceNavigator Mapper.

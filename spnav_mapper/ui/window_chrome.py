@@ -9,7 +9,6 @@
 
 import json
 import os
-from ctypes import wintypes
 
 from PyQt6.QtCore import QEvent, QTimer
 from PyQt6.QtGui import QAction, QActionGroup, QFont, QGuiApplication, QIcon
@@ -26,7 +25,7 @@ from ..display_preferences import (
 from ..paths import APP_DIR, BACKUP_DIR, CONFIG_DIR, LAST_CONFIG_FILE, RESOURCE_DIR, ready
 from ..profile_note import tray_line
 from ..settings import ensure_dir
-from ..single_instance import exit_message_id, is_exit_message, is_restore_message, restore_message_id
+from ..single_instance import exit_message_id, restore_message_id
 from .axis_history_window import add_axis_history_option, undock_for_close
 from .editor_fit import prepare_full_scroll
 from .menu_autoclose import closes_menu
@@ -649,21 +648,6 @@ class WindowChromeMixin:
         _add_window_controls(self)
         restore_message_id()  # registered once, before a second launch asks
         exit_message_id()
-
-    def nativeEvent(self, event_type, message):
-        """Answer a second launch's "show yourself" message (single_instance)."""
-        try:
-            if message:
-                msg = wintypes.MSG.from_address(int(message))
-                if is_restore_message(msg.message):
-                    QTimer.singleShot(0, lambda w=self: show_for_second_launch(w))
-                    return True, 0
-                if is_exit_message(msg.message):  # v108.165: the taskbar's Exit SpaceNavigator Mapper
-                    QTimer.singleShot(0, lambda w=self: exit_for_second_launch(w))
-                    return True, 0
-        except Exception:  # never let an exception escape a native-event hook
-            pass
-        return super().nativeEvent(event_type, message)
 
     def _init_close_to_tray(self):
         """Read the Close to System Tray choice."""

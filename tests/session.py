@@ -2521,15 +2521,13 @@ def session(app):
     step("close (to tray)", lambda: W().close())
 
     def second_launch():
-        # What a second launch posts (single_instance); see v108.137.
+        # What a second launch posts (single_instance); see v108.137. v108.205: the main
+        # window's subclass (ui/window_messages.py) sees it, as Windows would hand it over.
         import ctypes
-        from ctypes import wintypes
 
         from spnav_mapper.single_instance import restore_message_id
 
-        msg = wintypes.MSG()
-        msg.message = restore_message_id()
-        W().nativeEvent(b"windows_generic_MSG", ctypes.addressof(msg))
+        ctypes.windll.user32.PostMessageW(int(W().winId()), restore_message_id(), 0, 0)
 
     step("second launch shows it", second_launch, 500)
     step("close-to-tray off", lambda: find_action(W(), "Options", "Close to System Tray").trigger())

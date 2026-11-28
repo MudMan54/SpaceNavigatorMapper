@@ -3745,6 +3745,7 @@ class Win32State:
         # and Windows' default GUI font as (lfHeight, face) (None: no font).
         self.system_dpi = 0
         self.gui_font = None
+        self.subclasses = {}  # (hwnd, id) -> the subclass procedure (v108.205)
         # v108.190: the monitor names Windows' display paths give ({device: name}),
         # the Documents folder, the shell's notification state (3: a program in
         # exclusive fullscreen) and the colour of each screen's screenshot.
@@ -3933,7 +3934,7 @@ def _user32(name):
         "GetSystemMetrics": lambda i: 0,
         "GetDpiForSystem": lambda: s.system_dpi,
         "RegisterWindowMessageW": lambda name: 0xC1A6 if str(name).endswith(".Exit") else 0xC1A5,
-        "PostMessageW": lambda h, msg, w, l: effect("PostMessage", int(h), int(msg)) or 1,
+        "PostMessageW": _post_message,
         "AllowSetForegroundWindow": lambda pid: effect("AllowSetForegroundWindow", int(pid)) or 1,
         # v108.204: per-monitor v2 is DPI_AWARENESS_CONTEXT -4 (a pointer value, so unsigned here).
         "SetProcessDpiAwarenessContext": lambda ctx: (
@@ -4041,6 +4042,36 @@ def _gdi32(name):
     return table.get(name, lambda *a: 0)
 
 
+def _post_message(h, msg, w, l):
+    """PostMessageW: recorded; a window subclass of the Mapper's (v108.205) sees the message."""
+    effect("PostMessage", int(h), int(msg))
+    for (hwnd, subclass_id), proc in list(W32.subclasses.items()):
+        if hwnd == int(h or 0):
+            proc(hwnd, int(msg), int(w or 0), int(l or 0), subclass_id, 0)
+    return 1
+
+
+def _comctl32(name):
+    """SetWindowSubclass and friends (v108.205): the procedure is kept to be called by a test."""
+
+    def set_subclass(hwnd, proc, subclass_id, data):
+        W32.subclasses[(int(hwnd or 0), int(subclass_id))] = proc
+        effect("SetWindowSubclass", int(hwnd or 0))
+        return 1
+
+    def remove_subclass(hwnd, proc, subclass_id):
+        W32.subclasses.pop((int(hwnd or 0), int(subclass_id)), None)
+        effect("RemoveWindowSubclass", int(hwnd or 0))
+        return 1
+
+    table = {
+        "SetWindowSubclass": set_subclass,
+        "RemoveWindowSubclass": remove_subclass,
+        "DefSubclassProc": lambda hwnd, msg, wparam, lparam: effect("DefSubclassProc", int(msg)) or 7,
+    }
+    return table.get(name, lambda *a: 0)
+
+
 class _DLL:
     def __init__(self, name):
         self._dllname = name.lower().replace(".dll", "")
@@ -4056,6 +4087,7 @@ class _DLL:
                 "shcore": _shcore,
                 "gdi32": _gdi32,
                 "shell32": _shell32,
+                "comctl32": _comctl32,
             }.get(self._dllname)
             impl = maker(name) if maker else (lambda *a: 0)
             self._funcs[name] = _Func(self, name, impl)

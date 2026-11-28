@@ -175,6 +175,21 @@ def test_enums_are_not_used_as_ints():
     assert wrong == []
 
 
+def test_no_python_native_event_hooks():
+    # v108.205: a Python nativeEvent() crashed PyQt6 when Qt made the window (access violation in
+    # winId()); native messages are caught with a Win32 window subclass (ui/window_messages.py).
+    hooks = []
+    for path, tree in parsed():
+        for node in ast.walk(tree):
+            if isinstance(node, ast.FunctionDef) and node.name in (
+                "nativeEvent",
+                "nativeEventFilter",
+                "winEvent",
+            ):
+                hooks.append(f"{path}:{node.lineno} {node.name}")
+    assert hooks == []
+
+
 def test_the_api_table_is_consistent():
     # Every enum's members are unique names; every class with enums has a PyQt6 module; every base is a class.
     for owner, enums in api.ENUMS.items():
@@ -209,14 +224,14 @@ class Asked:
 
 def test_pyqt6_there_starts_at_once():
     who = Asked(True)
-    assert bootstrap.qt_ready(lambda: "", who.ask, who.run_pip(True), who.tell)
+    assert bootstrap.qt_ready(lambda *a: ("", ""), who.ask, who.run_pip(True), who.tell, built_exe=False)
     assert who.asked == who.told == who.pip == []
 
 
 def test_pyqt6_missing_offers_to_install_it():
     who = Asked(True)
-    answers = iter(["ModuleNotFoundError: No module named 'PyQt6'", ""])
-    assert bootstrap.qt_ready(lambda: next(answers), who.ask, who.run_pip(True), who.tell)
+    answers = iter([("ModuleNotFoundError: No module named 'PyQt6'", "PyQt6"), ("", "")])
+    assert bootstrap.qt_ready(lambda *a: next(answers), who.ask, who.run_pip(True), who.tell, built_exe=False)
     assert "runs on PyQt6" in who.asked[0] and "-m pip install PyQt6" in who.asked[0]
     assert who.pip == [bootstrap.pip_command()] and who.told == []
 
@@ -224,14 +239,42 @@ def test_pyqt6_missing_offers_to_install_it():
 @pytest.mark.parametrize("answer, pip_ok", [(False, True), (True, False)])
 def test_pyqt6_not_installed_says_how(answer, pip_ok):
     who = Asked(answer)
-    missing = "ModuleNotFoundError: No module named 'PyQt6'"
-    assert not bootstrap.qt_ready(lambda: missing, who.ask, who.run_pip(pip_ok), who.tell)
+    missing = ("ModuleNotFoundError: No module named 'PyQt6'", "PyQt6")
+    assert not bootstrap.qt_ready(lambda *a: missing, who.ask, who.run_pip(pip_ok), who.tell, built_exe=False)
     assert (
         len(who.told) == 1
         and "-m pip install PyQt6" in who.told[0]
         and "start the Mapper again" in who.told[0]
     )
     assert len(who.pip) == (1 if answer else 0)
+
+
+def test_another_missing_module_is_not_blamed_on_pyqt6():
+    # v108.204's EXE: "No module named 'email'" came from the check itself, and it offered to install PyQt6.
+    who = Asked(True)
+    why = ("ModuleNotFoundError: No module named 'email'", "email")
+    assert not bootstrap.qt_ready(lambda *a: why, who.ask, who.run_pip(True), who.tell, built_exe=False)
+    assert who.asked == [] and who.pip == []
+    assert "PyQt6 is installed" in who.told[0] and "'email'" in who.told[0]
+
+
+def test_the_exe_never_offers_pip():
+    who = Asked(True)
+    why = ("ModuleNotFoundError: No module named 'PyQt6'", "PyQt6")
+    assert not bootstrap.qt_ready(lambda *a: why, who.ask, who.run_pip(True), who.tell, built_exe=True)
+    assert who.asked == [] and who.pip == [] and "EXE could not load part of itself" in who.told[0]
+
+
+def test_the_check_does_not_import_email():
+    # importlib.invalidate_caches() imports importlib.metadata and email, which the EXE does not carry.
+    import subprocess
+
+    code = (
+        "import sys; from spnav_mapper import bootstrap; bootstrap.note = lambda *a: None; "
+        "bootstrap._import_qt(); print('email' in sys.modules, 'importlib.metadata' in sys.modules)"
+    )
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, cwd=PACKAGE.parent)
+    assert out.stdout.split() == ["False", "False"], out.stderr
 
 
 def test_pip_runs_with_python_exe_not_pythonw(tmp_path, monkeypatch):

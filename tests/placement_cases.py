@@ -407,8 +407,6 @@ def old_state_case():
 
 def second_launch_case():
     """A second launch posts "show yourself" to the running copy; it never calls ShowWindow."""
-    import ctypes
-    from ctypes import wintypes
 
     from fakeqt import EFFECTS
 
@@ -429,32 +427,44 @@ def second_launch_case():
     class Shown(window_chrome.WindowChromeMixin, Window):
         pass
 
+    from spnav_mapper.ui import window_messages
+
     restored = []
     saved = (window_chrome.restore_from_taskbar,)
     window_chrome.restore_from_taskbar = lambda w: restored.append("restored") or w.showNormal()
+
+    def post(win, message):
+        """What Windows does with a message posted to the window: the subclass sees it first."""
+        proc = W32.subclasses[(int(win.winId()), window_messages.SUBCLASS_ID)]
+        return proc(int(win.winId()), message, 0, 0, window_messages.SUBCLASS_ID, 0)
+
     try:
         win = Shown()
         win.hide()  # closed to the tray
-        msg = wintypes.MSG()
-        msg.message = single_instance.restore_message_id()
-        handled = win.nativeEvent(b"windows_generic_MSG", ctypes.addressof(msg))
-        other = wintypes.MSG()
-        other.message = 0x0200  # WM_MOUSEMOVE: not ours
-        passed_on = win.nativeEvent(b"windows_generic_MSG", ctypes.addressof(other))
+        listening = window_messages.listen(win)
+        del EFFECTS[:]
+        handled = post(win, single_instance.restore_message_id())
+        passed_on = [post(win, 0x0200), [list(e[1:]) for e in EFFECTS]]  # WM_MOUSEMOVE: on to Qt
         CLOCK.advance(50)
         visible = win.isVisible()
         minimized = Shown()
         minimized.show()
         minimized.showMinimized()  # on the taskbar, not in the tray
-        minimized.nativeEvent(b"windows_generic_MSG", ctypes.addressof(msg))
+        window_messages.listen(minimized)
+        post(minimized, single_instance.restore_message_id())
         CLOCK.advance(50)
+        # The window goes: its subclass comes off, as Windows asks.
+        post(minimized, window_messages.WM_NCDESTROY)
+        gone = (int(minimized.winId()), window_messages.SUBCLASS_ID) not in W32.subclasses
     finally:
         (window_chrome.restore_from_taskbar,) = saved
     return {
         "found": found,
         "calls": posted,
-        "handled": list(handled),
-        "other message": list(passed_on),
+        "listening": listening,
+        "handled": handled,
+        "other message": passed_on,
+        "subclass off when the window goes": gone,
         "restored": restored,
         "visible": visible,
         "minimized comes back": [minimized.isVisible(), minimized.isMinimized()],
@@ -1797,8 +1807,6 @@ def profile_buttons_case():
 
 def taskbar_launch_case():
     """v108.165: the taskbar's Restore / Exit SpaceNavigator Mapper, as launches with --restore / --exit."""
-    import ctypes
-    from ctypes import wintypes
 
     from spnav_mapper import bootstrap, single_instance
     from spnav_mapper.ui import window_chrome
@@ -1880,10 +1888,15 @@ def taskbar_launch_case():
     real_exit = window_chrome.exit_application
     window_chrome.exit_application = exits.append
     try:
+        from spnav_mapper.ui import window_messages
+
         win = Shown()
-        msg = wintypes.MSG()
-        msg.message = single_instance.exit_message_id()
-        out["exit message"] = list(win.nativeEvent(b"windows_generic_MSG", ctypes.addressof(msg)))
+        window_messages.listen(win)  # v108.205: a window subclass, not nativeEvent
+        proc = W32.subclasses[(int(win.winId()), window_messages.SUBCLASS_ID)]
+        answer = proc(
+            int(win.winId()), single_instance.exit_message_id(), 0, 0, window_messages.SUBCLASS_ID, 0
+        )
+        out["exit message"] = [answer == 0, answer]
         CLOCK.advance(50)
         out["exited"] = [w is win for w in exits]
         out["message ids"] = [single_instance.restore_message_id(), single_instance.exit_message_id()]

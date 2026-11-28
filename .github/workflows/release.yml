@@ -1,10 +1,17 @@
 name: release
 
-# Pushing a version tag (git tag v108.176 && git push origin v108.176)
-# builds SpaceNavigatorMapper.exe with Nuitka on a Windows runner and
-# publishes it under Releases, with the version's CHANGELOG.md section as
-# the release notes. "Run workflow" (workflow_dispatch) only builds the
-# EXE and keeps it as a workflow artifact, with no release made.
+# Pushing a version tag (git tag v108.208 && git push origin v108.208)
+# builds the Mapper with Nuitka on a Windows runner and publishes
+# SpaceNavigatorMapper_<version>_Windows.zip under Releases, with the
+# version's CHANGELOG.md section as the release notes. "Run workflow"
+# (workflow_dispatch) only builds the zip and keeps it as a workflow
+# artifact, with no release made.
+#
+# v108.208: a zip of a standalone folder (SpaceNavigatorMapper\ with
+# SpaceNavigatorMapper.exe and the files it needs), not the single-file EXE:
+# Microsoft Defender took the downloaded single-file EXE for a Trojan (a
+# false alarm common to self-unpacking EXEs); a plain folder is flagged far
+# less often.
 
 on:
   push:
@@ -60,13 +67,13 @@ jobs:
               sys.exit(f"The tag ({ref}) does not match spnav_mapper/version.py ({VERSION}).")
           with open(os.environ["GITHUB_OUTPUT"], "a") as out:
               out.write(f"app={VERSION}\nfile={'.'.join(parts)}\n")
-      # The same Nuitka call as BUILD_EXE_WINDOWS.bat, plus
-      # --assume-yes-for-downloads for the unattended runner.
+      # BUILD_EXE_WINDOWS.bat's Nuitka call, standalone (a folder) in place of
+      # --onefile, plus --assume-yes-for-downloads for the unattended runner.
       - name: Compile with Nuitka
         shell: cmd
         run: >
           python -m nuitka main.py
-          --onefile
+          --standalone
           --assume-yes-for-downloads
           --windows-console-mode=disable
           --enable-plugin=pyqt6
@@ -80,11 +87,33 @@ jobs:
           --product-version=${{ steps.version.outputs.file }}
           --output-dir=build
           --output-filename=SpaceNavigatorMapper.exe
-      - name: Keep the EXE as a workflow artifact
+      # Nuitka leaves the program in build\main.dist; the zip holds it as a
+      # folder named SpaceNavigatorMapper, so unzipping gives one folder.
+      - name: Zip the program folder
+        id: zip
+        shell: python
+        run: |
+          import os
+          import pathlib
+          import shutil
+
+          build = pathlib.Path("build")
+          folder = build / "SpaceNavigatorMapper"
+          dist = next(build.glob("*.dist"))  # main.dist
+          dist.rename(folder)
+          if not (folder / "SpaceNavigatorMapper.exe").is_file():
+              raise SystemExit("SpaceNavigatorMapper.exe is not in the program folder.")
+          name = "SpaceNavigatorMapper_${{ steps.version.outputs.app }}_Windows"
+          shutil.make_archive(str(build / name), "zip", root_dir=build, base_dir=folder.name)
+          size = (build / f"{name}.zip").stat().st_size
+          print(f"{name}.zip: {size:,} bytes")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              out.write(f"zip=build/{name}.zip\n")
+      - name: Keep the zip as a workflow artifact
         uses: actions/upload-artifact@v4
         with:
           name: SpaceNavigatorMapper-${{ steps.version.outputs.app }}
-          path: build/SpaceNavigatorMapper.exe
+          path: ${{ steps.zip.outputs.zip }}
       - name: Release notes from the changelog
         if: startsWith(github.ref, 'refs/tags/')
         shell: python
@@ -95,7 +124,12 @@ jobs:
           version = "${{ steps.version.outputs.app }}"
           found = re.search(rf"^## {re.escape(version)}[^\n]*\n(.*?)(?=^## |\Z)", text, re.M | re.S)
           body = found.group(1).strip() if found else "See CHANGELOG.md."
-          body += "\n\nThe EXE needs no install and no Python: put it in its own folder and run it. Windows SmartScreen may warn about an unsigned program the first time (More info > Run anyway)."
+          body += (
+              "\n\nDownload SpaceNavigatorMapper_${{ steps.version.outputs.app }}_Windows.zip, unzip it anywhere"
+              " (Extract All), and run SpaceNavigatorMapper.exe in the SpaceNavigatorMapper folder; keep the"
+              " folder's files together. It needs no install and no Python. Windows SmartScreen may warn about"
+              " an unsigned program the first time (More info > Run anyway)."
+          )
           open("release_notes.md", "w", encoding="utf-8").write(body + "\n")
       # A tag pushed from git gets a new release; a release drafted on the
       # website already made the tag and the release, so the EXE and notes
@@ -107,7 +141,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           tag="${{ github.ref_name }}"
-          if ! gh release create "$tag" --title "SpaceNavigator Mapper $tag" --notes-file release_notes.md build/SpaceNavigatorMapper.exe; then
+          zip="${{ steps.zip.outputs.zip }}"
+          if ! gh release create "$tag" --title "SpaceNavigator Mapper $tag" --notes-file release_notes.md "$zip"; then
             gh release edit "$tag" --title "SpaceNavigator Mapper $tag" --notes-file release_notes.md
-            gh release upload "$tag" build/SpaceNavigatorMapper.exe --clobber
+            gh release upload "$tag" "$zip" --clobber
           fi

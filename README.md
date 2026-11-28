@@ -174,6 +174,11 @@ tested with real hardware. No 3Dconnexion driver is needed.
 
 ## Run it
 
+Without Python: from the repository's Releases page, download
+`SpaceNavigatorMapper_<version>_Windows.zip` (from v108.208), unzip it
+anywhere and run `SpaceNavigatorMapper.exe` in its `SpaceNavigatorMapper`
+folder.
+
 Windows 10 or 11 with Python 3.10 or newer:
 
 ```bat
@@ -222,7 +227,10 @@ generated C code stays in `build\main.build`.
 The EXE runs without Python installed. Restart and auto-start use the EXE
 itself. Some antivirus tools
 are suspicious of new single-file EXEs; if yours quarantines it, allow it for
-this folder.
+this folder, or use the release's zip (a folder, not one file; see
+*Development*), which is flagged far less often. Microsoft Defender's false
+alarms can be reported at https://www.microsoft.com/wdsi/filesubmission
+("Software developer").
 
 ## Your settings
 
@@ -352,8 +360,13 @@ clicks through the menus, and records what a user would see and every key sent.
 checks NoBack and Tick against the real axis code, and `tests/test_placement.py`
 checks placement on two monitors with different scale factors. GitHub Actions
 runs all of this on every push, and pushing a version tag (for example
-`v108.176`) additionally builds `SpaceNavigatorMapper.exe` with Nuitka on a
-Windows runner and publishes it on the repository's Releases page.
+`v108.208`) additionally builds the Mapper with Nuitka on a Windows runner and
+publishes `SpaceNavigatorMapper_<version>_Windows.zip` on the repository's
+Releases page: a `SpaceNavigatorMapper` folder with `SpaceNavigatorMapper.exe`
+and the files it needs. Unzip it anywhere and run the EXE inside; keep the
+folder's files together. (Up to v108.207 the release was one self-unpacking
+EXE, which Microsoft Defender took for a Trojan when downloaded: a false alarm
+common to such EXEs, much rarer for a plain folder.)
 
 These tests don't replace trying a change on Windows with the device.
 Real Qt layout, fonts, multiple monitors, the tray and HID timing are only

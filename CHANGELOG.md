@@ -5,6 +5,24 @@ with every update since. The user's README is the PDF reference manual,
 `spnav_mapper/resources/SpaceNavigator_Mapper_README.pdf`: right-click the
 "SpaceNavigator Mapper" title in the app to open it.
 
+## v108.208 — the release is a zip of the program folder
+
+Don, on the v108.207 release: "Microsoft's virus detects the EXE from GitHub
+as a virus when downloading" (a Trojan); then "Let's do a zip file for the EXE".
+
+- The release workflow builds the Mapper as a **standalone folder** (Nuitka
+  `--standalone` in place of `--onefile`) and publishes
+  **`SpaceNavigatorMapper_<version>_Windows.zip`**: one `SpaceNavigatorMapper`
+  folder with `SpaceNavigatorMapper.exe` and the files it needs. Unzip it
+  anywhere and run the EXE inside; keep the folder's files together. A
+  single-file EXE unpacks itself into a temporary folder each start, which
+  antivirus programs often take for malware (Defender's "Trojan" here is a false
+  alarm common to such EXEs); a plain folder is flagged far less often.
+- "Run workflow" on GitHub builds the same zip as a workflow artifact.
+- BUILD_EXE_WINDOWS.bat still makes the single EXE beside main.py on your PC.
+- No change to the app itself. The repo README says where the zip is and how
+  to report a false alarm to Microsoft.
+
 ## v108.207 — Save/Reload not cut off: the row's sharing, not the font
 
 Don, on v108.206: "The Save/Reload button is still truncated at both ends."

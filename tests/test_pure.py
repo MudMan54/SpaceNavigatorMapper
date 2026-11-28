@@ -436,6 +436,27 @@ def test_compact_view_is_gone():
             assert name not in text, (path.name, name)
 
 
+def test_release_publishes_a_zipped_program_folder():
+    # v108.208: the release is a zip of a standalone folder, not the single-file
+    # EXE that Microsoft Defender took for a Trojan when downloaded.
+    import pathlib
+    import re
+
+    root = pathlib.Path(__file__).resolve().parents[1]
+    text = (root / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
+    compile_step = re.search(r"python -m nuitka main\.py(.*?)\n      - name:", text, re.S).group(1)
+    assert "--standalone" in compile_step and "--onefile" not in compile_step
+    for needed in (
+        "--enable-plugin=pyqt6",
+        "--windows-console-mode=disable",
+        "--output-filename=SpaceNavigatorMapper.exe",
+    ):
+        assert needed in compile_step
+    assert 'folder = build / "SpaceNavigatorMapper"' in text and "shutil.make_archive" in text
+    assert "_Windows" in text and "steps.zip.outputs.zip" in text
+    assert "build/SpaceNavigatorMapper.exe" not in text  # the release uploads the zip only
+
+
 def test_build_exe_batch_file():
     # v108.143: BUILD_EXE_WINDOWS.bat builds the EXE with Nuitka.
     import pathlib

@@ -5,6 +5,26 @@ with every update since. The user's README is the PDF reference manual,
 `spnav_mapper/resources/SpaceNavigator_Mapper_README.pdf`: right-click the
 "SpaceNavigator Mapper" title in the app to open it.
 
+## v108.209 — the taskbar's Exit closes a Mapper running as administrator
+
+Don, on v108.208: "it wouldn't exit when I right-clicked the taskbar icon. The
+exit worked from the Options menu."
+
+- **Cause (from v108.206, in every edition):** the Mapper runs as
+  administrator, while the taskbar's Exit (and Restore, and a second start of
+  the same version) start it without administrator rights, so they need no
+  Windows prompt. Such a start first looks for the running copy's lock; Windows
+  does not let a program without administrator rights open a lock made by one
+  with them, and answered "access denied". The start took that as an error
+  ("Unable to create the SpaceNavigator Mapper instance lock") and stopped
+  without asking the running copy to exit (or to show itself).
+- Now "access denied" counts as the lock being taken: the start asks the
+  running copy to exit, or to show itself, as it does when both run alike.
+  Windows already lets those two messages through to a copy running as
+  administrator (v108.174).
+- Tests: the lock held by a copy running as administrator, for Exit and
+  Restore; any other refusal is still an error.
+
 ## v108.208 — the release is a zip of the program folder
 
 Don, on the v108.207 release: "Microsoft's virus detects the EXE from GitHub

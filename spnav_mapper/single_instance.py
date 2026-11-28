@@ -235,26 +235,44 @@ def acquire_single_instance(*, restore_existing=True, request="restore"):
     `request` "exit" asks the running copy to exit instead (v108.165).
     """
     global _MUTEX_HANDLE, restored_existing
+    restored_existing = False
     _dll = ctypes.WinDLL("kernel32", use_last_error=True)
     _create = _dll.CreateMutexW
     _create.argtypes = [ctypes.c_void_p, wintypes.BOOL, wintypes.LPCWSTR]
     _create.restype = wintypes.HANDLE
     _handle = _create(None, False, "Local\\MudMan54.SpaceNavigatorMapper.SingleInstance")
     _error = ctypes.get_last_error()  # MUST read immediately after CreateMutexW
+    if not _handle and _error == ERROR_ACCESS_DENIED:
+        # v108.209: the copy that holds the lock runs as administrator and this
+        # start does not (the taskbar's Exit / Restore, or a second start):
+        # Windows does not let it open that copy's lock, but the lock is taken.
+        # Before, this start stopped with "Unable to create … instance lock",
+        # so the taskbar's Exit did not close a Mapper running as administrator.
+        restored_existing = _ask_running_copy(restore_existing, request)
+        return False
     if not _handle:
         raise OSError(_error, "Unable to create the SpaceNavigator Mapper instance lock")
-    if _error == 183:  # ERROR_ALREADY_EXISTS: another copy owns the mutex
-        restored_existing = False
+    if _error == ERROR_ALREADY_EXISTS:  # another copy owns the mutex
         try:
-            if restore_existing:
-                message = exit_message_id() if request == "exit" else restore_message_id()
-                restored_existing = _restore_existing_window(message)
+            restored_existing = _ask_running_copy(restore_existing, request)
         finally:
             _dll.CloseHandle.argtypes = [wintypes.HANDLE]
             _dll.CloseHandle(_handle)
         return False
     _MUTEX_HANDLE = _handle  # keep open for process lifetime
     return True
+
+
+ERROR_ACCESS_DENIED = 5  # the lock is held by a copy running as administrator
+ERROR_ALREADY_EXISTS = 183
+
+
+def _ask_running_copy(restore_existing, request):
+    """The lock is taken: ask the running copy to show itself (or to exit); True when asked."""
+    if not restore_existing:
+        return False
+    message = exit_message_id() if request == "exit" else restore_message_id()
+    return _restore_existing_window(message)
 
 
 # Do not acquire the mutex as an import side effect.

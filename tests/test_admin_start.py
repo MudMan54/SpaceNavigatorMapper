@@ -144,3 +144,53 @@ def test_launch_ends_once_the_administrator_copy_is_started(monkeypatch):
     assert bootstrap.launch() == 0 and taken == []  # ended before the one-copy lock
     monkeypatch.setattr(admin_start, "ensure_administrator", lambda: False)
     assert bootstrap.launch() == "started" and len(taken) == 1
+
+
+class _Kernel32:
+    """CreateMutexW as Windows answers a start that is not administrator while the
+    copy holding the lock is: no handle, ERROR_ACCESS_DENIED."""
+
+    def __init__(self, error):
+        import ctypes
+
+        self.error, self.ctypes = error, ctypes
+
+        class _Call:
+            def __init__(inner, result):
+                inner.result, inner.argtypes, inner.restype = result, None, None
+
+            def __call__(inner, *args):
+                self.last = self.error
+                return inner.result
+
+        self.CreateMutexW = _Call(0 if error == 5 else 77)
+        self.CloseHandle = _Call(1)
+
+
+@pytest.mark.parametrize("request_kind, message", [("exit", "exit"), ("restore", "restore")])
+def test_a_lock_held_by_an_administrator_copy_is_taken_not_an_error(monkeypatch, request_kind, message):
+    # v108.209: the taskbar's Exit (and Restore, and a second start) did nothing
+    # while the Mapper ran as administrator: Windows refused to open its lock, and
+    # the start stopped with "Unable to create the instance lock".
+    import ctypes
+
+    from spnav_mapper import single_instance
+
+    kernel = _Kernel32(5)
+    posted = []
+    monkeypatch.setattr(ctypes, "WinDLL", lambda name, **k: kernel, raising=False)
+    monkeypatch.setattr(ctypes, "get_last_error", lambda: kernel.last, raising=False)
+    monkeypatch.setattr(single_instance, "exit_message_id", lambda: "exit")
+    monkeypatch.setattr(single_instance, "restore_message_id", lambda: "restore")
+    monkeypatch.setattr(single_instance, "_restore_existing_window", lambda m: posted.append(m) or True)
+    assert single_instance.acquire_single_instance(request=request_kind) is False
+    assert posted == [message] and single_instance.restored_existing is True
+    # Asked only to look (a restart's handshake): taken, nothing posted.
+    posted.clear()
+    assert single_instance.acquire_single_instance(restore_existing=False) is False
+    assert posted == [] and single_instance.restored_existing is False
+    # Any other refusal is still an error.
+    kernel.error = 6
+    kernel.CreateMutexW.result = 0
+    with pytest.raises(OSError):
+        single_instance.acquire_single_instance()

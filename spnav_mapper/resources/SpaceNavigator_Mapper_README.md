@@ -1,7 +1,7 @@
 # SpaceNavigator Mapper — Full Editor README
 
 **Application:** SpaceNavigator Mapper (Windows / PyQt6)  
-**Version:** v108.208 (11/28/2026)  
+**Version:** v108.209 (11/28/2026)  
 **Purpose:** Map a 3Dconnexion SpaceNavigator's six motion axes and two hardware buttons to keyboard inputs.  
 **Interface covered:** the Full Editor, the application's only interface. Compact Mode was removed in v108.137.  
 **Logic by:** Don Muddiman  
@@ -363,9 +363,9 @@ The editor's title bar has no maximize button; a maximize from the keyboard (Win
 
 <!-- BEGIN FUNCTION REFERENCE: written by tools/build_readme_pdf.py -->
 
-The inventory lists every **top-level function and class method** of the `spnav_mapper` package of v108.208, with its source line and purpose (the first line of its docstring). It is written by `tools/build_readme_pdf.py` from the source, so it stays complete when the code changes. An underscore prefix means an internal helper or event handler; it does not imply a user-visible control. Nested callbacks are not listed. Line numbers refer to v108.208 and change in later releases.
+The inventory lists every **top-level function and class method** of the `spnav_mapper` package of v108.209, with its source line and purpose (the first line of its docstring). It is written by `tools/build_readme_pdf.py` from the source, so it stays complete when the code changes. An underscore prefix means an internal helper or event handler; it does not imply a user-visible control. Nested callbacks are not listed. Line numbers refer to v108.209 and change in later releases.
 
-**1216 functions and methods in 62 modules.**
+**1217 functions and methods in 62 modules.**
 
 ### 8.1. Start-up, paths and preferences
 
@@ -466,7 +466,7 @@ The inventory lists every **top-level function and class method** of the `spnav_
 
 </div>
 
-#### `single_instance.py` — 16 functions
+#### `single_instance.py` — 17 functions
 
 <div class="functions">
 
@@ -488,6 +488,7 @@ The inventory lists every **top-level function and class method** of the `spnav_
 | `mark_window_version()` | 210 | Mark the running copy's window with its version (see VERSION_PROP); True when done. |
 | `unmark_window_version()` | 221 | Remove the version mark before the window goes, as Windows asks. |
 | `acquire_single_instance()` | 232 | Claim the single-instance mutex, or ask the running copy to come forward. |
+| `_ask_running_copy()` | 270 | The lock is taken: ask the running copy to show itself (or to exit); True when asked. |
 
 </div>
 
@@ -2183,6 +2184,7 @@ Verified by the automated tests for this version (simulated Windows, Qt and devi
 - [x] Auto Load does not reload a profile edited in the Mapper; Switch to… lists the target program's profiles.
 - [x] The key picker reports keys, modifiers and symbols; the device's presence is checked once a second.
 - [x] The taskbar button's right-click menu offers Restore and Exit SpaceNavigator Mapper; a second start brings the running copy forward without a message box.
+- [x] The taskbar's Exit and Restore, and a second start, reach a copy running as administrator although they start without administrator rights (v108.209: its lock answers "access denied", which counts as taken).
 - [x] Keys to a program running as administrator: the Mapper starts as administrator (v108.206); with the prompt declined it warns and offers to restart as administrator; a copy running as administrator still answers a second start.
 - [x] Auto Load keeps a loaded profile of the program in front (and its unsaved changes); the first change in Auto Load offers Manual On.
 - [x] Profiles saved or loaded with a target are listed for that program in Auto-Profiles (Switch to…).

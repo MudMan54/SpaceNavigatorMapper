@@ -368,6 +368,8 @@ def test_refit_uses_the_monitor_windows_reports(results):
 
 def test_profile_buttons_end_where_the_profile_box_ends(results):
     lined = results["profile buttons"]
+    tight = lined["tight row"]  # v108.206: nobody cut short while the room holds them all
+    assert all(w >= n for w, n in zip(tight["widths"], tight["needs"])) and tight["ends"] == 560
     target, each = lined["widths"]
     assert target == round(2 * (1000 - 3 * 8) / 5) == 390  # Target as wide as before
     assert each == 126 and target + 3 * (8 + each) == 1000 - 200 - 8  # Load ends with the name box

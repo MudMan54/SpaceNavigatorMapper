@@ -5,6 +5,28 @@ with every update since. The user's README is the PDF reference manual,
 `spnav_mapper/resources/SpaceNavigator_Mapper_README.pdf`: right-click the
 "SpaceNavigator Mapper" title in the app to open it.
 
+## v108.207 — Save/Reload not cut off: the row's sharing, not the font
+
+Don, on v108.206: "The Save/Reload button is still truncated at both ends."
+
+- **The cause was in the row, not the font**: Profile Edit, Save/Reload, Save
+  as and Load share the room after Target, each at least its text's width
+  (v108.195). But `target_row_places()` made each of them need the *widest*
+  one's width: four buttons at Save/Reload's width. When the row had room for
+  all four at their own widths but not for four Save/Reloads (Don's editor:
+  Display 100%, layout scale 0.58, and PyQt6's text a little wider than
+  PyQt5's), it decided they could not fit, Target gave up its width, and the
+  four shared the rest equally: each a few pixels narrower than Save/Reload's
+  bold text, which was then cut off at both ends. Now each button needs only
+  its own width: worked through for a tight row, v108.206 gave the four 97 px
+  each (Save/Reload needs 101); v108.207 gives 90, 101, 70 and 67, and Target
+  keeps its width. v108.206's bold font for Save/Reload stays (it is measured
+  as drawn).
+- startup.log's "Header buttons …" line now also gives the row's width and
+  each control's size hint.
+- Tests: a tight row in which nobody is cut short. Scripted sessions as
+  v108.206's apart from the version.
+
 ## v108.206 — always as administrator; Save/Reload's text whole again
 
 Don, on v108.205: "The Save/Reload button is truncated at both ends", and the

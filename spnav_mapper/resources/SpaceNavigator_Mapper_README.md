@@ -1,7 +1,7 @@
 # SpaceNavigator Mapper — Full Editor README
 
 **Application:** SpaceNavigator Mapper (Windows / PyQt6)  
-**Version:** v108.206 (11/28/2026)  
+**Version:** v108.207 (11/28/2026)  
 **Purpose:** Map a 3Dconnexion SpaceNavigator's six motion axes and two hardware buttons to keyboard inputs.  
 **Interface covered:** the Full Editor, the application's only interface. Compact Mode was removed in v108.137.  
 **Logic by:** Don Muddiman  
@@ -363,7 +363,7 @@ The editor's title bar has no maximize button; a maximize from the keyboard (Win
 
 <!-- BEGIN FUNCTION REFERENCE: written by tools/build_readme_pdf.py -->
 
-The inventory lists every **top-level function and class method** of the `spnav_mapper` package of v108.206, with its source line and purpose (the first line of its docstring). It is written by `tools/build_readme_pdf.py` from the source, so it stays complete when the code changes. An underscore prefix means an internal helper or event handler; it does not imply a user-visible control. Nested callbacks are not listed. Line numbers refer to v108.206 and change in later releases.
+The inventory lists every **top-level function and class method** of the `spnav_mapper` package of v108.207, with its source line and purpose (the first line of its docstring). It is written by `tools/build_readme_pdf.py` from the source, so it stays complete when the code changes. An underscore prefix means an internal helper or event handler; it does not imply a user-visible control. Nested callbacks are not listed. Line numbers refer to v108.207 and change in later releases.
 
 **1216 functions and methods in 62 modules.**
 
@@ -1975,33 +1975,33 @@ The inventory lists every **top-level function and class method** of the `spnav_
 | `profile_button_widths()` | 28 | (Target, each of the three) widths for a row `row_width` wide. |
 | `share_room()` | 42 | Widths for buttons sharing `room` (v108.195): equal, but each at least its `wanted` width. |
 | `target_row_places()` | 70 | [(x, width)] of Target and the buttons after it (v108.193; v108.195; v108.197; v108.200). |
-| `button_row_places()` | 99 | [(x, width)] of Button 1, its comment, Button 2 and its comment, from `left` to `right` (v108.193). |
-| `x_in()` | 114 | `other`'s left edge in `widget`'s coordinates. |
-| `control_height()` | 119 | A control's height: its fixed height, else its size hint's. |
-| `JustifiedRow.__init__()` | 129 | A row from `profile_button`'s left edge to `selector`'s right edge, `spacing` between controls. |
-| `JustifiedRow.adopt()` | 140 | Make the controls this row's own, in its order. |
-| `JustifiedRow.watch()` | 147 | Place the controls again whenever one of `widgets` moves, changes size or is shown. |
-| `JustifiedRow.eventFilter()` | 152 | A watched widget moved or changed size: place the controls again (soon). |
-| `JustifiedRow.event()` | 158 | A control's size hint changed (its text or font): a new size for the row, then a new place. |
-| `JustifiedRow.resizeEvent()` | 165 | The row changed size: place the controls now. |
-| `JustifiedRow.row_height()` | 170 | The tallest control's height. |
-| `JustifiedRow.span()` | 174 | (left, right, measured): the Profile row's ends in this row's coordinates. |
-| `JustifiedRow.put()` | 189 | Give a control its place: `x`, `width`, centred in the row's height. |
-| `JustifiedRow.place()` | 194 | Place the controls (each row says how). |
-| `JustifiedRow.widths()` | 197 | The row's width from its controls' size hints (or minimums). |
-| `JustifiedRow.sizeHint()` | 201 | Its controls' size hints side by side, as a layout gave them. |
-| `JustifiedRow.minimumSizeHint()` | 205 | Its controls' minimum widths side by side: the editor is no wider for the row. |
-| `_width()` | 210 | A control's width for the row's size: its size hint's (or minimum's), at least its minimum width. |
-| `TargetRow.__init__()` | 219 | The row for these controls; `compact` (Display below 100%): Target its text's width. |
-| `TargetRow.widths()` | 227 | Target and the buttons after it, with their gaps. |
-| `TargetRow.places()` | 241 | [(x, width)] of Target and the buttons after it now. |
-| `TargetRow.place()` | 255 | Put Target and the buttons after it in their places. |
-| `TargetRow.beside_width()` | 263 | The Auto Load selector's width (its size hint's before it is shown). |
-| `ButtonRow.__init__()` | 271 | The row for these controls; `watch`: more widgets whose moves move the Profile row (its parents). |
-| `ButtonRow.widths()` | 281 | The buttons and comments with their three gaps. |
-| `ButtonRow.places()` | 286 | [(x, width)] of Button 1, its comment, Button 2 and its comment now. |
-| `ButtonRow.place()` | 293 | Put the buttons and comments in their places. |
-| `fit_report()` | 303 | A log line: each header button's width, the room its style sheet's padding (`pad_x` a side) leaves for text, and its text's width (v108.206); "cut off" where the text is wider. |
+| `button_row_places()` | 106 | [(x, width)] of Button 1, its comment, Button 2 and its comment, from `left` to `right` (v108.193). |
+| `x_in()` | 121 | `other`'s left edge in `widget`'s coordinates. |
+| `control_height()` | 126 | A control's height: its fixed height, else its size hint's. |
+| `JustifiedRow.__init__()` | 136 | A row from `profile_button`'s left edge to `selector`'s right edge, `spacing` between controls. |
+| `JustifiedRow.adopt()` | 147 | Make the controls this row's own, in its order. |
+| `JustifiedRow.watch()` | 154 | Place the controls again whenever one of `widgets` moves, changes size or is shown. |
+| `JustifiedRow.eventFilter()` | 159 | A watched widget moved or changed size: place the controls again (soon). |
+| `JustifiedRow.event()` | 165 | A control's size hint changed (its text or font): a new size for the row, then a new place. |
+| `JustifiedRow.resizeEvent()` | 172 | The row changed size: place the controls now. |
+| `JustifiedRow.row_height()` | 177 | The tallest control's height. |
+| `JustifiedRow.span()` | 181 | (left, right, measured): the Profile row's ends in this row's coordinates. |
+| `JustifiedRow.put()` | 196 | Give a control its place: `x`, `width`, centred in the row's height. |
+| `JustifiedRow.place()` | 201 | Place the controls (each row says how). |
+| `JustifiedRow.widths()` | 204 | The row's width from its controls' size hints (or minimums). |
+| `JustifiedRow.sizeHint()` | 208 | Its controls' size hints side by side, as a layout gave them. |
+| `JustifiedRow.minimumSizeHint()` | 212 | Its controls' minimum widths side by side: the editor is no wider for the row. |
+| `_width()` | 217 | A control's width for the row's size: its size hint's (or minimum's), at least its minimum width. |
+| `TargetRow.__init__()` | 226 | The row for these controls; `compact` (Display below 100%): Target its text's width. |
+| `TargetRow.widths()` | 234 | Target and the buttons after it, with their gaps. |
+| `TargetRow.places()` | 248 | [(x, width)] of Target and the buttons after it now. |
+| `TargetRow.place()` | 262 | Put Target and the buttons after it in their places. |
+| `TargetRow.beside_width()` | 270 | The Auto Load selector's width (its size hint's before it is shown). |
+| `ButtonRow.__init__()` | 278 | The row for these controls; `watch`: more widgets whose moves move the Profile row (its parents). |
+| `ButtonRow.widths()` | 288 | The buttons and comments with their three gaps. |
+| `ButtonRow.places()` | 293 | [(x, width)] of Button 1, its comment, Button 2 and its comment now. |
+| `ButtonRow.place()` | 300 | Put the buttons and comments in their places. |
+| `fit_report()` | 310 | A log line: each header button's width, the room its style sheet's padding (`pad_x` a side) leaves for text, and its text's width (v108.206); "cut off" where the text is wider. |
 
 </div>
 

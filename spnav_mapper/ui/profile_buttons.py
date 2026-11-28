@@ -74,23 +74,30 @@ def target_row_places(left, right, spacing, target_width, minimums=(), wanted=()
     Save/Reload, Save as and Load; three before v108.200) share the room up
     to `right`, where the Auto Load selector ends, each at least its `wanted`
     width (its text's), so none is cut off, the same gap between all.
-    `minimums` are the buttons' minimum widths, Target's first: Target gives
-    up width, down to its own minimum, for the others to keep theirs.
+    `minimums` are the minimum widths, Target's first: Target gives up width,
+    down to its own minimum, for the others to keep theirs.
+
+    v108.206: each button needs its own width (its text's or its minimum),
+    no more. Before, each needed the widest one's: with five buttons in a
+    narrow row (PyQt6's text a little wider than PyQt5's) the four then
+    "could not fit", shared the room equally, and Save/Reload, the widest
+    (bold), was cut off at both ends although the room held all four.
     """
     if count is None:
         count = max(BUTTONS, len(wanted), len(minimums) - 1)
     minimums = list(minimums) + [0] * (count + 1 - len(minimums))
     wanted = list(wanted) + [0] * (count - len(wanted))
-    target_min, others_min = minimums[0], max(minimums[1:])
+    target_min = minimums[0]
+    needs = [max(int(w), int(m)) for w, m in zip(wanted[:count], minimums[1 : count + 1])]
     target_width = max(int(target_width), target_min)
     room = right - left - target_width - count * spacing
-    need = max(count * others_min, sum(max(w, others_min) for w in wanted[:count]))
+    need = sum(needs)
     if room < need:
         target_width = max(target_min, target_width - (need - room))
         room = right - left - target_width - count * spacing
     places = [(left, target_width)]
     x = left + target_width + spacing
-    for width in share_room(room, [max(w, others_min) for w in wanted[:count]]):
+    for width in share_room(room, needs):
         places.append((x, width))
         x += width + spacing
     return places
@@ -322,4 +329,10 @@ def fit_report(row, pad_x):
         which = f" in {font.family()} {size}"
     except (AttributeError, IndexError, RuntimeError):
         which = ""
-    return "Header buttons" + which + ": " + "; ".join(parts) + "."
+    try:
+        left, right, measured = row.span()
+        hints = [c.sizeHint().width() for c in (row.target, *row.buttons)]
+        span = f" Row {right - left} px{'' if measured else ' (not laid out)'}, size hints {hints}."
+    except (AttributeError, RuntimeError, TypeError):
+        span = ""
+    return "Header buttons" + which + ": " + "; ".join(parts) + "." + span

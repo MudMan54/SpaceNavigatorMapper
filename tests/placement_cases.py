@@ -1769,6 +1769,16 @@ def profile_buttons_case():
     buttons[1].setText("Save/Reload")
     row.place()
     out["target row parents"] = all(b.parent() is row for b in buttons)
+    # v108.206: a row with room for every button's own width, but not for each at the
+    # widest one's: none is cut short (v108.205 shared it equally and cut Save/Reload).
+    from spnav_mapper.ui.profile_buttons import target_row_places
+
+    tight = target_row_places(0, 560, 8, 200, [140, 90, 101, 70, 55], [90, 101, 70, 55], count=4)
+    out["tight row"] = {
+        "widths": [w for _x, w in tight],
+        "ends": tight[-1][0] + tight[-1][1],
+        "needs": [140, 90, 101, 70, 55],
+    }
     # The selector grows (a larger font): Load still ends where it ends.
     name.setGeometry(152, 10, 660, 54)
     selector.setGeometry(820, 10, 240, 54)

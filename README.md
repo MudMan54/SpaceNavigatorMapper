@@ -4,6 +4,11 @@ Turn a 3Dconnexion SpaceNavigator into a game controller on Windows: each
 axis direction and both buttons send the keys you choose to the game you
 choose. Logic by Don Muddiman; code by Don Muddiman, ChatGPT and Claude.
 
+*** Warning: when downloading the SpaceNavigator Mapper.exe **** 
+Windows Defender may flag the file as a virus; this is a false positive.
+Run  BUILD_EXE_WINDOWS.bat to build a single EXE yourself if you want.
+You'll find SpaceNavigator Mapper.exe in the build folder.
+
 ## What it does
 
 - **Six axes, six binds each.** Every bind has a direction (+, − or both), a

@@ -185,7 +185,14 @@ The Mapper runs on PyQt6 (from v108.204; before, PyQt5). Started without
 PyQt6, it offers to install it with `python -m pip install PyQt6`.
 
 `SpaceNavigatorMapper.pyw` starts it without a console window.
-`RUN_DEBUG_WINDOWS.bat` keeps a console open, so you can see startup errors.
+`RUN_DEBUG_WINDOWS.bat` keeps a console open, so you can see startup errors
+(from v108.206 it asks Windows for administrator rights for that console first).
+
+From v108.206 the Mapper always runs as administrator, so its keys reach games
+and launchers that run as administrator: a start that is not starts it again
+as administrator (Windows asks first, every start) and ends. Declining the
+prompt starts it without administrator rights; the status bar says so. Options
+> Restart as Administrator is gone.
 The startup log is `%LOCALAPPDATA%\SpaceNavigatorMapper\startup.log`; an
 error in a button or menu after start-up is written there too, and the Mapper
 keeps running.

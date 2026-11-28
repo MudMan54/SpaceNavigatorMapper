@@ -2,7 +2,7 @@
 
 import sys
 
-from PyQt6.QtCore import QTimer
+from PyQt6.QtCore import QT_VERSION_STR, QTimer
 from PyQt6.QtWidgets import QApplication
 
 from .paths import CONFIG_DIR
@@ -117,6 +117,12 @@ def run():
             _startup_note(line)
     except Exception as exc:  # noqa: BLE001 - a log line never stops the start
         _startup_note("Monitor factor check skipped: " + repr(exc))
+
+    # v108.206: the style Qt draws with (Qt 6.7 and later: windows11 on Windows 11; Qt 5: windowsvista).
+    try:
+        _startup_note(f"Qt {QT_VERSION_STR} style: {app.style().name() or '?'}.")
+    except Exception as exc:  # noqa: BLE001 - a log line never stops the start
+        _startup_note("Qt style not known: " + repr(exc))
 
     _startup_note("Constructing MainWindow...")
     w = MainWindow()

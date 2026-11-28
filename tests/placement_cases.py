@@ -1984,10 +1984,19 @@ def elevation_case():
         keyboard_io.SENT_EVENTS += 1
         out["as administrator"] = [admin.tick(1100, True), admin.check_target(1100)]
 
-        menu = fakeqt.QMenu()
+        # v108.206: no Options item; a start that declined Windows' prompt says so.
+        from spnav_mapper import admin_start
+
         win2 = Window()
-        elevation.install_elevation_guard(win2, menu)
-        out["menu item"] = [a.text() for a in menu.actions()]
+        out["guard"] = type(elevation.install_elevation_guard(win2)).__name__
+        admin_start.STATE["outcome"] = "declined"
+        win4 = Window()
+        try:
+            elevation.install_elevation_guard(win4)
+        finally:
+            admin_start.STATE["outcome"] = ""
+        fakeqt.CLOCK.advance(elevation.DECLINED_NOTE_MS + 50)
+        out["declined status"] = win4.statusBar().currentMessage()
     finally:
         win32.window_pid, win32.process_elevated, win32.window_exe_path, restart.restart_as_administrator = (
             saved

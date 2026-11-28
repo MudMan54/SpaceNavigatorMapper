@@ -472,13 +472,15 @@ def test_keys_to_a_program_running_as_administrator(results):
     assert [e["plain program"], e["cannot tell"]] == [False, False]  # never without reason
     assert e["tray"] == [
         "admin_game.exe runs as administrator, so Windows blocks the Mapper's keys. "
-        "Use Options > Restart as Administrator."
+        "Exit the Mapper, start it again and allow Windows' prompt."
     ]
     assert e["status"].startswith("⚠ admin_game.exe runs as administrator")
     assert e["asked"] == ["Program Running as Administrator"] * 2 and e["restarts"] == [True]
     assert e["plain target asks"] is False
     assert e["as administrator"] == [False, False]  # running as administrator: nothing to say
-    assert e["menu item"] == ["Restart as Administrator"]
+    # v108.206: no Options item; a start that declined Windows' prompt says so in the status bar.
+    assert e["guard"] == "ElevationGuard"
+    assert e["declined status"].startswith("⚠ Not running as administrator: the Windows prompt was declined")
     # Windows' prompt accepted: this copy closes for the new one; declined: nothing changes.
     assert e["restart"]["accepted"][:2] == [True, "runas"] and e["closed"] == ["Restart as Administrator"]
     assert e["restart"]["declined"] == [

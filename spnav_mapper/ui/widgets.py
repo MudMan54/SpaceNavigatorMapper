@@ -1,6 +1,9 @@
 """Header, Bind button and Auto Load / Manual On / Off widgets."""
 
+import math
+
 from PyQt6.QtCore import QEvent, QObject, QPoint, QTimer, pyqtSignal
+from PyQt6.QtGui import QFontMetricsF
 from PyQt6.QtWidgets import QComboBox, QPushButton, QWidget
 
 from .scaling import S, set_readable_height
@@ -95,11 +98,22 @@ class ScaledHeaderButton(QPushButton):
         if scaling.UI_SIZE_FACTOR < 1.0:
             try:
                 _, pad_x = scaling.button_padding(vertical=4, horizontal=8)
-                text_width = self.fontMetrics().horizontalAdvance(self.text().replace('&', ''))
-                hint.setWidth(max(24, text_width + 2 * pad_x + 8))
+                hint.setWidth(max(24, text_width(self.font(), self.text()) + 2 * pad_x + 8))
             except (AttributeError, RuntimeError):
                 pass
         return hint
+
+
+def text_width(font, text):
+    """`text`'s width in `font`, in whole pixels, never less than it draws (v108.206).
+
+    The fractional advance rounded up, or the ink's width when that is wider:
+    Qt 6 draws with DirectWrite, whose fractional widths a whole-pixel advance
+    can fall short of by a pixel.
+    """
+    text = str(text).replace("&&", "\0").replace("&", "").replace("\0", "&")
+    metrics = QFontMetricsF(font)
+    return int(math.ceil(max(metrics.horizontalAdvance(text), metrics.boundingRect(text).width())))
 
 
 class BindButton(QPushButton):

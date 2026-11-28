@@ -161,6 +161,15 @@ def launch() -> int:
     if sys.platform != "win32":
         note("This application requires Windows.")
         return 1
+    # v108.206: always as administrator; a start that is not starts one that is
+    # (Windows asks first) and ends, before it takes the instance lock.
+    try:
+        from .admin_start import ensure_administrator
+
+        if ensure_administrator():
+            return 0
+    except Exception as exc:
+        note("Administrator start check failed: " + repr(exc))
     try:
         from .single_instance import acquire_single_instance
 

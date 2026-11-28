@@ -1,7 +1,7 @@
 # SpaceNavigator Mapper — Full Editor README
 
 **Application:** SpaceNavigator Mapper (Windows / PyQt6)  
-**Version:** v108.205 (11/27/2026)  
+**Version:** v108.206 (11/28/2026)  
 **Purpose:** Map a 3Dconnexion SpaceNavigator's six motion axes and two hardware buttons to keyboard inputs.  
 **Interface covered:** the Full Editor, the application's only interface. Compact Mode was removed in v108.137.  
 **Logic by:** Don Muddiman  
@@ -191,7 +191,7 @@ What it shows well: how far you really push an axis (a bind that starts beyond y
 |---------|---------------------------------------------------|
 | **Title** (right-click) | Open README (PDF); Open README in a window. |
 | **Auto-Profiles** | Enable Auto-Profiles; Switch to… (the profiles whose rules match the program in front: pick one to load it; it stays for that program); Reload Auto-Profiles; Open auto_profiles.json…; Open Auto-Profiles Folder…. No separator lines. |
-| **Options** | Minimize to Taskbar; Close to System Tray; Auto-start in System Tray with Windows; Device LED; Axis History (records the axes and shows the graph); Profile Note… (the loaded profile's note); Load Backup (the 30 newest backups, and Browse all backups…); Restart as Administrator (shown as Running as Administrator when it is); Exit SpaceNavigator Mapper. |
+| **Options** | Minimize to Taskbar; Close to System Tray; Auto-start in System Tray with Windows; Device LED; Axis History (records the axes and shows the graph); Profile Note… (the loaded profile's note); Load Backup (the 30 newest backups, and Browse all backups…); Exit SpaceNavigator Mapper. (Restart as Administrator, v108.174 to v108.205, is gone: the Mapper always starts as administrator, section 7.) |
 | **Display** | 85%, Auto / Default (100%) and 110% interface and font size (the Mapper restarts to apply it, from the same folder, with the same profile loaded); Positions Saved (see section 6). The menus' text is 2 points larger than the app's and the menu-bar headings 3 points, at every size. |
 | **Bind button** (right-click) | Bind Enabled; NoBack − / NoBack +; Rebound (Off, 50 to 500 ms); Copy; Paste; Undo Paste; Edit macro…; Reset *axis* axis. See *The bind's menu*. |
 | **Taskbar button** (right-click) | **Exit SpaceNavigator Mapper** (under Tasks): the Mapper exits, as Options > Exit does. **Restore SpaceNavigator Mapper**: shows the running Mapper, from the tray, the taskbar or behind other windows; with none running it starts the Mapper. Windows' own **Pin to taskbar** and **Close window** follow. |
@@ -355,7 +355,7 @@ The editor's title bar has no maximize button; a maximize from the keyboard (Win
 - **Single-file edition:** `py tools\build_single_file.py` writes `dist\SpaceNavigator_Mapper_<version>_Complete.py`, with every module, the icon and this README inside.
 - **EXE:** `BUILD_EXE_WINDOWS.bat` compiles the Mapper with Nuitka to `SpaceNavigatorMapper.exe` (Python and a C compiler are needed to build it, not to run it).
 - **Tray and start-up:** Close to System Tray hides the window on X while mapping continues; Auto-start in System Tray starts the Mapper hidden at Windows sign-in.
-- **Programs running as administrator:** Windows does not let a program that is not running as administrator send keys to one that is, and says nothing: the keys simply do not arrive. Some games, launchers and tools run as administrator. The Mapper notices: picking such a program as the target asks **Restart the Mapper as administrator now?**; sending keys while one is in front puts a warning in the status bar (and once a session, for each program, a tray message). **Options > Restart as Administrator** restarts it that way (Windows asks first) and it comes back where it was, with the same profile; the item then reads **Running as Administrator**. Auto-start at Windows sign-in starts the Mapper without administrator rights (Windows never raises a sign-in start), so restart it as administrator when a program needs it. Games protected by anti-cheat software may refuse keys from any other program, administrator or not.
+- **Programs running as administrator:** Windows does not let a program that is not running as administrator send keys to one that is, and says nothing: the keys simply do not arrive. Some games, launchers and tools run as administrator. From v108.206 the Mapper **always starts as administrator**: a start that is not starts the Mapper again as administrator (Windows asks first, every start) and ends, so its keys reach programs that run as administrator too. No prompt comes for the taskbar's **Exit SpaceNavigator Mapper**, for a start that only shows the copy already running, or for a Display-size restart (the new copy keeps the old one's rights). Auto-start at Windows sign-in asks too. Declining the prompt starts the Mapper without administrator rights, and the status bar says so; then, as before, picking a program that runs as administrator as the target asks **Restart the Mapper as administrator now?**, and sending keys while one is in front puts a warning in the status bar (and once a session, for each program, a tray message). The Options item **Restart as Administrator** (v108.174 to v108.205) is gone. Games protected by anti-cheat software may refuse keys from any other program, administrator or not.
 - **One copy at a time:** starting the Mapper again (or the taskbar's **Restore SpaceNavigator Mapper**, which starts it with `--restore`) brings the running copy to the front and ends quietly; a message says it is already running only when its window cannot be found. When the copy running is **another version** (one started at Windows sign-in from an older folder, say), a start asks **Exit it and start** this version? **Yes** asks it to exit and starts this one (a copy older than v108.165 cannot be asked: exit it from its tray icon); **No** shows the running one. Each copy marks its window with its version; one older than v108.168 is named "an older SpaceNavigator Mapper". The taskbar's **Exit SpaceNavigator Mapper** starts it with `--exit`, which asks the running copy to exit and starts nothing. The taskbar's program item can only be renamed, not removed: Windows always shows it.
 - **This README:** right-click the title and choose **Open README (PDF)** to read it in your PDF viewer, or **Open README in a window** to read the same text in the Mapper. The window's **Text size** makes the text 100%, 125%, 150%, 175%, 200% or 250% of its normal size (also **A−** / **A+**, Ctrl + plus / minus, Ctrl + 0 for 100%, and Ctrl + mouse wheel); the size is remembered. In the PDF viewer, use its zoom. When no PDF viewer opens, the PDF choice shows the window instead. `tools\build_readme_pdf.py` rebuilds it from `spnav_mapper\resources\SpaceNavigator_Mapper_README.md`.
 
@@ -363,9 +363,9 @@ The editor's title bar has no maximize button; a maximize from the keyboard (Win
 
 <!-- BEGIN FUNCTION REFERENCE: written by tools/build_readme_pdf.py -->
 
-The inventory lists every **top-level function and class method** of the `spnav_mapper` package of v108.205, with its source line and purpose (the first line of its docstring). It is written by `tools/build_readme_pdf.py` from the source, so it stays complete when the code changes. An underscore prefix means an internal helper or event handler; it does not imply a user-visible control. Nested callbacks are not listed. Line numbers refer to v108.205 and change in later releases.
+The inventory lists every **top-level function and class method** of the `spnav_mapper` package of v108.206, with its source line and purpose (the first line of its docstring). It is written by `tools/build_readme_pdf.py` from the source, so it stays complete when the code changes. An underscore prefix means an internal helper or event handler; it does not imply a user-visible control. Nested callbacks are not listed. Line numbers refer to v108.206 and change in later releases.
 
-**1201 functions and methods in 60 modules.**
+**1216 functions and methods in 62 modules.**
 
 ### 8.1. Start-up, paths and preferences
 
@@ -393,14 +393,30 @@ The inventory lists every **top-level function and class method** of the `spnav_
 | `_show_failure()` | 93 | Log a failure; before the window runs, also show it once in a message box. |
 | `_install_exception_handlers()` | 113 | Log uncaught exceptions from Python, threads and Qt callbacks. |
 | `launch()` | 155 | Start UI and return an exit code; show/log all startup exceptions. |
-| `_ask()` | 213 | A native Yes / No question (works before Qt starts); True for Yes. |
-| `_another_copy_running()` | 229 | Another copy holds the instance lock: show it, or replace another version. |
-| `pip_command()` | 293 | The command that installs PyQt6 for the Python running the Mapper (python.exe, not pythonw.exe). |
-| `_import_qt()` | 301 | ('', '') when PyQt6's widgets import, else (why not, the module that was missing or ''). |
-| `is_built_exe()` | 329 | True in the EXE (Nuitka sets __compiled__, PyInstaller sys.frozen): pip cannot help there. |
-| `_run_pip()` | 334 | Run pip in a console window of its own (its progress shows there); True when it succeeded. |
-| `qt_ready()` | 346 | True when PyQt6 loads; else says why, and offers pip only when PyQt6 itself is missing from a Python. |
-| `_start_ui()` | 394 | Run the Qt application once this copy holds the instance lock. |
+| `_ask()` | 222 | A native Yes / No question (works before Qt starts); True for Yes. |
+| `_another_copy_running()` | 238 | Another copy holds the instance lock: show it, or replace another version. |
+| `pip_command()` | 302 | The command that installs PyQt6 for the Python running the Mapper (python.exe, not pythonw.exe). |
+| `_import_qt()` | 310 | ('', '') when PyQt6's widgets import, else (why not, the module that was missing or ''). |
+| `is_built_exe()` | 338 | True in the EXE (Nuitka sets __compiled__, PyInstaller sys.frozen): pip cannot help there. |
+| `_run_pip()` | 343 | Run pip in a console window of its own (its progress shows there); True when it succeeded. |
+| `qt_ready()` | 355 | True when PyQt6 loads; else says why, and offers pip only when PyQt6 itself is missing from a Python. |
+| `_start_ui()` | 403 | Run the Qt application once this copy holds the instance lock. |
+
+</div>
+
+#### `admin_start.py` — 7 functions
+
+<div class="functions">
+
+| Function / method                 | Line | Purpose                                                    |
+|-----------------------------------|-----:|------------------------------------------------------------|
+| `_note()` | 42 | Write a line to the start-up log. |
+| `reason_not_to_ask()` | 52 | Why this start does not ask Windows for administrator rights; "" when it should ask. |
+| `administrator_command()` | 73 | The start as administrator: this start's arguments, and AS_ADMIN_ARG once. |
+| `shell_execute_runas()` | 81 | Start `command` as administrator (Windows asks first): ShellExecute's answer. |
+| `copy_running()` | 96 | True when this start only shows the copy already running (no administrator start needed). |
+| `ensure_administrator()` | 109 | Start the Mapper again as administrator when this start is not; True when this start should end. |
+| `status_text()` | 155 | The status bar's word on this start's rights ("" when there is nothing to say). |
 
 </div>
 
@@ -594,6 +610,18 @@ The inventory lists every **top-level function and class method** of the `spnav_
 
 </div>
 
+#### `tick_watch.py` — 3 functions
+
+<div class="functions">
+
+| Function / method                 | Line | Purpose                                                    |
+|-----------------------------------|-----:|------------------------------------------------------------|
+| `TickWatch.__init__()` | 21 | A watch with nothing seen yet. |
+| `TickWatch.tick()` | 29 | A GUI tick at `now` (seconds); `sending`: output allowed. True when a log line was written. |
+| `TickWatch._report()` | 44 | Write the period's line when it is over and had late ticks; start a new period. |
+
+</div>
+
 ### 8.3. Macros and Auto-Profiles rules
 
 #### `macros.py` — 12 functions
@@ -648,52 +676,55 @@ The inventory lists every **top-level function and class method** of the `spnav_
 
 ### 8.4. Main window, profiles and targets
 
-#### `ui/main_window.py` — 40 functions
+#### `ui/main_window.py` — 43 functions
 
 <div class="functions">
 
 | Function / method                 | Line | Purpose                                                    |
 |-----------------------------------|-----:|------------------------------------------------------------|
-| `_give_refresh_space_to_credit()` | 67 | Remove the Refresh button and enlarge `labels` into its space. |
-| `apply_header_fonts()` | 118 | The header's buttons and the Auto Load selector in the drop-downs' font (v108.193). |
-| `match_comment_font()` | 140 | Give `label` the point size of the comment field `comment` (family unchanged). |
-| `MainWindow.__init__()` | 153 | Build the window, load the last profile and start the timers. |
-| `MainWindow._build_full_editor()` | 169 | Lay out the header, button row, six axis panels and status bar. |
-| `MainWindow._dark_stylesheet()` | 513 | The application's dark style sheet. |
-| `MainWindow._title_clicked()` | 606 | A left click on the title sends the window to the taskbar. |
-| `MainWindow._title_right_clicked()` | 618 | Right-click on the title: a drop-down to open the README as a PDF or in a window. |
-| `MainWindow._enlarge_axis_comment_text()` | 632 | Use the existing field height and reclaim padding for larger type. |
-| `MainWindow._apply_custom_titlebar_color()` | 656 | Apply a custom Windows 10/11 title bar color using DWM APIs. |
-| `MainWindow._allow_output_now()` | 687 | True when keys may be sent now, with window `fg` in front (mode, target, foreground). |
-| `MainWindow._axis_moved_most()` | 704 | The axis farthest from its centre just now, beyond its dead zone (None when all are at rest). |
-| `MainWindow.refresh_gui()` | 719 | Each GUI tick: feed axis values and button changes to the binds. |
-| `MainWindow._on_hw_button_event()` | 741 | Press or release Button 1/2's combo when the device button changes. |
-| `MainWindow.release_all_keys()` | 772 | Release every held key, Button 1/2 and binds alike, and stop macros. |
-| `MainWindow.clear_all()` | 782 | Release every held key and say so in the status bar. |
-| `MainWindow._after_show_device_scan()` | 787 | Connect hardware after first paint; never block the initial window show. |
-| `MainWindow._after_show_window_scan()` | 807 | Build the target list once visible, preserving initial combo semantics. |
-| `MainWindow._fg_matches_target()` | 829 | True when the program in front (`fg`, looked up when not given) is the target program. |
-| `MainWindow._set_activation()` | 837 | Turn output on or off and update the Target button. |
-| `MainWindow._apply_activation()` | 849 | Apply Target ON/OFF, asking for a target when none is set. |
-| `MainWindow._get_auto_select_mode()` | 876 | The current mode: Auto Load, Manual On or Off. |
-| `MainWindow._set_auto_select_mode()` | 880 | Select Auto Load, Manual On or Off (without signalling unless `emit`). |
-| `MainWindow._apply_auto_mode_selection()` | 888 | Apply the selected mode to activation and Auto-Profiles. |
-| `MainWindow._on_target_button_toggled()` | 914 | Target button clicked: turn output on or off. |
-| `MainWindow._auto_recompute_activation()` | 921 | In Auto Load, activate output only while the target is in front (`fg`: the window in front). |
-| `MainWindow._history_window_in_front()` | 934 | True when Axis History holds the Target on and its window (`fg`) is in front. |
-| `MainWindow.set_history_target()` | 944 | Target on for the current profile while the Axis History window is open; as before after. |
-| `MainWindow._handle_quick_button_press()` | 989 | Button 1/2 pressed on screen: open its key picker. |
-| `MainWindow._handle_quick_button_release()` | 995 | Button 1/2 released on screen: restore its look. |
-| `MainWindow._repolish()` | 1001 | Re-apply the style sheet after a dynamic property changed. |
-| `MainWindow._open_quick_picker()` | 1007 | Open the key picker for Button 1 or Button 2. |
-| `MainWindow._toggle_led()` | 1025 | Options > Device LED: switch the device LED. |
-| `MainWindow._flash_button_main()` | 1032 | Flash a header button amber for a moment (Save/Reload). |
-| `MainWindow._flash_hw_button_label()` | 1040 | Pulse Button 1 / Button 2 deep red when the device's button is pressed. |
-| `MainWindow._on_target_flash_tick()` | 1047 | Flash the Target button while the Mapper, not its target, is in front. |
-| `MainWindow.focusInEvent()` | 1061 | Window focused: start the Target button flash check and refresh the targets. |
-| `MainWindow.focusOutEvent()` | 1069 | Window unfocused: stop flashing the Target button. |
-| `MainWindow._on_game_timer_tick()` | 1079 | Count a second of game time while output is on (not Axis History's temporary Target). |
-| `MainWindow._on_game_time_label_double_click()` | 1086 | Reset the game time when the label is double-clicked. |
+| `_give_refresh_space_to_credit()` | 69 | Remove the Refresh button and enlarge `labels` into its space. |
+| `apply_header_fonts()` | 120 | The header's buttons and the Auto Load selector in the drop-downs' font (v108.193). |
+| `header_font_for()` | 146 | `font`, bold for a header button whose style sheet draws its letters bold (v108.206). |
+| `_note_late_ticks()` | 167 | The tick watch's line, in the start-up log. |
+| `note_header_fit()` | 174 | Write the header buttons' widths and their texts' to the start-up log (v108.206). |
+| `match_comment_font()` | 185 | Give `label` the point size of the comment field `comment` (family unchanged). |
+| `MainWindow.__init__()` | 198 | Build the window, load the last profile and start the timers. |
+| `MainWindow._build_full_editor()` | 216 | Lay out the header, button row, six axis panels and status bar. |
+| `MainWindow._dark_stylesheet()` | 561 | The application's dark style sheet. |
+| `MainWindow._title_clicked()` | 654 | A left click on the title sends the window to the taskbar. |
+| `MainWindow._title_right_clicked()` | 666 | Right-click on the title: a drop-down to open the README as a PDF or in a window. |
+| `MainWindow._enlarge_axis_comment_text()` | 680 | Use the existing field height and reclaim padding for larger type. |
+| `MainWindow._apply_custom_titlebar_color()` | 704 | Apply a custom Windows 10/11 title bar color using DWM APIs. |
+| `MainWindow._allow_output_now()` | 735 | True when keys may be sent now, with window `fg` in front (mode, target, foreground). |
+| `MainWindow._axis_moved_most()` | 752 | The axis farthest from its centre just now, beyond its dead zone (None when all are at rest). |
+| `MainWindow.refresh_gui()` | 767 | Each GUI tick: feed axis values and button changes to the binds. |
+| `MainWindow._on_hw_button_event()` | 792 | Press or release Button 1/2's combo when the device button changes. |
+| `MainWindow.release_all_keys()` | 823 | Release every held key, Button 1/2 and binds alike, and stop macros. |
+| `MainWindow.clear_all()` | 833 | Release every held key and say so in the status bar. |
+| `MainWindow._after_show_device_scan()` | 838 | Connect hardware after first paint; never block the initial window show. |
+| `MainWindow._after_show_window_scan()` | 858 | Build the target list once visible, preserving initial combo semantics. |
+| `MainWindow._fg_matches_target()` | 880 | True when the program in front (`fg`, looked up when not given) is the target program. |
+| `MainWindow._set_activation()` | 888 | Turn output on or off and update the Target button. |
+| `MainWindow._apply_activation()` | 900 | Apply Target ON/OFF, asking for a target when none is set. |
+| `MainWindow._get_auto_select_mode()` | 927 | The current mode: Auto Load, Manual On or Off. |
+| `MainWindow._set_auto_select_mode()` | 931 | Select Auto Load, Manual On or Off (without signalling unless `emit`). |
+| `MainWindow._apply_auto_mode_selection()` | 939 | Apply the selected mode to activation and Auto-Profiles. |
+| `MainWindow._on_target_button_toggled()` | 965 | Target button clicked: turn output on or off. |
+| `MainWindow._auto_recompute_activation()` | 972 | In Auto Load, activate output only while the target is in front (`fg`: the window in front). |
+| `MainWindow._history_window_in_front()` | 985 | True when Axis History holds the Target on and its window (`fg`) is in front. |
+| `MainWindow.set_history_target()` | 995 | Target on for the current profile while the Axis History window is open; as before after. |
+| `MainWindow._handle_quick_button_press()` | 1040 | Button 1/2 pressed on screen: open its key picker. |
+| `MainWindow._handle_quick_button_release()` | 1046 | Button 1/2 released on screen: restore its look. |
+| `MainWindow._repolish()` | 1052 | Re-apply the style sheet after a dynamic property changed. |
+| `MainWindow._open_quick_picker()` | 1058 | Open the key picker for Button 1 or Button 2. |
+| `MainWindow._toggle_led()` | 1076 | Options > Device LED: switch the device LED. |
+| `MainWindow._flash_button_main()` | 1083 | Flash a header button amber for a moment (Save/Reload). |
+| `MainWindow._flash_hw_button_label()` | 1091 | Pulse Button 1 / Button 2 deep red when the device's button is pressed. |
+| `MainWindow._on_target_flash_tick()` | 1098 | Flash the Target button while the Mapper, not its target, is in front. |
+| `MainWindow.focusInEvent()` | 1112 | Window focused: start the Target button flash check and refresh the targets. |
+| `MainWindow.focusOutEvent()` | 1120 | Window unfocused: stop flashing the Target button. |
+| `MainWindow._on_game_timer_tick()` | 1130 | Count a second of game time while output is on (not Axis History's temporary Target). |
+| `MainWindow._on_game_time_label_double_click()` | 1137 | Reset the game time when the label is double-clicked. |
 
 </div>
 
@@ -1134,22 +1165,22 @@ The inventory lists every **top-level function and class method** of the `spnav_
 | `view_menu()` | 345 | The Options menu (created when missing). |
 | `_add_close_menu()` | 353 | Add Close to System Tray and prepare Exit. |
 | `_add_display_menu()` | 372 | Add the rest of Options and the Display menu. |
-| `monitor_label()` | 482 | 'Display 2 — 2560 × 1440, 100% (primary)', from Windows' own numbers when available. |
-| `_fill_positions_menu()` | 505 | One check box per connected monitor; at most one checked. |
-| `_choose_positions_monitor()` | 530 | Positions Saved: save the position on a monitor (or none). |
-| `_grown()` | 551 | A copy of a font made larger by some points. |
-| `_keep_size()` | 561 | Make the widget's current font size explicit, so a parent's change skips it. |
-| `enlarge_menu_bar_headings()` | 571 | Make the menu-bar headings (Auto-Profiles, Options, Display) `points` larger. |
-| `_menus_under()` | 592 | `menus` and all their submenus, each once. |
-| `grow_menu_fonts()` | 606 | Make each menu and submenu `points` larger than it is now. |
-| `dropdown_font()` | 619 | The font of the menu bar's drop-downs (Auto-Profiles, Options, Display); None without them. |
-| `enlarge_menu_fonts()` | 633 | Make the menu-bar menus (Auto-Profiles, Options, Display) and their submenus `points` larger. |
-| `WindowChromeMixin._init_window_chrome()` | 639 | Set up the icon, menus, tray and title effect. |
-| `WindowChromeMixin._init_close_to_tray()` | 652 | Read the Close to System Tray choice. |
-| `WindowChromeMixin._init_display_menu()` | 659 | Build the Options and Display menus. |
-| `WindowChromeMixin.changeEvent()` | 682 | v108.151: a maximize from the keyboard (Win+Up) or snapping is undone. |
-| `WindowChromeMixin.closeEvent()` | 688 | X: hide to the tray, or shut down. |
-| `WindowChromeMixin._shutdown_on_close()` | 707 | Release keys, switch the LED off, save last_config.json and close the device. |
+| `monitor_label()` | 483 | 'Display 2 — 2560 × 1440, 100% (primary)', from Windows' own numbers when available. |
+| `_fill_positions_menu()` | 506 | One check box per connected monitor; at most one checked. |
+| `_choose_positions_monitor()` | 531 | Positions Saved: save the position on a monitor (or none). |
+| `_grown()` | 552 | A copy of a font made larger by some points. |
+| `_keep_size()` | 562 | Make the widget's current font size explicit, so a parent's change skips it. |
+| `enlarge_menu_bar_headings()` | 572 | Make the menu-bar headings (Auto-Profiles, Options, Display) `points` larger. |
+| `_menus_under()` | 593 | `menus` and all their submenus, each once. |
+| `grow_menu_fonts()` | 607 | Make each menu and submenu `points` larger than it is now. |
+| `dropdown_font()` | 620 | The font of the menu bar's drop-downs (Auto-Profiles, Options, Display); None without them. |
+| `enlarge_menu_fonts()` | 634 | Make the menu-bar menus (Auto-Profiles, Options, Display) and their submenus `points` larger. |
+| `WindowChromeMixin._init_window_chrome()` | 640 | Set up the icon, menus, tray and title effect. |
+| `WindowChromeMixin._init_close_to_tray()` | 653 | Read the Close to System Tray choice. |
+| `WindowChromeMixin._init_display_menu()` | 660 | Build the Options and Display menus. |
+| `WindowChromeMixin.changeEvent()` | 683 | v108.151: a maximize from the keyboard (Win+Up) or snapping is undone. |
+| `WindowChromeMixin.closeEvent()` | 689 | X: hide to the tray, or shut down. |
+| `WindowChromeMixin._shutdown_on_close()` | 708 | Release keys, switch the LED off, save last_config.json and close the device. |
 
 </div>
 
@@ -1372,29 +1403,30 @@ The inventory lists every **top-level function and class method** of the `spnav_
 
 </div>
 
-#### `ui/widgets.py` — 17 functions
+#### `ui/widgets.py` — 18 functions
 
 <div class="functions">
 
 | Function / method                 | Line | Purpose                                                    |
 |-----------------------------------|-----:|------------------------------------------------------------|
-| `AxisAlignedHeader.align_with_axes()` | 10 | Watch the axis panels so the header's right edge follows theirs. |
-| `AxisAlignedHeader.eventFilter()` | 21 | Re-align after a watched widget moves or resizes. |
-| `AxisAlignedHeader._align_right_edge()` | 32 | Limit the header's width to the axis panels' right edge. |
-| `MatchWidth.__init__()` | 53 | Watch `source`; size `targets` from its next resize on. |
-| `MatchWidth.eventFilter()` | 59 | The source was resized: the targets take its width. |
-| `MatchWidth.apply()` | 65 | Give every target the source's width; True when one changed. |
-| `ScaledHeaderButton.sizeHint()` | 90 | Size of the button's text at the current font. |
-| `BindButton.sizeHint()` | 109 | Size of the Bind button's label at the current font. |
-| `BindButton.margin()` | 118 | The blank space beside the label without the dot's room, both sides together, in pixels. |
-| `BindButton.set_side_space()` | 122 | Keep `pixels` more blank space at each side of the label (v108.180). |
-| `BindButton.mouseDoubleClickEvent()` | 137 | Emit doubleClicked (open the key picker or macro editor). |
-| `BindButton.contextMenuEvent()` | 142 | Right-click: NoBack (for the way back), Edit macro and Reset axis. |
-| `AutoModeCombo.__init__()` | 164 | The Auto Load / Manual On / Off selector. |
-| `AutoModeCombo.mode()` | 176 | The selected mode. |
-| `AutoModeCombo.setMode()` | 181 | Select a mode (Off for anything else). |
-| `AutoModeCombo.isChecked()` | 187 | True in Auto Load. |
-| `_auto_mode_from_config()` | 192 | The mode a profile stores, accepting the older true/false "auto_mode" field. |
+| `AxisAlignedHeader.align_with_axes()` | 13 | Watch the axis panels so the header's right edge follows theirs. |
+| `AxisAlignedHeader.eventFilter()` | 24 | Re-align after a watched widget moves or resizes. |
+| `AxisAlignedHeader._align_right_edge()` | 35 | Limit the header's width to the axis panels' right edge. |
+| `MatchWidth.__init__()` | 56 | Watch `source`; size `targets` from its next resize on. |
+| `MatchWidth.eventFilter()` | 62 | The source was resized: the targets take its width. |
+| `MatchWidth.apply()` | 68 | Give every target the source's width; True when one changed. |
+| `ScaledHeaderButton.sizeHint()` | 93 | Size of the button's text at the current font. |
+| `text_width()` | 107 | `text`'s width in `font`, in whole pixels, never less than it draws (v108.206). |
+| `BindButton.sizeHint()` | 123 | Size of the Bind button's label at the current font. |
+| `BindButton.margin()` | 132 | The blank space beside the label without the dot's room, both sides together, in pixels. |
+| `BindButton.set_side_space()` | 136 | Keep `pixels` more blank space at each side of the label (v108.180). |
+| `BindButton.mouseDoubleClickEvent()` | 151 | Emit doubleClicked (open the key picker or macro editor). |
+| `BindButton.contextMenuEvent()` | 156 | Right-click: NoBack (for the way back), Edit macro and Reset axis. |
+| `AutoModeCombo.__init__()` | 178 | The Auto Load / Manual On / Off selector. |
+| `AutoModeCombo.mode()` | 190 | The selected mode. |
+| `AutoModeCombo.setMode()` | 195 | Select a mode (Off for anything else). |
+| `AutoModeCombo.isChecked()` | 201 | True in Auto Load. |
+| `_auto_mode_from_config()` | 206 | The mode a profile stores, accepting the older true/false "auto_mode" field. |
 
 </div>
 
@@ -1810,13 +1842,13 @@ The inventory lists every **top-level function and class method** of the `spnav_
 
 | Function / method                 | Line | Purpose                                                    |
 |-----------------------------------|-----:|------------------------------------------------------------|
-| `_note()` | 35 | Write a line to the start-up log. |
-| `_program_name()` | 45 | The program's file name (its window's title when that cannot be read). |
-| `ElevationGuard.__init__()` | 59 | For window `win`; `mapper_admin` overrides asking Windows (tests). |
-| `ElevationGuard.blocked()` | 68 | True when keys to window `hwnd` are blocked: it runs as administrator and the Mapper does not. |
-| `ElevationGuard.tick()` | 77 | Each GUI tick: keys sent to `fg` (output allowed) while it runs as administrator? |
+| `_note()` | 36 | Write a line to the start-up log. |
+| `_program_name()` | 46 | The program's file name (its window's title when that cannot be read). |
+| `ElevationGuard.__init__()` | 60 | For window `win`; `mapper_admin` overrides asking Windows (tests). |
+| `ElevationGuard.blocked()` | 69 | True when keys to window `hwnd` are blocked: it runs as administrator and the Mapper does not. |
+| `ElevationGuard.tick()` | 78 | Each GUI tick: keys sent to `fg` (output allowed) while it runs as administrator? |
 | `ElevationGuard.check_target()` | 101 | A target was picked: when it runs as administrator, offer the restart now. True when asked. |
-| `install_elevation_guard()` | 126 | Make the window's guard, and its Options item (Restart as / Running as Administrator). |
+| `install_elevation_guard()` | 126 | Make the window's guard; say in the status bar when this start declined administrator (v108.206). |
 
 </div>
 
@@ -1934,7 +1966,7 @@ The inventory lists every **top-level function and class method** of the `spnav_
 
 </div>
 
-#### `ui/profile_buttons.py` — 29 functions
+#### `ui/profile_buttons.py` — 30 functions
 
 <div class="functions">
 
@@ -1969,6 +2001,7 @@ The inventory lists every **top-level function and class method** of the `spnav_
 | `ButtonRow.widths()` | 281 | The buttons and comments with their three gaps. |
 | `ButtonRow.places()` | 286 | [(x, width)] of Button 1, its comment, Button 2 and its comment now. |
 | `ButtonRow.place()` | 293 | Put the buttons and comments in their places. |
+| `fit_report()` | 303 | A log line: each header button's width, the room its style sheet's padding (`pad_x` a side) leaves for text, and its text's width (v108.206); "cut off" where the text is wider. |
 
 </div>
 
@@ -2117,10 +2150,10 @@ The inventory lists every **top-level function and class method** of the `spnav_
 | Function / method                 | Line | Purpose                                                    |
 |-----------------------------------|-----:|------------------------------------------------------------|
 | `_comctl32()` | 29 | comctl32 with the subclass functions' types (a private instance), or None. |
-| `answer()` | 44 | True when `message_id` is a second start's Show or Exit message; it is then acted on, after this message. |
-| `_NewHandle.__init__()` | 61 | Watch `win`, the main window. |
-| `_NewHandle.eventFilter()` | 66 | On WinIdChange, subclass the new handle; every event goes on. |
-| `listen()` | 76 | Catch the Show and Exit messages posted to `win` from now on; True when it listens. |
+| `answer()` | 49 | True when `message_id` is a second start's Show or Exit message; it is then acted on, after this message. |
+| `_NewHandle.__init__()` | 68 | Watch `win`, the main window. |
+| `_NewHandle.eventFilter()` | 73 | On WinIdChange, subclass the new handle; every event goes on. |
+| `listen()` | 83 | Catch the Show and Exit messages posted to `win` from now on; True when it listens. |
 
 </div>
 
@@ -2150,7 +2183,7 @@ Verified by the automated tests for this version (simulated Windows, Qt and devi
 - [x] Auto Load does not reload a profile edited in the Mapper; Switch to… lists the target program's profiles.
 - [x] The key picker reports keys, modifiers and symbols; the device's presence is checked once a second.
 - [x] The taskbar button's right-click menu offers Restore and Exit SpaceNavigator Mapper; a second start brings the running copy forward without a message box.
-- [x] Keys to a program running as administrator: the Mapper warns and offers Restart as Administrator; a copy running as administrator still answers a second start.
+- [x] Keys to a program running as administrator: the Mapper starts as administrator (v108.206); with the prompt declined it warns and offers to restart as administrator; a copy running as administrator still answers a second start.
 - [x] Auto Load keeps a loaded profile of the program in front (and its unsaved changes); the first change in Auto Load offers Manual On.
 - [x] Profiles saved or loaded with a target are listed for that program in Auto-Profiles (Switch to…).
 - [x] Hover tips have the normal tip look everywhere (a widget's own style is scoped to it); Profile: is a dark gray button.
@@ -2168,7 +2201,7 @@ Still to check on the running Windows build:
 - [ ] The Axis History window beside the editor on each monitor (the editor flush with the left edge, the window to the right and bottom edges, no gap or overlap between them), the editor back in its place on closing, and the look of its scroll bar and keys' list.
 - [ ] Button 1 freezing Axis History from inside the game.
 - [ ] The profile name's red and white flash, its steady red, the note's dialog, and no flash at the next start once the note has been opened.
-- [ ] Keys to a game run as administrator, before and after Options > Restart as Administrator.
+- [ ] Keys to a game run as administrator, with Windows' prompt at start allowed and declined.
 - [ ] The taskbar button's right-click menu (Restore / Exit SpaceNavigator Mapper) in the EXE and from source, pinned and not pinned.
 - [ ] The editor's size and Positions Saved on both monitors at their Windows scale settings, including a sign-in start in the tray and a monitor connected while the Mapper runs.
 - [ ] The EXE built by `BUILD_EXE_WINDOWS.bat` on a PC without Python.

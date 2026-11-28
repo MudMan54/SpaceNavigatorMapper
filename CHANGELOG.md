@@ -5,6 +5,48 @@ with every update since. The user's README is the PDF reference manual,
 `spnav_mapper/resources/SpaceNavigator_Mapper_README.pdf`: right-click the
 "SpaceNavigator Mapper" title in the app to open it.
 
+## v108.206 — always as administrator; Save/Reload's text whole again
+
+Don, on v108.205: "The Save/Reload button is truncated at both ends", and the
+crouch (c) key firing after a prone (Ctrl) return with a profile that worked
+with Hold and NoBack; then: "In the Options drop-down, remove 'Restart as
+Administrator' and always start the app as administrator."
+
+- **Always as administrator** (`admin_start.py`): a start that is not running
+  as administrator starts the Mapper again as administrator (Windows asks
+  first) and ends, before it takes the one-copy lock, with the same arguments.
+  **Options > Restart as Administrator** (Running as Administrator when it was)
+  is gone. No prompt for the taskbar's Exit SpaceNavigator Mapper, for a start
+  that only shows the copy already running, for a Display-size restart (the new
+  copy keeps the old one's rights), or for the start the Mapper itself made
+  (never a second prompt). Auto-start at sign-in asks too. Declined, the Mapper
+  starts without the rights and the status bar says so; a target running as
+  administrator still offers the restart, and the status bar and tray say how
+  ("Exit the Mapper, start it again and allow Windows' prompt").
+  startup.log: "Starting as administrator (Windows asks first): …", "Started as
+  administrator; this start ends.", or "No administrator start: …".
+- **Save/Reload**: its style sheet draws the letters bold, but under PyQt6 its
+  width was measured in the plain font (Don's Display size is below 100%, where
+  each header button is its text's width), so the bold text was cut off at both
+  ends. The button's own font is now bold too, and header text is measured by
+  its fractional width rounded up (or its ink, when wider), never less than it
+  draws. startup.log, 3 s after the start: "Header buttons in …: Save/Reload N px
+  (N for bold text of N) …", with ", cut off" for any that still is; and the
+  style Qt draws with ("Qt 6.x style: windows11").
+- **Prone / crouch**: no change to NoBack, Rebound or Hold (they are as in
+  v108.203). New in startup.log, to see whether PyQt6 delivers the 16 ms GUI
+  ticks late while keys are being sent (a late tick is one sample where there
+  would have been several, and a quick spring return then looks different to
+  the binds): "GUI ticks: N of N came 50 ms or more after the one before while
+  sending keys … (longest N ms)", at most every 30 s, never when all came on
+  time. The window subclass now passes every message but registered ones
+  straight to Qt.
+- Tests: test_admin_start.py (when Windows is asked, what declining and failing
+  do, the arguments passed on); test_tick_watch.py; the elevation case without
+  the Options item; the Qt 6 metrics check lets `boundingRect(…).width()` pass.
+  Scripted sessions as v108.205's except the Options menu, Save/Reload's bold
+  font and the version.
+
 ## v108.205 — v108.204 starts: no crash at the window, the EXE loads PyQt6
 
 Don's report on v108.204: the EXE said "PyQt6 does not load … No module named

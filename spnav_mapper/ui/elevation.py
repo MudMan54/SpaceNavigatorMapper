@@ -12,9 +12,9 @@ ElevationGuard notices it, and says so:
 - when the Mapper sends keys while such a program is in front, the status
   bar says that they are blocked, and the tray icon says so once for that
   program in a session;
-- Options > Restart as Administrator restarts it (Windows asks first) and it
-  comes back where it was, with the same profile. When it already runs as
-  administrator the item says so instead.
+- from v108.206 the Mapper always starts as administrator (admin_start;
+  Windows asks first), so this only happens when Windows' prompt was
+  declined. Options > Restart as Administrator (v108.174 to v108.205) is gone.
 
 A program that cannot be told (None) is taken as not running as administrator:
 the Mapper never warns without reason.
@@ -22,14 +22,15 @@ the Mapper never warns without reason.
 
 import os
 
-from PyQt6.QtGui import QAction
+from PyQt6.QtCore import QTimer
 from PyQt6.QtWidgets import QMessageBox, QSystemTrayIcon
 
 from .. import keyboard_io, win32
 
 TITLE = "Program Running as Administrator"
-RESTART_TEXT = "Restart as Administrator"
-RUNNING_TEXT = "Running as Administrator"
+# v108.206: the way to the rights, now that there is no Options item.
+HOW_TO = "Exit the Mapper, start it again and allow Windows' prompt"
+DECLINED_NOTE_MS = 2500  # when the status bar says the prompt was declined, once the window is up
 
 
 def _note(message):
@@ -81,7 +82,7 @@ class ElevationGuard:
             return False
         name = _program_name(fg)
         self.win.statusBar().showMessage(
-            f"⚠ {name} runs as administrator: Windows blocks the Mapper's keys. Options > {RESTART_TEXT}.",
+            f"⚠ {name} runs as administrator: Windows blocks the Mapper's keys. {HOW_TO}.",
             6000,
         )
         if name not in self._told:
@@ -91,8 +92,7 @@ class ElevationGuard:
             if tray is not None:
                 tray.showMessage(
                     "SpaceNavigator Mapper",
-                    f"{name} runs as administrator, so Windows blocks the Mapper's keys. "
-                    f"Use Options > {RESTART_TEXT}.",
+                    f"{name} runs as administrator, so Windows blocks the Mapper's keys. {HOW_TO}.",
                     QSystemTrayIcon.MessageIcon.Warning,
                     6000,
                 )
@@ -123,30 +123,19 @@ class ElevationGuard:
         return True
 
 
-def install_elevation_guard(win, menu=None):
-    """Make the window's guard, and its Options item (Restart as / Running as Administrator)."""
+def install_elevation_guard(win):
+    """Make the window's guard; say in the status bar when this start declined administrator (v108.206)."""
     win._elevation = ElevationGuard(win)
-    if menu is None:
-        return win._elevation
-    if win._elevation.mapper_admin:
-        item = QAction(RUNNING_TEXT, win)
-        item.setCheckable(True)
-        item.setChecked(True)
-        item.setEnabled(False)
-        item.setToolTip("The Mapper runs as administrator: its keys reach programs that do too.")
-    else:
-        item = QAction(RESTART_TEXT, win)
-        item.setToolTip(
-            "Start the Mapper again as administrator (Windows asks first), so its keys reach programs "
-            "running as administrator. It comes back where it is, with the same profile."
-        )
+    from ..admin_start import status_text
 
-        def restart(*_args):
-            from ..restart import restart_as_administrator
+    text = status_text()
+    if text and not win._elevation.mapper_admin:
 
-            restart_as_administrator(win)
+        def tell(win=win, text=text):
+            try:
+                win.statusBar().showMessage(text, 10000)
+            except RuntimeError:  # the window is gone
+                pass
 
-        item.triggered.connect(restart)
-    menu.addAction(item)
-    win._elevation_action = item
+        QTimer.singleShot(DECLINED_NOTE_MS, tell)
     return win._elevation

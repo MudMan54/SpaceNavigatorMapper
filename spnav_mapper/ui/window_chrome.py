@@ -406,10 +406,11 @@ def _add_display_menu(win):
 
     add_profile_note_option(win, view)  # v108.187
     backup_menu = view.addMenu("Load Backup")
-    # v108.174: Restart as Administrator (or Running as Administrator).
+    # v108.174: the guard for programs running as administrator (v108.206: no
+    # Options item; the Mapper always starts as administrator).
     from .elevation import install_elevation_guard
 
-    install_elevation_guard(win, view)
+    install_elevation_guard(win)
     view.addAction(win._exit_action)
 
     def load_backup(path):

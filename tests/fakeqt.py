@@ -1715,6 +1715,9 @@ QStyleOptionComboBox = QStyleOptionFrame = QStyleOptionButton = QStyleOption
 
 
 class QStyle(QObject):
+    def name(self):  # Qt 6.7 and later on Windows 11
+        return "windows11"
+
     def pixelMetric(self, *a):
         return 16
 

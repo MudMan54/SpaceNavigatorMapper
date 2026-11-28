@@ -41,8 +41,15 @@ def _comctl32():
         return None
 
 
+# Messages from RegisterWindowMessage are numbered from here; every other one
+# goes straight on to Qt (v108.206: without a look at the two message ids).
+REGISTERED_FIRST = 0xC000
+
+
 def answer(win, message_id):
     """True when `message_id` is a second start's Show or Exit message; it is then acted on, after this message."""
+    if message_id < REGISTERED_FIRST:
+        return False
     from ..single_instance import is_exit_message, is_restore_message
     from .window_chrome import exit_for_second_launch, show_for_second_launch
 

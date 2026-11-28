@@ -296,7 +296,6 @@ def test_options_menu_has_no_separator_lines(full):
         "Axis History",
         "Profile Note…",  # v108.187
         "Load Backup",
-        "Restart as Administrator",  # v108.174 (Running as Administrator when it is)
         "Exit SpaceNavigator Mapper",
     ]
 

@@ -44,6 +44,7 @@ GROUPS = (
         (
             "app.py",
             "bootstrap.py",
+            "admin_start.py",
             "paths.py",
             "settings.py",
             "restart.py",
@@ -52,7 +53,7 @@ GROUPS = (
             "backups.py",
         ),
     ),
-    ("Windows, keyboard and device", ("win32.py", "keyboard_io.py", "devices.py")),
+    ("Windows, keyboard and device", ("win32.py", "keyboard_io.py", "devices.py", "tick_watch.py")),
     ("Macros and Auto-Profiles rules", ("macros.py", "auto_profiles.py")),
     (
         "Main window, profiles and targets",

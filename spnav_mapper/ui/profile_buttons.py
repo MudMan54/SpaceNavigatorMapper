@@ -298,3 +298,28 @@ class ButtonRow(JustifiedRow):
                 self.put(control, x, width)
         except RuntimeError:  # the window is being destroyed
             pass
+
+
+def fit_report(row, pad_x):
+    """A log line: each header button's width, the room its style sheet's padding (`pad_x` a side)
+    leaves for text, and its text's width (v108.206); "cut off" where the text is wider."""
+    from .widgets import text_width
+
+    parts = []
+    for control in (row.target, *row.buttons):
+        try:
+            text = control.text().replace("&", "")
+            font = control.font()
+            need, room = text_width(font, text), control.width() - 2 * int(pad_x)
+        except (AttributeError, RuntimeError):
+            continue
+        bold = " bold" if font.bold() else ""
+        cut = ", cut off" if room < need else ""
+        parts.append(f"{text} {control.width()} px ({room} for{bold} text of {need}{cut})")
+    try:
+        font = row.buttons[0].font()
+        size = f"{font.pointSizeF():g} pt" if font.pointSizeF() > 0 else f"{font.pixelSize()} px"
+        which = f" in {font.family()} {size}"
+    except (AttributeError, IndexError, RuntimeError):
+        which = ""
+    return "Header buttons" + which + ": " + "; ".join(parts) + "."

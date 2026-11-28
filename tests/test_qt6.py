@@ -118,6 +118,7 @@ def test_no_pyqt5_only_calls():
                 isinstance(node, ast.Call)
                 and isinstance(node.func, ast.Attribute)
                 and node.func.attr == "width"
+                and not isinstance(node.func.value, ast.Call)  # a call's result: boundingRect(...).width()
             ):
                 receiver = ast.unparse(node.func.value)
                 if "metrics" in receiver.lower() or "QFontMetrics" in receiver or receiver.endswith("fm"):

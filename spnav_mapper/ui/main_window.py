@@ -13,6 +13,7 @@ later steps add menu entries after earlier ones).
 
 import ctypes
 import os
+import time
 from ctypes import wintypes
 
 from PyQt6 import QtWidgets
@@ -33,6 +34,7 @@ from ..settings import (
     VERSION,
     ensure_dir,
 )
+from ..tick_watch import TickWatch
 from ..win32 import foreground_window, is_own_window, same_process
 from . import scaling as _ui_scaling
 from .auto_profiles_menu import AutoProfilesMixin
@@ -129,12 +131,55 @@ def apply_header_fonts(win):
     row = win._profile_buttons
     for widget in (win.target_btn, *row.buttons, win.key1_btn, win.key2_btn, win.auto_chk):
         if widget is not None:
-            widget.setFont(font)
+            widget.setFont(header_font_for(widget, font))
     try:
         win.auto_chk.view().setFont(font)
     except (AttributeError, RuntimeError):
         pass
     return font
+
+
+# v108.206: header buttons whose style sheet draws their letters bold (font-weight: 700).
+BOLD_HEADER_BUTTONS = ("QuickYellow",)  # Save/Reload
+
+
+def header_font_for(widget, font):
+    """`font`, bold for a header button whose style sheet draws its letters bold (v108.206).
+
+    Under PyQt6, Save/Reload's width was measured in the plain font while its
+    style sheet drew the letters bold, so its text was cut off at both ends.
+    The button's own font is now bold too, so it is measured as it is drawn.
+    """
+    try:
+        name = widget.objectName()
+    except (AttributeError, RuntimeError):
+        return font
+    if name not in BOLD_HEADER_BUTTONS:
+        return font
+    bold = QFont(font)
+    bold.setBold(True)
+    return bold
+
+
+HEADER_REPORT_MS = 3000  # once the window is shown and placed
+
+
+def _note_late_ticks(line):
+    """The tick watch's line, in the start-up log."""
+    from ..bootstrap import note
+
+    note(line)
+
+
+def note_header_fit(win):
+    """Write the header buttons' widths and their texts' to the start-up log (v108.206)."""
+    from ..bootstrap import note
+    from .profile_buttons import fit_report
+
+    try:
+        note(fit_report(win._profile_buttons, _ui_scaling.button_padding(vertical=4, horizontal=8)[1]))
+    except (AttributeError, RuntimeError) as exc:
+        note("Header buttons not measured: " + repr(exc))
 
 
 def match_comment_font(label, comment):
@@ -162,6 +207,8 @@ class MainWindow(ProfilesMixin, TargetsMixin, AutoProfilesMixin, WindowChromeMix
         apply_header_fonts(self)  # v108.193: once the menus have their font
         # Once QSS and fonts are polished, make every control fit its text.
         QTimer.singleShot(0, lambda: fit_controls_to_text(self))
+        # v108.206: the log says whether a header button's text is cut off.
+        QTimer.singleShot(HEADER_REPORT_MS, lambda: note_header_fit(self))
 
     # ------------------------------------------------------------------
     # Full editor
@@ -485,6 +532,7 @@ class MainWindow(ProfilesMixin, TargetsMixin, AutoProfilesMixin, WindowChromeMix
         self.poll_timer.timeout.connect(self.spnav.read)
         self.poll_timer.start(POLL_MS)
         self.gui_timer = QTimer()
+        self._tick_watch = TickWatch(_note_late_ticks)
         self.gui_timer.timeout.connect(self.refresh_gui)
         self.gui_timer.start(GUI_MS)
 
@@ -723,6 +771,9 @@ class MainWindow(ProfilesMixin, TargetsMixin, AutoProfilesMixin, WindowChromeMix
             self._auto_recompute_activation(fg)
         self.spnav.tick()
         allow = self._allow_output_now(fg)
+        watch = getattr(self, "_tick_watch", None)
+        if watch is not None:
+            watch.tick(time.perf_counter(), allow)  # v108.206: late ticks, in the log
         cur = self.spnav.buttons & 0x03
         self._top_axis = self._axis_moved_most()
         for i, name in enumerate(AXES):

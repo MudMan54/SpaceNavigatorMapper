@@ -5,6 +5,27 @@ with every update since. The user's README is the PDF reference manual,
 `spnav_mapper/resources/SpaceNavigator_Mapper_README.pdf`: right-click the
 "SpaceNavigator Mapper" title in the app to open it.
 
+## v108.210 — Exit from the tray ends the Mapper when it is hidden there
+
+Don, on v108.209, with a picture of the tray icon's menu: "If you close it to
+the system tray it will not exit, if you exit from the menu it exits".
+
+- **Cause (from v108.204, the move to PyQt6):** Qt 5 ended the program
+  whenever its last window closed. Qt 6 ends it only when the window was
+  *showing* as it closed. So Exit SpaceNavigator Mapper from the tray icon's
+  menu (or the taskbar's) while the editor was hidden in the tray shut the
+  Mapper down (keys released, device closed, settings saved) but left it
+  running with only its tray icon. Options > Exit, with the editor showing,
+  still worked.
+- Now the Mapper asks Qt to end the program as soon as the editor has shut
+  down, whether it was showing or not: every Exit, X with Close to System
+  Tray off, and the restarts.
+- v108.209's fix (a start without administrator rights reaching a copy running
+  as administrator) stays: it was a real fault too, but the reports were about
+  the tray icon's menu, not the taskbar button's.
+- Tests: the tray_exit session now closes the editor to the tray first, then
+  exits from the tray menu, and the program ends; Options > Exit ends it too.
+
 ## v108.209 — the taskbar's Exit closes a Mapper running as administrator
 
 Don, on v108.208: "it wouldn't exit when I right-clicked the taskbar icon. The

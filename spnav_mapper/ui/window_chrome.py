@@ -12,7 +12,7 @@ import os
 
 from PyQt6.QtCore import QEvent, QTimer
 from PyQt6.QtGui import QAction, QActionGroup, QFont, QGuiApplication, QIcon
-from PyQt6.QtWidgets import QFileDialog, QMenu, QMessageBox, QSystemTrayIcon, QWidget
+from PyQt6.QtWidgets import QApplication, QFileDialog, QMenu, QMessageBox, QSystemTrayIcon, QWidget
 
 from ..backups import list_backups
 from ..display_preferences import (
@@ -736,3 +736,19 @@ class WindowChromeMixin:
         except Exception:  # the device boundary
             pass
         super().closeEvent(event)
+        if event.isAccepted():
+            quit_after_close()
+
+
+def quit_after_close():
+    """End the program once the editor has shut down (v108.210).
+
+    Qt 5 ended the program whenever its last window closed. Qt 6 (PyQt6, from
+    v108.204) does so only when the window was showing as it closed, so an
+    Exit while the editor was hidden in the tray (the tray icon's Exit, or the
+    taskbar's) shut the Mapper down (device released, settings saved) but
+    left it running with only its tray icon. Asked directly, Qt ends it either way.
+    """
+    app = QApplication.instance()
+    if app is not None:
+        app.quit()

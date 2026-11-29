@@ -2661,6 +2661,9 @@ def session(app):
         step("exit", lambda: find_action(W(), "Options", "Exit SpaceNavigator Mapper").trigger(), 500)
     elif SCRIPT == "tray_exit":
         step("close-to-tray on again", lambda: find_action(W(), "Options", "Close to System Tray").trigger())
+        # v108.210: X first, so the tray's Exit finds the editor hidden (Qt 6 then
+        # does not end the program by itself; the Mapper asks it to).
+        step("X hides it in the tray", lambda: W().close())
         step(
             "tray menu exit",
             lambda: next(

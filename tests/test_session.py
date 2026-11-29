@@ -623,7 +623,20 @@ def test_display_restart_exits_even_with_close_to_tray(tmp_path):
 
 
 def test_tray_exit_quits(tmp_path):
-    assert "window-closed" in kinds(run_session(tmp_path, "tray_exit")["tray menu exit"])
+    session = run_session(tmp_path, "tray_exit")
+    hidden = kinds(session["X hides it in the tray"])
+    assert "app-quit" not in hidden and session["X hides it in the tray"]["snapshot"]["visible"] in (
+        None,
+        False,
+    )
+    # v108.210: Exit from the tray while the editor is hidden there ends the program:
+    # Qt 6 ends it by itself only when the window was showing as it closed.
+    effects = kinds(session["tray menu exit"])
+    assert "window-closed" in effects and "app-quit" in effects
+
+
+def test_options_exit_ends_the_program(full):
+    assert "app-quit" in kinds(full["exit"])
 
 
 def test_first_run_without_configs(tmp_path):

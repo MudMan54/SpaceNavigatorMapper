@@ -223,6 +223,14 @@ def test_readme_menu_opens_the_window(full):
     assert text.startswith("# SpaceNavigator Mapper — Full Editor README")
     assert "## 8. Function reference" in text and "Delete Linked Program" in text
     assert "<!--" not in text and "<div" not in text  # PDF-only HTML is left out
+    # v108.213: the window cannot show the photos; it says they are in the PDF.
+    assert "<img" not in text and "<figure" not in text and "PHOTOS" not in text
+    assert (
+        "### Don's custom SpaceNavigator build\n\nA custom build using a SpaceNavigator: a ball placed"
+        in text
+    )
+    assert "wrist rest.\n\n*The photos are in the PDF: right-click the title > Open README (PDF).*\n" in text
+    assert "Don's desk:" not in text  # the photo before section 1 is left out without a note
     assert not [e for e in checkpoint["effects"] if e[1] == "startfile"]
 
 

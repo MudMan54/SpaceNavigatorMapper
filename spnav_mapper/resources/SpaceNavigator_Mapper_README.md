@@ -1,7 +1,7 @@
 # SpaceNavigator Mapper — Full Editor README
 
 **Application:** SpaceNavigator Mapper (Windows / PyQt6)  
-**Version:** v108.212 (11/29/2026)  
+**Version:** v108.213 (11/29/2026)  
 **Purpose:** Map a 3Dconnexion SpaceNavigator's six motion axes and two hardware buttons to keyboard inputs.  
 **Interface covered:** the Full Editor, the application's only interface. Compact Mode was removed in v108.137.  
 **Logic by:** Don Muddiman  
@@ -10,6 +10,12 @@
 > **Documentation basis and version note:** This edition updates the earlier Full Editor README (written from the v71.21 source) to the current source (the version above): the `spnav_mapper` package, which is also built into the single-file edition and the EXE. Everything below was checked against that source and its automated tests, which run the whole application against simulated Qt, Windows and HID layers. Only the original SpaceNavigator has been tested with real hardware. This README documents features and function responsibilities; it does not certify that every code path is bug-free. The release history of every version is in `CHANGELOG.md`.
 >
 > **Main additions since the v71.21 edition:** six binds per axis (36 motion binds); Tick and Macro modes; NoBack per bind, chosen by right-clicking a Bind button; green Bind Dir and white NoBack lines on the Bind buttons; the axis name and value in each panel's border (the Reset button moved to the right-click menu); Auto Load / Manual On / Off; Auto-Profiles; Save/Reload with a confirm prompt whose file name can be changed; Load Backup; Delete Linked Program; Display sizes and Positions Saved; the system tray and its Profiles menu; one running copy; the EXE build; and this README, as a PDF or in a window, from a right-click on the title.
+
+<!-- PHOTOS -->
+<div class="photo-hero">
+<figure><img src="../../docs/images/desk.jpg" alt="Don's desk with his custom SpaceNavigator build"><figcaption>Don's desk: his custom SpaceNavigator build, left of the keyboard, with the game on the main monitor.</figcaption></figure>
+</div>
+<!-- END PHOTOS -->
 
 ## 1. What the application does
 
@@ -20,6 +26,28 @@ SpaceNavigator Mapper reads a SpaceNavigator HID device and turns its motion and
 **Capacity:** 6 axes × 6 binds = **36 motion bindings**, plus **2 SpaceNavigator hardware-button bindings**.
 
 **Supported USB devices:** SpaceNavigator (046D:C626), SpaceNavigator for Notebooks (C628), SpaceTraveler (C623), SpacePilot (C625), SpaceExplorer (C627) and SpacePilot Pro (C629); from v108.212 the **SpaceMouse Compact** (256F:C635) and the **SpaceMouse Wireless**, by its cable (C62E), its own receiver (C62F), the Bluetooth Edition (C63A) or the 3Dconnexion Universal Receiver (C652). The SpaceMouse Wireless sends all six axes in one report, the others split them over two; the Mapper reads each its own way, so the axes, binds and profiles are the same on every model. With several connected, the first in that list is used. Only the original SpaceNavigator has been tried with real hardware; the SpaceMouse entries follow 3Dconnexion's published USB ids and the report layouts open-source readers use for them. `startup.log` names the device found (*HID device: SpaceMouse Compact (256F:C635, axes split over two reports)*). Device LED works on the original SpaceNavigator only. No 3Dconnexion driver is needed; if 3DxWare is installed it reads the device too and can act on its buttons.
+
+### Don's custom SpaceNavigator build
+
+A custom build using a SpaceNavigator: a ball placed over the original puck, and the button wiring extended to the added buttons on the grip. It sits on a RAM ball mount at the corner of an aluminum base plate with a gel wrist rest.
+
+<!-- PHOTOS: *The photos are in the PDF: right-click the title > Open README (PDF).* -->
+<div class="photo-wide">
+<figure><img src="../../docs/images/desk_earlier.jpg" alt="An earlier desk with the build on its base plate"><figcaption>An earlier desk: the build on its aluminum base plate beside the keyboard.</figcaption></figure>
+</div>
+<div class="photo-row">
+<figure><img src="../../docs/images/grip_base.jpg" alt="The build on its base plate with a wrist rest"><figcaption>The build on a RAM ball mount at the corner of the aluminum base plate, with a gel wrist rest.</figcaption></figure>
+<figure><img src="../../docs/images/grip_base_top.jpg" alt="The build and base plate from above"><figcaption>From above.</figcaption></figure>
+</div>
+<div class="photo-row">
+<figure><img src="../../docs/images/grip_wrist_rest.jpg" alt="A hand on the grip, the wrist on the rest"><figcaption>The wrist on the rest, the hand around the grip, the thumb on the ball.</figcaption></figure>
+<figure><img src="../../docs/images/grip_hand.jpg" alt="A hand holding the ball"><figcaption>The ball over the original puck, in the hand.</figcaption></figure>
+</div>
+<div class="photo-row short">
+<figure><img src="../../docs/images/grip_thumb.jpg" alt="The build from the side, the thumb on the ball"><figcaption>From the side, the thumb on the ball.</figcaption></figure>
+<figure><img src="../../docs/images/grip_build_vise.jpg" alt="The housing with the two added buttons, held in a vise during the build"><figcaption>During the build: the housing in the vise, with the two added buttons.</figcaption></figure>
+</div>
+<!-- END PHOTOS -->
 
 ## 2. Full Editor — controls and behavior
 
@@ -377,7 +405,7 @@ The editor's title bar has no maximize button; a maximize from the keyboard (Win
 
 <!-- BEGIN FUNCTION REFERENCE: written by tools/build_readme_pdf.py -->
 
-The inventory lists every **top-level function and class method** of the `spnav_mapper` package of v108.212, with its source line and purpose (the first line of its docstring). It is written by `tools/build_readme_pdf.py` from the source, so it stays complete when the code changes. An underscore prefix means an internal helper or event handler; it does not imply a user-visible control. Nested callbacks are not listed. Line numbers refer to v108.212 and change in later releases.
+The inventory lists every **top-level function and class method** of the `spnav_mapper` package of v108.213, with its source line and purpose (the first line of its docstring). It is written by `tools/build_readme_pdf.py` from the source, so it stays complete when the code changes. An underscore prefix means an internal helper or event handler; it does not imply a user-visible control. Nested callbacks are not listed. Line numbers refer to v108.213 and change in later releases.
 
 **1230 functions and methods in 63 modules.**
 
@@ -1245,18 +1273,18 @@ The inventory lists every **top-level function and class method** of the `spnav_
 | `readme_copy_dir()` | 92 | The log folder, which outlives the EXE's temporary extraction folder. |
 | `readme_pdf_path()` | 99 | A PDF of the README that stays on disk, or None. |
 | `open_pdf()` | 130 | Open `path` in the default PDF viewer; True when the request was accepted. |
-| `window_text()` | 147 | The Markdown without the HTML lines that only shape the PDF (comments, divs). |
-| `ReadmeBrowser.__init__()` | 160 | A browser whose zoom keys and Ctrl + wheel step the text size of `viewer`. |
-| `ReadmeBrowser.keyPressEvent()` | 165 | Ctrl + plus / minus: next or previous text size; Ctrl + 0: 100%. |
-| `ReadmeBrowser.wheelEvent()` | 180 | Ctrl + wheel steps the text size; the wheel alone scrolls. |
-| `ReadmeViewer.__init__()` | 192 | Build the README window: Text size, the README, Close. |
-| `ReadmeViewer.set_text_size()` | 243 | Show the README text at `size` (1.0 = 100%), one of TEXT_SIZES; remembered for next time. |
-| `ReadmeViewer.step_text_size()` | 264 | The next larger (+1) or smaller (-1) text size. |
-| `show_readme_window()` | 270 | Open the README window, or bring it forward if it is already open. |
-| `_status()` | 281 | Show a message in the status bar for a few seconds. |
-| `show_readme_pdf()` | 289 | Open the README PDF in the PDF viewer, else the README window. |
-| `readme_menu()` | 300 | The title's drop-down: the README as a PDF, or in a window. |
-| `show_readme_menu()` | 317 | Right-click on the title: show the README drop-down at the pointer. |
+| `window_text()` | 153 | The Markdown without what only shapes the PDF: its photos, comments and divs. |
+| `ReadmeBrowser.__init__()` | 167 | A browser whose zoom keys and Ctrl + wheel step the text size of `viewer`. |
+| `ReadmeBrowser.keyPressEvent()` | 172 | Ctrl + plus / minus: next or previous text size; Ctrl + 0: 100%. |
+| `ReadmeBrowser.wheelEvent()` | 187 | Ctrl + wheel steps the text size; the wheel alone scrolls. |
+| `ReadmeViewer.__init__()` | 199 | Build the README window: Text size, the README, Close. |
+| `ReadmeViewer.set_text_size()` | 250 | Show the README text at `size` (1.0 = 100%), one of TEXT_SIZES; remembered for next time. |
+| `ReadmeViewer.step_text_size()` | 271 | The next larger (+1) or smaller (-1) text size. |
+| `show_readme_window()` | 277 | Open the README window, or bring it forward if it is already open. |
+| `_status()` | 288 | Show a message in the status bar for a few seconds. |
+| `show_readme_pdf()` | 296 | Open the README PDF in the PDF viewer, else the README window. |
+| `readme_menu()` | 307 | The title's drop-down: the README as a PDF, or in a window. |
+| `show_readme_menu()` | 324 | Right-click on the title: show the README drop-down at the pointer. |
 
 </div>
 

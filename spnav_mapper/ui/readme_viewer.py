@@ -144,8 +144,15 @@ def open_pdf(path):
         return False
 
 
+# A block of photos for the PDF (v108.213): from "<!-- PHOTOS -->" or
+# "<!-- PHOTOS: note -->" to "<!-- END PHOTOS -->". The window cannot show its
+# images, so it shows the note instead, or nothing.
+PHOTOS_BLOCK = re.compile(r"(?ms)^[ \t]*<!-- PHOTOS(?::[ \t]*(.*?))?[ \t]*-->.*?<!-- END PHOTOS -->[ \t]*\n")
+
+
 def window_text(markdown):
-    """The Markdown without the HTML lines that only shape the PDF (comments, divs)."""
+    """The Markdown without what only shapes the PDF: its photos, comments and divs."""
+    markdown = PHOTOS_BLOCK.sub(lambda m: (m.group(1) + "\n") if m.group(1) else "", markdown)
     return re.sub(r"(?m)^[ \t]*(<!--.*?-->|</?div\b[^>]*>)[ \t]*\n", "", markdown)
 
 

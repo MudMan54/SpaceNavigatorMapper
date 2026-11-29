@@ -16,6 +16,11 @@ PyQt5 version. To run the `.py` files, install PyQt6 once with
 without it. PyQt5 is no longer used. An EXE needs neither: PyQt6 is built into
 it, and `BUILD_EXE_WINDOWS.bat` installs PyQt6 for the build.
 
+<p align="center">
+  <img src="docs/images/desk.jpg" alt="Don's desk with his custom SpaceNavigator build" width="760"><br>
+  <sub>Don's desk: his custom SpaceNavigator build, left of the keyboard (more in <a href="#photos">Photos</a>).</sub>
+</p>
+
 ## What it does
 
 - **Six axes, six binds each.** Every bind has a direction (+, − or both), a
@@ -187,6 +192,32 @@ Bluetooth Edition C63A, Universal Receiver C652). Only the original
 SpaceNavigator has been tested with real hardware. No 3Dconnexion driver is
 needed.
 
+## Photos
+
+Don's custom build using a SpaceNavigator: a ball placed over the original
+puck, and the button wiring extended to the added buttons on the grip. It sits
+on a RAM ball mount at the corner of an aluminum base plate with a gel wrist
+rest. The same photos are in the README PDF.
+
+<table>
+<tr>
+<td align="center" valign="top"><img src="docs/images/desk_earlier.jpg" alt="An earlier desk with the build on its base plate" width="380"><br><sub>An earlier desk: the build on its aluminum base plate beside the keyboard.</sub></td>
+<td align="center" valign="top"><img src="docs/images/grip_base.jpg" alt="The build on its base plate with a wrist rest" width="380"><br><sub>The build on a RAM ball mount at the corner of the aluminum base plate, with a gel wrist rest.</sub></td>
+</tr>
+<tr>
+<td align="center" valign="top"><img src="docs/images/grip_base_top.jpg" alt="The build and base plate from above" width="285"><br><sub>From above.</sub></td>
+<td align="center" valign="top"><img src="docs/images/grip_wrist_rest.jpg" alt="A hand on the grip, the wrist on the rest" width="380"><br><sub>The wrist on the rest, the hand around the grip, the thumb on the ball.</sub></td>
+</tr>
+<tr>
+<td align="center" valign="top"><img src="docs/images/grip_hand.jpg" alt="A hand holding the ball" width="380"><br><sub>The ball over the original puck, in the hand.</sub></td>
+<td align="center" valign="top"><img src="docs/images/grip_thumb.jpg" alt="The build from the side, the thumb on the ball" width="380"><br><sub>From the side, the thumb on the ball.</sub></td>
+</tr>
+<tr>
+<td align="center" valign="top"><img src="docs/images/grip_build_vise.jpg" alt="The housing with the two added buttons, held in a vise during the build" width="380"><br><sub>During the build: the housing in the vise, with the two added buttons.</sub></td>
+<td></td>
+</tr>
+</table>
+
 ## Run it
 
 Without Python: from the repository's Releases page, download
@@ -333,9 +364,10 @@ spnav_mapper/
     readme_viewer.py        the title's README drop-down: the PDF, or a window
     keyboard_popup.py, widgets.py, profile_marquee.py, ...
   resources/                the icon and the README (Markdown and PDF)
+docs/images/                the photos in this README and the README PDF
 tests/                      pytest suite (see below)
 tools/build_single_file.py  builds the single-file edition
-tools/build_readme_pdf.py   updates the README's version and function list, prints the PDF
+tools/build_readme_pdf.py   updates the README's version and function list, prints the PDF (photos put in it)
 ```
 
 ### The README

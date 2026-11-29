@@ -5,6 +5,33 @@ with every update since. The user's README is the PDF reference manual,
 `spnav_mapper/resources/SpaceNavigator_Mapper_README.pdf`: right-click the
 "SpaceNavigator Mapper" title in the app to open it.
 
+## v108.213 — Photos in the README and its PDF
+
+Don sent eight photos of his setup for the repository's README and the
+README PDF ("Add to PDF too").
+
+- `docs/images/`: his desk now and an earlier one, and his custom build using
+  a SpaceNavigator (Don: a ball placed over the original puck, and the button
+  wiring extended to the added buttons) on its RAM ball mount and aluminum
+  base plate with the wrist rest, in the hand, and the housing with the added
+  buttons in the vise during the build. Resized (1,024 to 1,600 pixels), saved as JPEG without the cameras' data (dates,
+  settings), the background-free desk photo cropped and put on white; 1.1 MB
+  in all.
+- README.md: the desk photo under the introduction, the others in a new
+  **Photos** section before *Run it*.
+- The README PDF: the desk photo before section 1, the others at the end of
+  section 1 (*Don's custom SpaceNavigator build*), two to a row with
+  captions. `tools/build_readme_pdf.py` now puts each image into the page it
+  prints (`embed_images()`), since the page is printed from a temporary folder;
+  a missing image stops the build. The PDF is 1.95 MB (was 0.82 MB), and the
+  single-file edition grows with it.
+- The README window (title right-click > Open README in a window) cannot show
+  the photos: it leaves them out and says they are in the PDF
+  (`readme_viewer.PHOTOS_BLOCK`; the blocks are marked `<!-- PHOTOS -->` …
+  `<!-- END PHOTOS -->` in the Markdown).
+- Tests: the PDF holds the eight photos; every image the Markdown names exists;
+  the README window has no `<img>` and the note instead.
+
 ## v108.212 — SpaceMouse Compact and SpaceMouse Wireless
 
 Don: "can the SpaceMouse® Wireless and SpaceMouse® Compact be added?"

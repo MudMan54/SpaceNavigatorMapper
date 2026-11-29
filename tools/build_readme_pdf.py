@@ -139,6 +139,17 @@ td code { font-size: 0.95em; }
 table.functions td:first-child code { word-break: break-all; color: #1f2937; }
 table.functions td:nth-child(2), table.functions th:nth-child(2) { text-align: right; white-space: nowrap; }
 .inventory-note { font-size: 9pt; color: #4a5568; }
+figure { margin: 0; break-inside: avoid; page-break-inside: avoid; }
+figure img { display: block; border-radius: 3pt; }
+figcaption { font-size: 7.6pt; color: #4a5568; line-height: 1.35; margin: 3pt 0 0; }
+.photo-hero figure, .photo-wide figure { margin: 4pt auto 14pt; text-align: center; }
+.photo-hero img { max-width: 100%; max-height: 4.2in; margin: 0 auto; }
+.photo-wide img { max-width: 100%; max-height: 3.4in; margin: 0 auto; }
+.photo-row { display: flex; justify-content: center; align-items: flex-start; gap: 0.18in; margin: 0 0 12pt;
+  break-inside: avoid; page-break-inside: avoid; }
+.photo-row img { height: 2.2in; width: auto; }
+.photo-row.short img { height: 1.95in; }
+.photo-row figcaption { max-width: 3.2in; }
 """
 
 TEMPLATE = """<!DOCTYPE html>
@@ -318,7 +329,27 @@ def markdown_to_html(markdown, version):
     html = result.stdout.replace("/*CSS*/", CSS)
     # The function tables are wrapped in <div class="functions">: give the tables the class.
     html = re.sub(r'(<div class="functions">\s*<table)', r'\1 class="functions"', html)
-    return html
+    return embed_images(html, MARKDOWN.parent)
+
+
+IMAGE_TYPES = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png"}
+
+
+def embed_images(html, folder):
+    """Put each <img> file (a path relative to the Markdown's folder) into the page itself.
+
+    The page is printed from a temporary folder, where those paths lead nowhere.
+    """
+    import base64
+
+    def data(match):
+        path = (folder / match.group(2)).resolve()
+        kind = IMAGE_TYPES.get(path.suffix.lower())
+        if not kind or not path.is_file():
+            raise SystemExit(f"README image not found: {match.group(2)} (looked for {path})")
+        return f'{match.group(1)}"data:{kind};base64,{base64.b64encode(path.read_bytes()).decode("ascii")}"'
+
+    return re.sub(r'(<img\b[^>]*?\bsrc=)"(?!data:|https?:)([^"]+)"', data, html)
 
 
 def html_to_pdf(html, pdf):

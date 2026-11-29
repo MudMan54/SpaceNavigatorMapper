@@ -5,6 +5,24 @@ with every update since. The user's README is the PDF reference manual,
 `spnav_mapper/resources/SpaceNavigator_Mapper_README.pdf`: right-click the
 "SpaceNavigator Mapper" title in the app to open it.
 
+## v108.215 — the GitHub link in the title's right-click drop-down
+
+Don: "Place the link in the right-click drop-down of the SpaceNavigator Mapper
+button."
+
+- The title's right-click drop-down has a third item, after a line:
+  **GitHub: github.com/MudMan54/SpaceNavigatorMapper**. It opens the page in
+  the browser as the user (explorer.exe, `readme_viewer.open_github_page()`),
+  with a status line; its tip shows the full address. The line under the
+  version (v108.214) is gone: the header is as in v108.213.
+- The drop-down now has the font of the menu bar's drop-downs, as the bind
+  menu and the other menus (it had the app's text size).
+- The title's tip mentions the GitHub page. The README PDF keeps its
+  **GitHub:** line under **Version:**; section 2's title row and the Menus
+  table list the new item.
+- Tests: the drop-down's three items, its font, the item's tip; choosing it
+  starts explorer.exe with the address and nothing else.
+
 ## v108.214 — the GitHub link under the version
 
 Don: "Add an active GitHub link below the version name.

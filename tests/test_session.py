@@ -86,28 +86,6 @@ def test_version_label_matches_the_comments_and_is_right_aligned(full):
     assert label["right_aligned"] is True
 
 
-def test_github_link_under_the_version(full):
-    # v108.214: under the version, the Mapper's GitHub page in the version's size,
-    # underlined; a click opens it in the browser through explorer.exe (as the
-    # user, though the Mapper runs as administrator).
-    link = full["startup"]["attrs"]["github_label"]
-    assert link["text"] == "github.com/MudMan54/SpaceNavigatorMapper"
-    assert "https://github.com/MudMan54/SpaceNavigatorMapper" in link["tip"]
-    assert link["points"] == full["startup"]["attrs"]["version_label"]["points"] and link["underline"]
-    assert link["right_aligned"] and link["after_version"] and not link["widens_header"]
-    opened = [e for e in full["GitHub link click"]["effects"] if e[1] == "process"]
-    assert opened == [
-        [opened[0][0], "process", ["explorer.exe", "https://github.com/MudMan54/SpaceNavigatorMapper"]]
-    ]
-    assert not [
-        e
-        for c in full.values()
-        if c is not full["GitHub link click"]
-        for e in c["effects"]
-        if "github" in str(e)
-    ]
-
-
 def test_axis_strokes_send_keys(full):
     # X: the old profile's NoBack+ gives A and B NoBack, so A is not tapped
     # again on the way back.
@@ -213,8 +191,24 @@ def test_title_right_click_shows_the_readme_menu(full):
     assert closed["attrs"]["readme_menu"] == [
         ["Open README (PDF)", True],
         ["Open README in a window", True],
+        ["GitHub: github.com/MudMan54/SpaceNavigatorMapper", True],  # v108.215
     ]
     assert closed["effects"] == [] and "readme" not in closed["attrs"] and "readme_pdf" not in closed["attrs"]
+    # v108.215: in the font of the menu bar's drop-downs.
+    font = closed["attrs"]["readme_menu_font"]
+    assert font["points"] == font["dropdown_points"] > 0
+    assert "https://github.com/MudMan54/SpaceNavigatorMapper" in font["tips"][2]
+
+
+def test_title_right_click_opens_the_github_page(full):
+    # v108.215 (v108.214 had it under the version): the drop-down's GitHub item opens
+    # the page through explorer.exe, as the user, though the Mapper runs as administrator.
+    checkpoint = full["title right-click: GitHub page"]
+    opened = [e[2] for e in checkpoint["effects"] if e[1] == "process"]
+    assert opened == [["explorer.exe", "https://github.com/MudMan54/SpaceNavigatorMapper"]]
+    assert "readme" not in checkpoint["attrs"]
+    others = [c for label, c in full.items() if label != "title right-click: GitHub page"]
+    assert not [e for c in others for e in c["effects"] if "github.com" in str(e)]
 
 
 def test_readme_menu_opens_the_pdf(full):

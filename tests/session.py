@@ -246,13 +246,6 @@ def checkpoint(label):
     env.errors.clear()
 
 
-def _next_in_layout(widget):
-    """The widget after `widget` in its parent's layout, or None."""
-    layout = widget.parentWidget().layout() if widget.parentWidget() else None
-    items = [layout.itemAt(i).widget() for i in range(layout.count())] if layout else []
-    return items[items.index(widget) + 1] if widget in items[:-1] else None
-
-
 def probe(win):
     """App state that drives behaviour but is not a widget property."""
     if win is None:
@@ -278,17 +271,6 @@ def probe(win):
             "points": label.font().pointSizeF(),
             "comment_points": comment.font().pointSizeF(),
             "right_aligned": bool(label.alignment() & fakeqt.Qt.AlignmentFlag.AlignRight),
-        }
-    link = getattr(win, "github_label", None)
-    if link is not None and label is not None:
-        out["github_label"] = {  # v108.214
-            "text": link.text(),
-            "tip": link.toolTip(),
-            "points": link.font().pointSizeF(),
-            "underline": link.font().underline(),
-            "right_aligned": bool(link.alignment() & fakeqt.Qt.AlignmentFlag.AlignRight),
-            "widens_header": link.sizePolicy().horizontalPolicy() != fakeqt.QSizePolicy.Policy.Ignored,
-            "after_version": _next_in_layout(label) is link,
         }
     axes = getattr(win, "axes", {})
     out["axes"] = {n: json.loads(json.dumps(p.get_config(), default=repr)) for n, p in axes.items()}
@@ -445,6 +427,14 @@ def probe(win):
     menu = getattr(win, "_readme_menu", None)
     if menu is not None:  # v108.146: the title's README drop-down
         out["readme_menu"] = [(a.text(), a.isEnabled()) for a in menu.actions() if a.text()]
+        from spnav_mapper.ui.window_chrome import dropdown_font
+
+        dropdown = dropdown_font(win)
+        out["readme_menu_font"] = {  # v108.215: the drop-downs' font
+            "points": menu.font().pointSizeF(),
+            "dropdown_points": dropdown.pointSizeF() if dropdown is not None else None,
+            "tips": [a.toolTip() for a in menu.actions() if a.text()],
+        }
     viewer = getattr(win, "_readme_viewer", None)
     if viewer is not None:
         out["readme"] = {
@@ -2436,7 +2426,6 @@ def session(app):
     step("history target: stroke, window in front", history_target_stroke)
     step("history target: window closed", lambda: W()._axis_history_window.close())
     step("history target: Manual On again", lambda: W().auto_chk.choose("Manual On"))
-    step("GitHub link click", lambda: W().github_label.mousePressEvent(None))  # v108.214
     step("title click minimizes", lambda: W().title_label.mousePressEvent(None), 100)
     step("taskbar restore", lambda: W().showNormal(), 100)
 
@@ -2460,6 +2449,11 @@ def session(app):
 
     step("title right-click: menu closed", lambda: readme_choice(None), 100)
     step("title right-click: README PDF", lambda: readme_choice("Open README (PDF)"), 100)
+    step(  # v108.215
+        "title right-click: GitHub page",
+        lambda: readme_choice("GitHub: github.com/MudMan54/SpaceNavigatorMapper"),
+        100,
+    )
 
     def readme_without_pdf_viewer():
         # No program opens PDF files: the README window opens instead.

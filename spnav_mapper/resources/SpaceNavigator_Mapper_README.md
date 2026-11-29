@@ -1,7 +1,7 @@
 # SpaceNavigator Mapper — Full Editor README
 
 **Application:** SpaceNavigator Mapper (Windows / PyQt6)  
-**Version:** v108.214 (11/29/2026)  
+**Version:** v108.215 (11/29/2026)  
 **GitHub:** [github.com/MudMan54/SpaceNavigatorMapper](https://github.com/MudMan54/SpaceNavigatorMapper)  
 **Purpose:** Map a 3Dconnexion SpaceNavigator's six motion axes and two hardware buttons to keyboard inputs.  
 **Interface covered:** the Full Editor, the application's only interface. Compact Mode was removed in v108.137.  
@@ -54,8 +54,7 @@ A custom build using a SpaceNavigator: a ball placed over the original puck, and
 
 | Control | What it does |
 |--------------|----------------------------------------------|
-| **SpaceNavigator Mapper** title (menu bar, top left) | Click: minimize the window to the taskbar. Right-click: a drop-down with **Open README (PDF)** (this README in your PDF viewer) and **Open README in a window** (the same text in a window of the Mapper, with a choice of text sizes). Its border glows with a rainbow while the pointer is over the Mapper. |
-| **Version and GitHub link** (top right, under *Logic by*) | The version and its date, and under them the Mapper's GitHub page, *github.com/MudMan54/SpaceNavigatorMapper*, underlined in light blue (v108.214). Click it to open the page in your browser; it opens as you, not as administrator. Its tip shows the full address. |
+| **SpaceNavigator Mapper** title (menu bar, top left) | Click: minimize the window to the taskbar. Right-click: a drop-down, in the drop-downs' font, with **Open README (PDF)** (this README in your PDF viewer), **Open README in a window** (the same text in a window of the Mapper, with a choice of text sizes) and **GitHub: github.com/MudMan54/SpaceNavigatorMapper** (the Mapper's GitHub page in your browser, opened as you, not as administrator; v108.215). Its border glows with a rainbow while the pointer is over the Mapper. |
 | **Profile:** button and display | The display shows the loaded profile's file name (long names scroll). Click it, or the dark gray **Profile:** button beside it, to open the target list (see section 4). Right-click the name for the profile's note. A name that **flashes red and white** has an important note that has not been opened yet: click it to read the note; after that the name stays **red** (see *The profile's note* in section 5). |
 | **Delete Linked Program** (top of the target list) | Removes the program linked to the loaded profile, then saves and reloads the profile, after a confirm prompt (section 5). |
 | **Auto Load / Manual On / Off** | How output is switched on: by the target program being in front (Auto Load), always (Manual On), or never (Off). See section 4. |
@@ -233,7 +232,7 @@ What it shows well: how far you really push an axis (a bind that starts beyond y
 
 | Menu | Items |
 |---------|---------------------------------------------------|
-| **Title** (right-click) | Open README (PDF); Open README in a window. |
+| **Title** (right-click) | Open README (PDF); Open README in a window; GitHub: github.com/MudMan54/SpaceNavigatorMapper. |
 | **Auto-Profiles** | Enable Auto-Profiles; Switch to… (the profiles whose rules match the program in front: pick one to load it; it stays for that program); Reload Auto-Profiles; Open auto_profiles.json…; Open Auto-Profiles Folder…. No separator lines. |
 | **Options** | Minimize to Taskbar; Close to System Tray; Auto-start in System Tray with Windows; Device LED; Axis History (records the axes and shows the graph); Profile Note… (the loaded profile's note); Load Backup (the 30 newest backups, and Browse all backups…); Exit SpaceNavigator Mapper. (Restart as Administrator, v108.174 to v108.205, is gone: the Mapper always starts as administrator, section 7.) |
 | **Display** | 85%, Auto / Default (100%) and 110% interface and font size (the Mapper restarts to apply it, from the same folder, with the same profile loaded); Positions Saved (see section 6). The menus' text is 2 points larger than the app's and the menu-bar headings 3 points, at every size. |
@@ -407,7 +406,7 @@ The editor's title bar has no maximize button; a maximize from the keyboard (Win
 
 <!-- BEGIN FUNCTION REFERENCE: written by tools/build_readme_pdf.py -->
 
-The inventory lists every **top-level function and class method** of the `spnav_mapper` package of v108.214, with its source line and purpose (the first line of its docstring). It is written by `tools/build_readme_pdf.py` from the source, so it stays complete when the code changes. An underscore prefix means an internal helper or event handler; it does not imply a user-visible control. Nested callbacks are not listed. Line numbers refer to v108.214 and change in later releases.
+The inventory lists every **top-level function and class method** of the `spnav_mapper` package of v108.215, with its source line and purpose (the first line of its docstring). It is written by `tools/build_readme_pdf.py` from the source, so it stays complete when the code changes. An underscore prefix means an internal helper or event handler; it does not imply a user-visible control. Nested callbacks are not listed. Line numbers refer to v108.215 and change in later releases.
 
 **1232 functions and methods in 63 modules.**
 
@@ -728,56 +727,55 @@ The inventory lists every **top-level function and class method** of the `spnav_
 
 ### 8.4. Main window, profiles and targets
 
-#### `ui/main_window.py` — 44 functions
+#### `ui/main_window.py` — 43 functions
 
 <div class="functions">
 
 | Function / method                 | Line | Purpose                                                    |
 |-----------------------------------|-----:|------------------------------------------------------------|
-| `_give_refresh_space_to_credit()` | 71 | Remove the Refresh button and enlarge `labels` into its space. |
-| `apply_header_fonts()` | 122 | The header's buttons and the Auto Load selector in the drop-downs' font (v108.193). |
-| `header_font_for()` | 148 | `font`, bold for a header button whose style sheet draws its letters bold (v108.206). |
-| `_note_late_ticks()` | 169 | The tick watch's line, in the start-up log. |
-| `note_header_fit()` | 176 | Write the header buttons' widths and their texts' to the start-up log (v108.206). |
-| `match_comment_font()` | 187 | Give `label` the point size of the comment field `comment` (family unchanged). |
-| `MainWindow.__init__()` | 200 | Build the window, load the last profile and start the timers. |
-| `MainWindow._build_full_editor()` | 218 | Lay out the header, button row, six axis panels and status bar. |
-| `MainWindow._dark_stylesheet()` | 580 | The application's dark style sheet. |
-| `MainWindow._title_clicked()` | 673 | A left click on the title sends the window to the taskbar. |
-| `MainWindow._github_clicked()` | 685 | A left click on the GitHub line opens the Mapper's GitHub page in the browser (v108.214). |
-| `MainWindow._title_right_clicked()` | 702 | Right-click on the title: a drop-down to open the README as a PDF or in a window. |
-| `MainWindow._enlarge_axis_comment_text()` | 716 | Use the existing field height and reclaim padding for larger type. |
-| `MainWindow._apply_custom_titlebar_color()` | 740 | Apply a custom Windows 10/11 title bar color using DWM APIs. |
-| `MainWindow._allow_output_now()` | 771 | True when keys may be sent now, with window `fg` in front (mode, target, foreground). |
-| `MainWindow._axis_moved_most()` | 788 | The axis farthest from its centre just now, beyond its dead zone (None when all are at rest). |
-| `MainWindow.refresh_gui()` | 803 | Each GUI tick: feed axis values and button changes to the binds. |
-| `MainWindow._on_hw_button_event()` | 828 | Press or release Button 1/2's combo when the device button changes. |
-| `MainWindow.release_all_keys()` | 859 | Release every held key, Button 1/2 and binds alike, and stop macros. |
-| `MainWindow.clear_all()` | 869 | Release every held key and say so in the status bar. |
-| `MainWindow._after_show_device_scan()` | 874 | Connect hardware after first paint; never block the initial window show. |
-| `MainWindow._after_show_window_scan()` | 895 | Build the target list once visible, preserving initial combo semantics. |
-| `MainWindow._fg_matches_target()` | 917 | True when the program in front (`fg`, looked up when not given) is the target program. |
-| `MainWindow._set_activation()` | 925 | Turn output on or off and update the Target button. |
-| `MainWindow._apply_activation()` | 937 | Apply Target ON/OFF, asking for a target when none is set. |
-| `MainWindow._get_auto_select_mode()` | 964 | The current mode: Auto Load, Manual On or Off. |
-| `MainWindow._set_auto_select_mode()` | 968 | Select Auto Load, Manual On or Off (without signalling unless `emit`). |
-| `MainWindow._apply_auto_mode_selection()` | 976 | Apply the selected mode to activation and Auto-Profiles. |
-| `MainWindow._on_target_button_toggled()` | 1002 | Target button clicked: turn output on or off. |
-| `MainWindow._auto_recompute_activation()` | 1009 | In Auto Load, activate output only while the target is in front (`fg`: the window in front). |
-| `MainWindow._history_window_in_front()` | 1022 | True when Axis History holds the Target on and its window (`fg`) is in front. |
-| `MainWindow.set_history_target()` | 1032 | Target on for the current profile while the Axis History window is open; as before after. |
-| `MainWindow._handle_quick_button_press()` | 1077 | Button 1/2 pressed on screen: open its key picker. |
-| `MainWindow._handle_quick_button_release()` | 1083 | Button 1/2 released on screen: restore its look. |
-| `MainWindow._repolish()` | 1089 | Re-apply the style sheet after a dynamic property changed. |
-| `MainWindow._open_quick_picker()` | 1095 | Open the key picker for Button 1 or Button 2. |
-| `MainWindow._toggle_led()` | 1113 | Options > Device LED: switch the device LED. |
-| `MainWindow._flash_button_main()` | 1120 | Flash a header button amber for a moment (Save/Reload). |
-| `MainWindow._flash_hw_button_label()` | 1128 | Pulse Button 1 / Button 2 deep red when the device's button is pressed. |
-| `MainWindow._on_target_flash_tick()` | 1135 | Flash the Target button while the Mapper, not its target, is in front. |
-| `MainWindow.focusInEvent()` | 1149 | Window focused: start the Target button flash check and refresh the targets. |
-| `MainWindow.focusOutEvent()` | 1157 | Window unfocused: stop flashing the Target button. |
-| `MainWindow._on_game_timer_tick()` | 1167 | Count a second of game time while output is on (not Axis History's temporary Target). |
-| `MainWindow._on_game_time_label_double_click()` | 1174 | Reset the game time when the label is double-clicked. |
+| `_give_refresh_space_to_credit()` | 69 | Remove the Refresh button and enlarge `labels` into its space. |
+| `apply_header_fonts()` | 120 | The header's buttons and the Auto Load selector in the drop-downs' font (v108.193). |
+| `header_font_for()` | 146 | `font`, bold for a header button whose style sheet draws its letters bold (v108.206). |
+| `_note_late_ticks()` | 167 | The tick watch's line, in the start-up log. |
+| `note_header_fit()` | 174 | Write the header buttons' widths and their texts' to the start-up log (v108.206). |
+| `match_comment_font()` | 185 | Give `label` the point size of the comment field `comment` (family unchanged). |
+| `MainWindow.__init__()` | 198 | Build the window, load the last profile and start the timers. |
+| `MainWindow._build_full_editor()` | 216 | Lay out the header, button row, six axis panels and status bar. |
+| `MainWindow._dark_stylesheet()` | 563 | The application's dark style sheet. |
+| `MainWindow._title_clicked()` | 656 | A left click on the title sends the window to the taskbar. |
+| `MainWindow._title_right_clicked()` | 668 | Right-click on the title: a drop-down to open the README (PDF or window) or the GitHub page. |
+| `MainWindow._enlarge_axis_comment_text()` | 682 | Use the existing field height and reclaim padding for larger type. |
+| `MainWindow._apply_custom_titlebar_color()` | 706 | Apply a custom Windows 10/11 title bar color using DWM APIs. |
+| `MainWindow._allow_output_now()` | 737 | True when keys may be sent now, with window `fg` in front (mode, target, foreground). |
+| `MainWindow._axis_moved_most()` | 754 | The axis farthest from its centre just now, beyond its dead zone (None when all are at rest). |
+| `MainWindow.refresh_gui()` | 769 | Each GUI tick: feed axis values and button changes to the binds. |
+| `MainWindow._on_hw_button_event()` | 794 | Press or release Button 1/2's combo when the device button changes. |
+| `MainWindow.release_all_keys()` | 825 | Release every held key, Button 1/2 and binds alike, and stop macros. |
+| `MainWindow.clear_all()` | 835 | Release every held key and say so in the status bar. |
+| `MainWindow._after_show_device_scan()` | 840 | Connect hardware after first paint; never block the initial window show. |
+| `MainWindow._after_show_window_scan()` | 861 | Build the target list once visible, preserving initial combo semantics. |
+| `MainWindow._fg_matches_target()` | 883 | True when the program in front (`fg`, looked up when not given) is the target program. |
+| `MainWindow._set_activation()` | 891 | Turn output on or off and update the Target button. |
+| `MainWindow._apply_activation()` | 903 | Apply Target ON/OFF, asking for a target when none is set. |
+| `MainWindow._get_auto_select_mode()` | 930 | The current mode: Auto Load, Manual On or Off. |
+| `MainWindow._set_auto_select_mode()` | 934 | Select Auto Load, Manual On or Off (without signalling unless `emit`). |
+| `MainWindow._apply_auto_mode_selection()` | 942 | Apply the selected mode to activation and Auto-Profiles. |
+| `MainWindow._on_target_button_toggled()` | 968 | Target button clicked: turn output on or off. |
+| `MainWindow._auto_recompute_activation()` | 975 | In Auto Load, activate output only while the target is in front (`fg`: the window in front). |
+| `MainWindow._history_window_in_front()` | 988 | True when Axis History holds the Target on and its window (`fg`) is in front. |
+| `MainWindow.set_history_target()` | 998 | Target on for the current profile while the Axis History window is open; as before after. |
+| `MainWindow._handle_quick_button_press()` | 1043 | Button 1/2 pressed on screen: open its key picker. |
+| `MainWindow._handle_quick_button_release()` | 1049 | Button 1/2 released on screen: restore its look. |
+| `MainWindow._repolish()` | 1055 | Re-apply the style sheet after a dynamic property changed. |
+| `MainWindow._open_quick_picker()` | 1061 | Open the key picker for Button 1 or Button 2. |
+| `MainWindow._toggle_led()` | 1079 | Options > Device LED: switch the device LED. |
+| `MainWindow._flash_button_main()` | 1086 | Flash a header button amber for a moment (Save/Reload). |
+| `MainWindow._flash_hw_button_label()` | 1094 | Pulse Button 1 / Button 2 deep red when the device's button is pressed. |
+| `MainWindow._on_target_flash_tick()` | 1101 | Flash the Target button while the Mapper, not its target, is in front. |
+| `MainWindow.focusInEvent()` | 1115 | Window focused: start the Target button flash check and refresh the targets. |
+| `MainWindow.focusOutEvent()` | 1123 | Window unfocused: stop flashing the Target button. |
+| `MainWindow._on_game_timer_tick()` | 1133 | Count a second of game time while output is on (not Axis History's temporary Target). |
+| `MainWindow._on_game_time_label_double_click()` | 1140 | Reset the game time when the label is double-clicked. |
 
 </div>
 
@@ -1262,33 +1260,34 @@ The inventory lists every **top-level function and class method** of the `spnav_
 
 </div>
 
-#### `ui/readme_viewer.py` — 21 functions
+#### `ui/readme_viewer.py` — 22 functions
 
 <div class="functions">
 
 | Function / method                 | Line | Purpose                                                    |
 |-----------------------------------|-----:|------------------------------------------------------------|
-| `readme_candidates()` | 48 | Where a README file may be: the package's resources, then the app's folder. |
-| `_read()` | 54 | The first README file of that name that can be read, or None. |
-| `readme_pdf_bytes()` | 65 | The README PDF's bytes, or None when it cannot be found. |
-| `readme_pdf_available()` | 71 | True when the README PDF is inside the script or on disk. |
-| `readme_text()` | 78 | The README's Markdown, or a short note when it cannot be found. |
-| `readme_copy_name()` | 87 | The copy's file name: one per version, so an open older copy is never in the way. |
-| `readme_copy_dir()` | 92 | The log folder, which outlives the EXE's temporary extraction folder. |
-| `readme_pdf_path()` | 99 | A PDF of the README that stays on disk, or None. |
-| `open_pdf()` | 130 | Open `path` in the default PDF viewer; True when the request was accepted. |
-| `window_text()` | 153 | The Markdown without what only shapes the PDF: its photos, comments and divs. |
-| `ReadmeBrowser.__init__()` | 167 | A browser whose zoom keys and Ctrl + wheel step the text size of `viewer`. |
-| `ReadmeBrowser.keyPressEvent()` | 172 | Ctrl + plus / minus: next or previous text size; Ctrl + 0: 100%. |
-| `ReadmeBrowser.wheelEvent()` | 187 | Ctrl + wheel steps the text size; the wheel alone scrolls. |
-| `ReadmeViewer.__init__()` | 199 | Build the README window: Text size, the README, Close. |
-| `ReadmeViewer.set_text_size()` | 250 | Show the README text at `size` (1.0 = 100%), one of TEXT_SIZES; remembered for next time. |
-| `ReadmeViewer.step_text_size()` | 271 | The next larger (+1) or smaller (-1) text size. |
-| `show_readme_window()` | 277 | Open the README window, or bring it forward if it is already open. |
-| `_status()` | 288 | Show a message in the status bar for a few seconds. |
-| `show_readme_pdf()` | 296 | Open the README PDF in the PDF viewer, else the README window. |
-| `readme_menu()` | 307 | The title's drop-down: the README as a PDF, or in a window. |
-| `show_readme_menu()` | 324 | Right-click on the title: show the README drop-down at the pointer. |
+| `readme_candidates()` | 53 | Where a README file may be: the package's resources, then the app's folder. |
+| `_read()` | 59 | The first README file of that name that can be read, or None. |
+| `readme_pdf_bytes()` | 70 | The README PDF's bytes, or None when it cannot be found. |
+| `readme_pdf_available()` | 76 | True when the README PDF is inside the script or on disk. |
+| `readme_text()` | 83 | The README's Markdown, or a short note when it cannot be found. |
+| `readme_copy_name()` | 92 | The copy's file name: one per version, so an open older copy is never in the way. |
+| `readme_copy_dir()` | 97 | The log folder, which outlives the EXE's temporary extraction folder. |
+| `readme_pdf_path()` | 104 | A PDF of the README that stays on disk, or None. |
+| `open_pdf()` | 135 | Open `path` in the default PDF viewer; True when the request was accepted. |
+| `window_text()` | 158 | The Markdown without what only shapes the PDF: its photos, comments and divs. |
+| `ReadmeBrowser.__init__()` | 172 | A browser whose zoom keys and Ctrl + wheel step the text size of `viewer`. |
+| `ReadmeBrowser.keyPressEvent()` | 177 | Ctrl + plus / minus: next or previous text size; Ctrl + 0: 100%. |
+| `ReadmeBrowser.wheelEvent()` | 192 | Ctrl + wheel steps the text size; the wheel alone scrolls. |
+| `ReadmeViewer.__init__()` | 204 | Build the README window: Text size, the README, Close. |
+| `ReadmeViewer.set_text_size()` | 255 | Show the README text at `size` (1.0 = 100%), one of TEXT_SIZES; remembered for next time. |
+| `ReadmeViewer.step_text_size()` | 276 | The next larger (+1) or smaller (-1) text size. |
+| `show_readme_window()` | 282 | Open the README window, or bring it forward if it is already open. |
+| `_status()` | 293 | Show a message in the status bar for a few seconds. |
+| `show_readme_pdf()` | 301 | Open the README PDF in the PDF viewer, else the README window. |
+| `readme_menu()` | 312 | The title's drop-down: the README as a PDF, or in a window. |
+| `open_github_page()` | 339 | Open the Mapper's GitHub page in the browser, as the user (the Mapper runs as administrator). |
+| `show_readme_menu()` | 354 | Right-click on the title: show the README drop-down at the pointer. |
 
 </div>
 

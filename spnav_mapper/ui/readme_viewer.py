@@ -5,7 +5,8 @@ from SpaceNavigator_Mapper_README.md by tools/build_readme_pdf.py. Both live
 in the package's resources (the EXE build includes that folder) or, for the
 single-file edition, inside the script.
 
-A right-click on the title shows a drop-down with two choices:
+A right-click on the title shows a drop-down with three choices, in the font
+of the menu bar's drop-downs (v108.215):
 
 * Open README (PDF): copies the PDF to the log folder
   (%LOCALAPPDATA%\\SpaceNavigatorMapper), where it outlives the EXE's
@@ -13,6 +14,8 @@ A right-click on the title shows a drop-down with two choices:
   PDF or no viewer opens it, the README window opens instead.
 * Open README in a window: the same README, from its Markdown, in a window
   of the Mapper, with a Text size choice from 100% to 250% (v108.150).
+* GitHub: github.com/MudMan54/SpaceNavigatorMapper: the Mapper's GitHub page
+  in the browser, opened as the user (v108.215; under the version in v108.214).
 """
 
 import os
@@ -35,6 +38,7 @@ from PyQt6.QtWidgets import (
 
 from ..display_preferences import numeric_choice, update_preference
 from ..paths import APP_DIR, RESOURCE_DIR
+from ..settings import GITHUB_TEXT, GITHUB_URL
 from ..version import VERSION
 from .scaling import S
 
@@ -43,6 +47,7 @@ README_MD = "SpaceNavigator_Mapper_README.md"
 TITLE = "SpaceNavigator Mapper — README"
 PDF_CHOICE = "Open README (PDF)"
 WINDOW_CHOICE = "Open README in a window"
+GITHUB_CHOICE = f"GitHub: {GITHUB_TEXT}"
 
 
 def readme_candidates(name):
@@ -318,7 +323,32 @@ def readme_menu(win):
     window = menu.addAction(WINDOW_CHOICE)
     window.setToolTip("Read the same README here, in a window of the Mapper.")
     window.triggered.connect(lambda _checked=False: show_readme_window(win))
+    menu.addSeparator()
+    github = menu.addAction(GITHUB_CHOICE)
+    github.setToolTip(f"Open the Mapper's GitHub page in your browser:\n{GITHUB_URL}")
+    github.triggered.connect(lambda _checked=False: open_github_page(win))
+    # v108.215: the font of the menu bar's drop-downs, as every menu of the Mapper.
+    from .window_chrome import dropdown_font
+
+    font = dropdown_font(win)
+    if font is not None:
+        menu.setFont(font)
     return menu
+
+
+def open_github_page(win):
+    """Open the Mapper's GitHub page in the browser, as the user (the Mapper runs as administrator)."""
+    from ..win32 import open_in_browser
+
+    opened = open_in_browser(GITHUB_URL)
+    try:
+        win.statusBar().showMessage(
+            "Opening the Mapper's GitHub page in your browser…" if opened else "Could not open " + GITHUB_URL,
+            4000,
+        )
+    except AttributeError:
+        pass
+    return opened
 
 
 def show_readme_menu(win, pos=None):

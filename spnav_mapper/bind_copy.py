@@ -27,6 +27,7 @@ SETTINGS = (
     "tap_ms",
     "min_hold_ms",  # v108.187: a Hold bind's Min Hold
     "settle_ms",
+    "pass_ms",  # v108.211: Pass Wait
     "noback_plus",
     "noback_minus",
     "macro",

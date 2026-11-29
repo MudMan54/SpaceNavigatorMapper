@@ -1023,6 +1023,38 @@ def test_settle_guard_counts_the_rest_between_samples_and_at_the_centre():
     assert [settle_text(v) for v in (0, 150)] == ["Off", "150 ms"]
 
 
+def test_axis_history_pass_wait_mark_and_report_column():
+    # v108.211: "held by Pass Wait" (nothing sent either way), counted in the summary line,
+    # and a Pass Wait column in the export's settings table when a bind has one.
+    from spnav_mapper import axis_history
+    from spnav_mapper import axis_history_report as report
+    from spnav_mapper.pass_wait import clamp_pass_ms, pass_text
+
+    events = [
+        (1.0, "pass-held", 0, "C", 0.4),
+        (1.02, "down", 1, "CTRL", 0.7),
+        (1.3, "up", 1, "CTRL", 0.2, 280.0),
+    ]
+    line = axis_history.summary([(0.0, 0.0), (1.0, 0.8)], events)
+    assert line.endswith("Bind #2 pressed 1× · Pass Wait held 1×")
+    assert axis_history.unsent("pass-held") == "pass-held"
+    assert axis_history.EVENT_TEXT["pass-held"] == "held by Pass Wait"
+    rows = axis_history.key_log([("Z", [], events)])
+    assert rows[0]["what"] == "held by Pass Wait" and rows[0]["sent"] is True
+    binds = [
+        {"direction": "Plus", "combo": ["c"], "mode": "Hold", "min": 25, "max": 100, "pass_ms": 100},
+        {"direction": "Plus", "combo": ["ctrl"], "mode": "Hold", "min": 62, "max": 100},
+        {"direction": "Plus", "combo": ["x"], "mode": "Tick", "min": 20, "pass_ms": 100},
+    ]
+    key_text = lambda bind: "+".join(bind["combo"]).upper()
+    table = report.bind_table(binds, 5, key_text, 45, report.fired_counts(events))
+    assert [row["pass"] for row in table] == ["100 ms", "", ""]  # none for a Tick
+    assert "pass" in [c[0] for c in report.bind_columns(table)]
+    assert "pass" not in [c[0] for c in report.bind_columns(table[1:])]
+    assert [clamp_pass_ms(v) for v in (None, "x", -5, 0, 100, 9999)] == [0, 0, 0, 0, 100, 300]
+    assert [pass_text(v) for v in (0, 100)] == ["Off", "100 ms"]
+
+
 def test_axis_history_rebound_mark():
     from spnav_mapper import axis_history
 
@@ -1086,7 +1118,7 @@ def test_bind_copy_keeps_its_own_copy_of_the_settings_and_the_comment():
     assert bind_copy.copied() is None and bind_copy.source() == ""
     bind = {
         "direction": "Plus", "combo": ["ctrl", "c"], "mode": "Macro", "min": 37, "max": 66, "dead": 12,
-        "repeat_ms": 140, "tap_ms": 45, "min_hold_ms": 175, "settle_ms": 250,
+        "repeat_ms": 140, "tap_ms": 45, "min_hold_ms": 175, "settle_ms": 250, "pass_ms": 100,
         "noback_plus": True, "noback_minus": False,
         "macro": [["tap", "a"], ["delay", 50]], "macro_repeat": True, "enabled": False,
         "active": True, "last_tap": 12.5, "last_on_ts": 3.0, "comment": "old",

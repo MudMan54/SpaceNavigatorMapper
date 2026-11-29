@@ -319,7 +319,76 @@ CASES.update(
     }
 )
 
+# v108.211: Pass Wait. Crouch (C) from 30% and prone (Ctrl) from 67%, Hold, NoBack on crouch, as
+# in Don's profile; with a Pass Wait crouch waits before it starts, and a push that reaches prone
+# first sends no crouch.
+PASS = lambda bind, ms=100: dict(bind, pass_ms=ms)
+DON = lambda ms: [PASS(NB(HOLD("c", 25, 100)), ms), HOLD("ctrl", 62, 100)]
+FAST_PRONE = [12, 30, 55, 80, 90, 90, 90, 60, 30, 10, 0]  # 12% to 80% in 48 ms
+CASES.update(
+    {
+        "pass wait off: crouch then prone": (DON(0), on(FAST_PRONE + REST), OFF),
+        "pass wait: a fast push to prone sends no crouch": (DON(100), on(FAST_PRONE + REST), OFF),
+        "pass wait: both bands in one sample": (DON(100), on([20, 85, 85, 40, 0] + REST), OFF),
+        "pass wait: a crouch held is sent": (
+            DON(100),
+            on(sweep(0, 45) + [45] * 15 + sweep(45, 0) + REST),
+            OFF,
+        ),
+        "pass wait: a brush shorter than the wait sends nothing": (
+            DON(100),
+            on([10, 35, 40, 25, 0] + REST),
+            OFF,
+        ),
+        "pass wait: the spring's bounce stays quiet": (DON(100), on(FAST_PRONE[:5] + BOUNCE + REST), OFF),
+        "pass wait off: the spring's bounce sends crouch": (DON(0), on(FAST_PRONE[:5] + BOUNCE + REST), OFF),
+        "pass wait: crouch, then on to prone": (
+            DON(100),
+            on(sweep(0, 45) + [45] * 15 + [70, 85, 85, 40, 0] + REST),
+            OFF,
+        ),
+        "pass wait: nothing above it starts at once": (
+            [PASS(NB(HOLD("c", 25, 100)))],
+            on([20, 45, 45, 0]),
+            OFF,
+        ),
+        "pass wait: a tick is not delayed": (
+            [PASS(TICK("c", 30)), TICK("ctrl", 67)],
+            on(FAST_PRONE + REST),
+            OFF,
+        ),
+        "pass wait: press/release skipped on the way to prone": (
+            [PASS(PR("c", 25, 60)), PR("ctrl", 62, 100)],
+            on(FAST_PRONE + REST),
+            OFF,
+        ),
+        "pass wait: the other side is a new push": (
+            [PASS(HOLD("c", 25, 100, "Full")), HOLD("ctrl", 62, 100)],
+            on(FAST_PRONE + [-20, -40] + [-45] * 10 + [-20, 0] + REST),
+            OFF,
+        ),
+    }
+)
+
 RESULTS = {name: run(b, s, **o) for name, (b, s, o) in CASES.items()}
+
+
+def replay(binds, samples, **options):
+    """Run timed samples ((ms since the one before, axis %)) through the panel: the keys sent."""
+    EVENTS.clear()
+    p = panel(binds, **options)
+    for ms, pct in samples:
+        env.advance(ms)
+        p.update_val(pct / 100.0, True)
+    return taps(list(EVENTS))
+
+
+# v108.211: Don's own capture, replayed through crouch and prone as his profile has them.
+from don_axis_history import DON_Z  # noqa: E402
+
+RESULTS["don's capture, pass wait off"] = replay(DON(0), DON_Z, **OFF)
+RESULTS["don's capture, pass wait 100 ms"] = replay(DON(100), DON_Z, **OFF)
+RESULTS["don's capture, pass wait 50 ms"] = replay(DON(50), DON_Z, **OFF)
 
 # v108.166: each tap holds its key for its bind's Tap Dwell (the profile's when
 # the bind has none; 0 to 200 ms).
@@ -352,6 +421,36 @@ def history_marks(binds, samples):
 # v108.177: Axis History marks where Settle kept a bind quiet ("held by Settle").
 RESULTS["settle marks, ticks"] = history_marks(TICKS(150), on(sweep(0, 80) + BOUNCE + REST))
 RESULTS["settle marks, hold with noback"] = history_marks(CROUCH_PRONE(150), on(sweep(0, 80) + BOUNCE + REST))
+
+
+# v108.211: Axis History marks where Pass Wait skipped a bind ("held by Pass Wait"), once a push;
+# with output off (dry run) too, and never as NoBack's doing.
+RESULTS["pass wait marks"] = history_marks(DON(100), on(FAST_PRONE + REST))
+RESULTS["pass wait marks, output off"] = history_marks(DON(100), [(x, False) for x in FAST_PRONE + REST])
+
+
+def start_delay(binds, samples, key):
+    """ms from the first sample at or above 30% to `key` going down (None: it never did)."""
+    EVENTS.clear()
+    p = panel(binds, **OFF)
+    reached = None
+    for step, (pct, allow) in enumerate(samples):
+        env.advance(16)
+        before = len(EVENTS)
+        p.update_val(pct / 100.0, allow)
+        if reached is None and pct >= 30:
+            reached = step
+        if any(e == (key, "down") for e in EVENTS[before:]):
+            return (step - reached) * 16
+    return None
+
+
+RESULTS["pass wait: crouch starts after the wait"] = start_delay(
+    DON(100), on(sweep(0, 45) + [45] * 15 + sweep(45, 0) + REST), "C"
+)
+RESULTS["pass wait off: crouch starts at once"] = start_delay(
+    DON(0), on(sweep(0, 45) + [45] * 15 + sweep(45, 0) + REST), "C"
+)
 
 
 # v108.187: Min Hold, per bind: a Hold bind's key stays down at least that long.

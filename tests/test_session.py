@@ -566,7 +566,8 @@ def test_bind_menu_no_noback_for_tick_and_beside_the_button(full):
     # v108.181: Copy and Paste.
     # v108.182: Undo Paste.
     # v108.183: Bind Enabled, first.
-    common = ["Rebound: Off", "Copy", "Paste", "Undo Paste", "Edit macro…"]
+    # v108.211: Pass Wait (ghosted for a Tick).
+    common = ["Rebound: Off", "Pass Wait: Off", "Copy", "Paste", "Undo Paste", "Edit macro…"]
     assert menus["Z #2 Tick"]["items"] == ["Bind Enabled", *common, "Reset Z axis"]
     assert menus["X #1 Hold"]["items"] == ["Bind Enabled", "NoBack -", *common, "Reset X axis"]
     for menu in menus.values():

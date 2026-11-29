@@ -25,7 +25,8 @@ VIEW_S = 5  # seconds shown at a time; the window scrolls back over the rest of 
 # What a bind did (an event).
 DOWN, UP, TAP, MACRO, HELD, NOBACK_UP = "down", "up", "tap", "macro", "held", "noback-up"
 REBOUND_HELD = "rebound-held"  # v108.177: Rebound kept a bind quiet (the spring's bounce)
-QUIET = (HELD, REBOUND_HELD)  # nothing sent: a bind kept from starting
+PASS_HELD = "pass-held"  # v108.211: Pass Wait skipped a bind (the push went on to a higher one)
+QUIET = (HELD, REBOUND_HELD, PASS_HELD)  # nothing sent: a bind kept from starting
 EVENT_TEXT = {
     DOWN: "down",
     UP: "up",
@@ -33,6 +34,7 @@ EVENT_TEXT = {
     MACRO: "macro",
     HELD: "held by NoBack",
     REBOUND_HELD: "held by Rebound",
+    PASS_HELD: "held by Pass Wait",
     NOBACK_UP: "up (NoBack)",
 }
 SENT = {DOWN, UP, TAP, MACRO, NOBACK_UP}  # events that sent a key; HELD sent nothing
@@ -152,7 +154,7 @@ def key_log(series):
     `series` is [(axis name, samples, events)]. A press and its key-up make one
     row. Each row is a dict: "t" (when it started), "axis", "bind" (index),
     "key", "what" ("held", "down" while still held, "up", "tap", "macro",
-    "held by NoBack", "held by Rebound"), "ms" (how long the key was down: a
+    "held by NoBack", "held by Rebound", "held by Pass Wait"), "ms" (how long the key was down: a
     hold's time, a tap's Tap Dwell; None when not known), "value" and
     "end_value" (the axis in percent at the press and at the key-up), "sent"
     (False: output was off, it would have been sent), "by_noback" (NoBack let
@@ -192,7 +194,9 @@ def key_log(series):
                     continue
                 row.update(what="up", by_noback=base == NOBACK_UP)
             elif kind in QUIET:
-                row.update(sent=True)  # nothing was to be sent: NoBack or Rebound kept the bind quiet
+                row.update(
+                    sent=True
+                )  # nothing was to be sent: NoBack, Rebound or Pass Wait kept the bind quiet
             rows.append(row)
     rows.sort(key=lambda r: (r["t"], r["order"], r["bind"]))
     for before, row in zip(rows, rows[1:]):
@@ -258,7 +262,7 @@ def summary(samples, events):
     low = min(min(v for _t, v in samples), 0.0) * 100
     parts = [f"Peak +{high:.0f}%, −{abs(low):.0f}%"]
     counts = {}
-    held = settled = 0
+    held = settled = passed = 0
     words = {DOWN: "pressed", TAP: "tapped", MACRO: "played"}
     for event in events:
         kind, index = event[1], event[2]
@@ -267,6 +271,8 @@ def summary(samples, events):
             held += 1
         elif kind == REBOUND_HELD:
             settled += 1
+        elif kind == PASS_HELD:
+            passed += 1
         elif base in words:
             key = (index, is_unsent(kind), words[base])
             counts[key] = counts.get(key, 0) + 1
@@ -276,6 +282,8 @@ def summary(samples, events):
         parts.append(f"NoBack held {held}×")
     if settled:
         parts.append(f"Rebound held {settled}×")
+    if passed:
+        parts.append(f"Pass Wait held {passed}×")
     return " · ".join(parts)
 
 

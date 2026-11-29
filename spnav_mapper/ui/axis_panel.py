@@ -19,9 +19,10 @@ from PyQt6.QtWidgets import (
 )
 
 from .. import bind_copy
-from ..axis_history import DOWN, HELD, MACRO, NOBACK_UP, REBOUND_HELD, TAP, UP, unsent
+from ..axis_history import DOWN, HELD, MACRO, NOBACK_UP, PASS_HELD, REBOUND_HELD, TAP, UP, unsent
 from ..keyboard_io import combo_to_text, send_combo
 from ..macros import MacroRun, normalize_macro, step_text
+from ..pass_wait import PASS_MS_CHOICES, PASS_MS_DEFAULT, PASS_MS_RECOMMENDED, clamp_pass_ms, pass_text
 from ..settings import BINDS_PER_AXIS
 from ..settle import (
     SETTLE_MS_CHOICES,
@@ -164,6 +165,20 @@ REBOUND_OFF_TIP = (
 REBOUND_UNUSED_TIP = (
     "Rebound is for a Tick bind and for a bind with NoBack on: this bind has no use for it.\n\n" + REBOUND_TIP
 )
+
+# v108.211: Pass Wait, per bind (the Bind button's right-click menu; pass_wait.py).
+PASS_TIP = (
+    "Pass Wait: when its band is reached, this bind waits this long before it starts. If the push "
+    "reaches a higher bind on the same side first, this bind sends nothing for that push.\n"
+    "So a push straight through to prone does not send crouch on the way. A push that stops in "
+    "this bind's band starts it this much later; a brush through it shorter than the wait sends nothing."
+)
+PASS_OFF_TIP = (
+    f"Pass Wait is off for this bind: it starts as soon as its band is reached. Recommended starting "
+    f"point: {PASS_MS_RECOMMENDED} ms.\n\n" + PASS_TIP
+)
+PASS_UNUSED_TIP = "Pass Wait is not for a Tick bind (it taps on the crossing itself).\n\n" + PASS_TIP
+PASS_NO_DIR_TIP = "Choose a Bind Dir first: Pass Wait waits for a higher bind on that side.\n\n" + PASS_TIP
 
 
 def _covers(direction, side):
@@ -402,6 +417,9 @@ class AxisPanel(QGroupBox):
                 "tap_ms": TAP_MS_DEFAULT,
                 "min_hold_ms": HOLD_MS_DEFAULT,
                 "settle_ms": SETTLE_MS_DEFAULT,
+                "pass_ms": PASS_MS_DEFAULT,
+                "pass_since": 0.0,
+                "pass_skip": False,
                 "enabled": True,
                 "last_on_ts": 0.0,
                 "dead": self.dead,
@@ -830,10 +848,14 @@ class AxisPanel(QGroupBox):
                 if settle_ms
                 else "Rebound: Off"
             )
+        if self._pass_used(b) and self._pass_ms(b):  # v108.211
+            lines.append(
+                f"Pass Wait: {self._pass_ms(b)} ms (sends nothing when a push reaches a higher bind first)"
+            )
         lines.append(
             "Right-click: Bind Enabled, Rebound, Copy, Paste, Edit macro, Reset axis"
             if tick
-            else "Right-click: Bind Enabled, NoBack, Rebound, Copy, Paste, Edit macro, Reset axis"
+            else "Right-click: Bind Enabled, NoBack, Rebound, Pass Wait, Copy, Paste, Edit macro, Reset axis"
         )
         self.slot_btns[idx].setToolTip("\n".join(lines))
         self.slot_btns[idx].setText(label)
@@ -945,6 +967,9 @@ class AxisPanel(QGroupBox):
                 tap_ms=self._profile_tap_ms(),
                 min_hold_ms=HOLD_MS_DEFAULT,
                 settle_ms=SETTLE_MS_DEFAULT,
+                pass_ms=PASS_MS_DEFAULT,
+                pass_since=0.0,
+                pass_skip=False,
                 enabled=True,
                 last_on_ts=0.0,
                 direction="Full",
@@ -981,7 +1006,7 @@ class AxisPanel(QGroupBox):
     # history marks what they would have sent.
     _dry = False
     _dry_states = None
-    DRY_STATE = ("active", "last_on_ts", "last_tap")
+    DRY_STATE = ("active", "last_on_ts", "last_tap", "pass_since", "pass_skip")
     # v108.160: "held by NoBack" is marked only where NoBack changed what was
     # sent. A third run, on copies with NoBack left out (sending nothing,
     # recording nothing), shows which binds would have started; a bind that
@@ -1183,11 +1208,29 @@ class AxisPanel(QGroupBox):
             )
             action.triggered.connect(lambda _checked=False, value=ms: self._set_bind_settle(idx, value))
             choices.append((ms, action))
+        # v108.211: Pass Wait: a push that goes on to a higher bind skips this one.
+        passing = menu.addMenu("Pass Wait")
+        passing.setToolTipsVisible(True)
+        pass_group = QActionGroup(passing)
+        pass_group.setExclusive(True)
+        pass_choices = []
+        for ms in PASS_MS_CHOICES:
+            action = passing.addAction(pass_text(ms))
+            action.setCheckable(True)
+            pass_group.addAction(action)
+            action.setToolTip(
+                "No wait: the bind starts as soon as its band is reached."
+                if ms == 0
+                else f"Wait {ms} ms; send nothing if a higher bind on this side is reached first."
+                + (" The recommended starting point." if ms == PASS_MS_RECOMMENDED else "")
+            )
+            action.triggered.connect(lambda _checked=False, value=ms: self._set_bind_pass(idx, value))
+            pass_choices.append((ms, action))
         # v108.181: copy all of this bind's settings and its comment; paste them into another.
         copy_item = menu.addAction("Copy")
         copy_item.setToolTip(
             "Copy all of this bind's settings and its comment: keys, Bind Dir, Mode, Min%, Max%, DZone, "
-            "Tap Dwell, Min Hold, NoBack, Rebound and macro.\n"
+            "Tap Dwell, Min Hold, NoBack, Rebound, Pass Wait and macro.\n"
             "Paste them into any bind: of this axis, of another axis, or of another profile after loading it."
         )
         copy_item.triggered.connect(lambda _checked=False: self._copy_bind(idx))
@@ -1233,6 +1276,20 @@ class AxisPanel(QGroupBox):
             rebound.menuAction().setEnabled(used)
             for ms, action in choices:
                 action.setChecked(ms == current)
+            waiting, usable = self._pass_ms(bind), self._pass_used(bind)
+            passing.setTitle(f"Pass Wait: {pass_text(waiting)}")
+            passing.menuAction().setEnabled(usable)
+            passing.menuAction().setToolTip(
+                PASS_TIP
+                if usable and waiting
+                else PASS_OFF_TIP
+                if usable
+                else PASS_UNUSED_TIP
+                if bind.get("mode") == TICK_MODE
+                else PASS_NO_DIR_TIP
+            )
+            for ms, action in pass_choices:
+                action.setChecked(ms == waiting)
             for side, action in noback:
                 action.setChecked(bool(bind.get(NOBACK_KEYS[side])))
             enabled_item.setChecked(bind_enabled(bind))
@@ -1254,6 +1311,7 @@ class AxisPanel(QGroupBox):
         if font is not None:
             menu.setFont(font)
             rebound.setFont(font)
+            passing.setFont(font)
         keep_open(self, menu)
         autoclose_popup(menu)
         self._bind_menu = menu  # kept alive while it is open
@@ -1363,6 +1421,9 @@ class AxisPanel(QGroupBox):
             tap_ms=clamp_tap_ms(b.get("tap_ms"), self._profile_tap_ms()),
             min_hold_ms=clamp_hold_ms(b.get("min_hold_ms")),
             settle_ms=clamp_settle_ms(b.get("settle_ms")),
+            pass_ms=clamp_pass_ms(b.get("pass_ms")),
+            pass_since=0.0,
+            pass_skip=False,
             macro=normalize_macro(b.get("macro")),
             macro_repeat=bool(b.get("macro_repeat", False)),
             comment=comment,
@@ -1386,6 +1447,13 @@ class AxisPanel(QGroupBox):
         self._edited()
         self.binds[idx]["settle_ms"] = clamp_settle_ms(ms)
         self._reset_settle()
+        self._refresh_slot_btn(idx, force=True)
+
+    def _set_bind_pass(self, idx, ms):
+        """Set one bind's Pass Wait (0: off); v108.211."""
+        self._edited()
+        b = self.binds[idx]
+        b.update(pass_ms=clamp_pass_ms(ms), pass_since=0.0, pass_skip=False)
         self._refresh_slot_btn(idx, force=True)
 
     def _refresh_bind_lines(self, idx):
@@ -1683,6 +1751,60 @@ class AxisPanel(QGroupBox):
             del guards[key]  # a bind that no longer uses Rebound starts afresh
         return frozenset(held)
 
+    # ------------------------------------------------------------------
+    # Pass Wait (v108.211): a push that goes on to a higher bind skips this one (pass_wait.py).
+    # ------------------------------------------------------------------
+    @staticmethod
+    def _pass_ms(bind):
+        """A bind's Pass Wait in ms (0: off)."""
+        return clamp_pass_ms(bind.get("pass_ms"))
+
+    @staticmethod
+    def _pass_used(bind):
+        """True when Pass Wait can apply to the bind: it has a Bind Dir and is not a Tick."""
+        return bind.get("mode") != TICK_MODE and bool(DIRECTION_SIDES.get(bind.get("direction"), ""))
+
+    def _pass_gate(self, idx, b, in_band, side, cur_abs_pct, allow):
+        """Whether bind `idx`, not running, may start now; its band is reached when `in_band`.
+
+        Without a Pass Wait (or with nothing above it on this side) it may
+        start as soon as its band is reached. With one, it waits that long;
+        a higher band reached meanwhile skips it until the axis has gone back
+        below its band (less the hysteresis).
+        """
+        wait = self._pass_ms(b)
+        if not wait or not self._pass_used(b):
+            return in_band
+        start = self._bind_minimum(b)
+        if not in_band:
+            b["pass_since"] = 0.0
+            if (
+                side is None
+                or not _covers(b.get("direction"), side)
+                or cur_abs_pct < max(0, start - self._hys())
+            ):
+                b["pass_skip"] = False  # back below its band: the next push is a new one
+            return False
+        if b.get("pass_skip"):
+            return False
+        higher = [reached for above, reached in self._noback_bands(side) if above > start]
+        if not higher:
+            return True  # nothing above it to wait for
+        if any(reached(cur_abs_pct) for reached in higher):
+            b["pass_since"], b["pass_skip"] = 0.0, True
+            if not self._free and (self._dry or allow):
+                self._record(idx, PASS_HELD)
+            return False
+        now = time.perf_counter()
+        since = b.get("pass_since") or 0.0
+        if not since:
+            b["pass_since"] = now
+            return False
+        if (now - since) * 1000.0 >= wait:
+            b["pass_since"] = 0.0
+            return True
+        return False
+
     def _bind_minimum(self, bind):
         """Where a bind starts: its DZone% plus Min%, capped at 100."""
         return max(0, min(100, int(bind.get('dead', self.dead)) + int(bind['min'])))
@@ -1744,9 +1866,15 @@ class AxisPanel(QGroupBox):
         # if its band were not entered (the spring's bounce after a higher band).
         if in_range and not b["active"] and not self._free and idx in self._settle_held:
             in_range = False
-        if not allow and in_range and output:
+        # v108.211: Pass Wait: a bind not running starts once it has waited (or
+        # never, when the push reaches a higher bind first). The button still
+        # lights as soon as its band is reached.
+        shown = in_range
+        if not b["active"]:
+            in_range = self._pass_gate(idx, b, in_range, side, cur_abs_pct, allow)
+        if not allow and shown and output:
             self._pulse_bind_button(idx)
-        self._refresh_slot_btn(idx, in_range=in_range)
+        self._refresh_slot_btn(idx, in_range=shown)
         if not (allow and output):
             if mode == MACRO_MODE:
                 # Not allowed now (Target off, another window in front): stop at once.
@@ -1903,6 +2031,7 @@ class AxisPanel(QGroupBox):
             ):
                 send_combo(b["combo"], False, status_callback=self._status_cb)
             b["active"] = False
+            b["pass_since"], b["pass_skip"] = 0.0, False  # v108.211
             self._refresh_slot_btn(i, in_range=False, force=True)
         self._last_side, self._last_pct = None, 0.0
 
@@ -2142,6 +2271,8 @@ class AxisPanel(QGroupBox):
             bc["noback_minus"] = bool(b.get("noback_minus"))
             if self._settle_used(b):  # v108.177: its Rebound time
                 bc["settle_ms"] = self._settle_ms(b)
+            if self._pass_ms(b):  # v108.211: its Pass Wait (left out when off)
+                bc["pass_ms"] = self._pass_ms(b)
             if not bind_enabled(b):  # v108.183: only a bind that is switched off says so
                 bc["enabled"] = False
             bc["dead"] = int(b.get("dead", self.dead))
@@ -2182,6 +2313,10 @@ class AxisPanel(QGroupBox):
                         min_hold_ms=clamp_hold_ms(s.get("min_hold_ms")),
                         # v108.177: older profiles have no Rebound time: the default.
                         settle_ms=clamp_settle_ms(s.get("settle_ms")),
+                        # v108.211: older profiles have no Pass Wait: off.
+                        pass_ms=clamp_pass_ms(s.get("pass_ms")),
+                        pass_since=0.0,
+                        pass_skip=False,
                         enabled=bool(s.get("enabled", True)),  # v108.183
                         macro=normalize_macro(s.get("macro")),
                         macro_repeat=bool(s.get("macro_repeat", False)),
@@ -2205,6 +2340,9 @@ class AxisPanel(QGroupBox):
                     tap_ms=self._profile_tap_ms(),
                     min_hold_ms=HOLD_MS_DEFAULT,
                     settle_ms=SETTLE_MS_DEFAULT,
+                    pass_ms=PASS_MS_DEFAULT,
+                    pass_since=0.0,
+                    pass_skip=False,
                     enabled=True,
                     active=False,
                     last_tap=0.0,

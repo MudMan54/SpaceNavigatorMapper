@@ -128,6 +128,7 @@ def bind_table(binds, dead, key_text, profile_tap_ms=45, fired=None):
             tap_ms = int(profile_tap_ms)
         hold_ms = int(bind.get("min_hold_ms") or 0)
         settle = int(bind.get("settle_ms") or 0)
+        passing = int(bind.get("pass_ms") or 0)  # v108.211: Pass Wait
         rows.append(
             {
                 "index": index,
@@ -146,6 +147,7 @@ def bind_table(binds, dead, key_text, profile_tap_ms=45, fired=None):
                 else "",
                 "noback": f"NoBack {' '.join(noback)}" if noback else "",
                 "rebound": f"{settle} ms" if settle and (tick or noback) else "",
+                "pass": f"{passing} ms" if passing and not tick and bind.get("direction") else "",
                 "on": "" if bind.get("enabled", True) else "switched off",
                 "fired": fired.get(index, ""),
                 "comment": str(bind.get("comment") or ""),
@@ -185,11 +187,17 @@ BIND_COLUMNS = (
     ("repeat", "Repeat every"),
     ("noback", "NoBack"),
     ("rebound", "Rebound"),
+    ("pass", "Pass Wait"),
     ("on", "Enabled"),
     ("fired", "In this capture"),
     ("comment", "Comment"),
 )
-OPTIONAL_COLUMNS = ("repeat", "rebound", "on")  # left out of the table when no bind of the axis has one
+OPTIONAL_COLUMNS = (
+    "repeat",
+    "rebound",
+    "pass",
+    "on",
+)  # left out of the table when no bind of the axis has one
 
 
 def bind_columns(rows):
@@ -356,7 +364,7 @@ def report_html(meta, axes):
     out.append(
         "<p class='dim'>White line: the axis. Dashed: +100% (green), 0 (blue), −100% (red). Dotted, in each "
         "bind's colour: where the bind starts. Dots: keys, filled when sent, hollow when not sent "
-        "(output was off) or held back by NoBack or Rebound (light)."
+        "(output was off) or held back by NoBack, Rebound or Pass Wait (light)."
         + (f" The samples are in {esc(meta['csv'])}." if meta.get("csv") else "")
         + "</p>"
     )

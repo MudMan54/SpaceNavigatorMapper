@@ -5,6 +5,39 @@ with every update since. The user's README is the PDF reference manual,
 `spnav_mapper/resources/SpaceNavigator_Mapper_README.pdf`: right-click the
 "SpaceNavigator Mapper" title in the app to open it.
 
+## v108.211 — Pass Wait: no crouch on the way to prone
+
+Don's Axis History export (2026-11-29, ten pushes to prone) showed crouch (C,
+Hold, NoBack, from about 30%) going down on every push, 0 to 70 ms before prone
+(Ctrl, Hold, from 67%), twice in the same 16 ms sample: crouch's band runs up to
+100%, so every push to prone passes through it. Nothing fired after any return.
+Don chose the fix: "Build option 1".
+
+- **Pass Wait**, per bind, on the Bind button's right-click menu (after
+  Rebound): Off, 50, 80, 100 (recommended), 150, 200 or 300 ms. When the bind's
+  band is reached it waits that long before it starts. If the push reaches a
+  higher band on the same side meanwhile (any enabled bind starting above it,
+  a Tick too), the bind sends nothing for that push, until the axis has gone
+  back below its band. Staying in the band for the whole wait starts it then.
+  A brush through the band shorter than the wait sends nothing, so the
+  spring's short bounce stays quiet too. Crouching first and then going on to
+  prone works as before. Not for a Tick (ghosted), nor before a Bind Dir is
+  chosen; a bind with nothing above it starts at once. Off by default, so every
+  profile behaves as before until a time is chosen (`pass_ms` in the profile,
+  left out when off). Copy and Paste take it along. The button's tip says
+  "Pass Wait: 100 ms …" when it is on.
+- **Axis History**: *held by Pass Wait* (a hollow light dot) where a push went on
+  to a higher bind first, "Pass Wait held N×" in the summary line, in the keys'
+  list and the CSV; the export's settings table has a Pass Wait column.
+- New module `pass_wait.py`. Tests: Pass Wait cases (fast push, both bands in
+  one sample, a held crouch sent 112 ms after the band, a brush, the bounce,
+  crouch then prone, a bind with nothing above, a Tick, Press/Release, the
+  other side), Don's capture replayed with his timing (without Pass Wait it
+  sends what the capture shows; with 100 ms prone only on all ten pushes; 50 ms
+  lets his slowest push through), the History marks with output on and off,
+  the menu, saving and loading. Scripted sessions as v108.210's apart from the
+  menu's new item and the tips that name it.
+
 ## v108.210 — Exit from the tray ends the Mapper when it is hidden there
 
 Don, on v108.209, with a picture of the tray icon's menu: "If you close it to

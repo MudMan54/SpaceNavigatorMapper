@@ -1,7 +1,7 @@
 # SpaceNavigator Mapper — Full Editor README
 
 **Application:** SpaceNavigator Mapper (Windows / PyQt6)  
-**Version:** v108.210 (11/29/2026)  
+**Version:** v108.211 (11/29/2026)  
 **Purpose:** Map a 3Dconnexion SpaceNavigator's six motion axes and two hardware buttons to keyboard inputs.  
 **Interface covered:** the Full Editor, the application's only interface. Compact Mode was removed in v108.137.  
 **Logic by:** Don Muddiman  
@@ -38,7 +38,7 @@ SpaceNavigator Mapper reads a SpaceNavigator HID device and turns its motion and
 | **Button comments** | A short note (up to 28 characters) beside each hardware button; a longer note scrolls. **Button 1's row** starts where the **Profile:** button starts and ends where the Auto Load selector ends, in every Display size (v108.193): Button 1 and Button 2 keep their size, and the two comment boxes share the rest equally (before, each was as wide as an axis bind's comment). |
 | **Text size** | Target, Save/Reload, Save as, Load, Button 1, Button 2, the Auto Load selector (and its list), the target list, the Save/Reload prompt and every other window and menu the Mapper adds have the font of the menu bar's drop-downs (v108.193). |
 | **Axis panel border** | Shows the axis and its live value, such as `X: 0.42` or `Rz: −0.38`. The border blinks while the axis moves and no keys are being sent: with the Target off, and with it on while the Mapper itself is in front (it never types into itself), so in Manual On too. The axis moved the most blinks **green**, the other moving axes **blue**, which shows at a glance which axis a push really is (the puck rarely moves one axis alone). A Bind button whose band is reached blinks grey in step with the border, by the same rule. Right-click the border (or an empty spot in the panel) for **Axis History…**, which shows that axis among the others (see *Axis history*). |
-| **Bind #1 … #6** | Click to select a bind for Quick Bind; the label shows its keys. Its tip starts with the axis and the bind's direction (*Z axis, Bind #2: POS (+)*). Double-click to pick its key combination, or to edit its macro in Macro mode. Right-click for the bind's menu: **Bind Enabled** (switch the bind off and on), **NoBack** (for the way back: **NoBack −** on a POS bind, **NoBack +** on a NEG bind, both on a FULL bind; none on a Tick bind), **Rebound** (see *How Rebound works*), **Copy**, **Paste** and **Undo Paste** (see *The bind's menu*), **Edit macro…** and **Reset *axis* axis** (clears all six binds of the axis, each back to Full, Min 0%, Max 100% and DZone 5%). The menu opens beside the button, its left edge at the button's right edge, so the mouse pointer does not cover its check boxes; its text is the size of the menu bar's drop-downs. |
+| **Bind #1 … #6** | Click to select a bind for Quick Bind; the label shows its keys. Its tip starts with the axis and the bind's direction (*Z axis, Bind #2: POS (+)*). Double-click to pick its key combination, or to edit its macro in Macro mode. Right-click for the bind's menu: **Bind Enabled** (switch the bind off and on), **NoBack** (for the way back: **NoBack −** on a POS bind, **NoBack +** on a NEG bind, both on a FULL bind; none on a Tick bind), **Rebound** (see *How Rebound works*), **Pass Wait** (see *How Pass Wait works*), **Copy**, **Paste** and **Undo Paste** (see *The bind's menu*), **Edit macro…** and **Reset *axis* axis** (clears all six binds of the axis, each back to Full, Min 0%, Max 100% and DZone 5%). The menu opens beside the button, its left edge at the button's right edge, so the mouse pointer does not cover its check boxes; its text is the size of the menu bar's drop-downs. |
 | **Green line** (top of a Bind button) | The bind's Bind Dir: from the middle to the left for NEG, to the right for POS, both ways for Full; no line for [None]. |
 | **White line** (bottom of a Bind button) | The bind's NoBack, toward the way back, opposite the green Bind Dir line: from the middle to the left for NoBack − (a POS bind), to the right for NoBack + (a NEG bind), both ways for both (a FULL bind). |
 | **Amber dot** (an end of a Bind button) | The bind has a Rebound time: at the right end for POS, the left end for NEG, both ends for Full. While the pointer is over the Mapper it falls from the top and bounces on the bottom, lower each time, like a ball let go; otherwise it rests at the bottom. A button with the dot keeps blank space at both sides of its text, so the dot is clear of it. |
@@ -125,16 +125,29 @@ Let go of the puck from a high band and its spring throws it back through the ce
 
 Set it on the **lower** bind (crouch, in the example). Raise it if the bounce still gets through; lower it if a quick deliberate return feels held back. After a higher band, dipping below a lower Tick and pushing out again within the Rebound time does not tap it. **Axis History** marks each bounce that was kept quiet *held by Rebound* and counts them in its summary, so the time can be tuned by looking at a stroke. A bind with a Rebound time shows an amber dot at the end of its button.
 
+### How Pass Wait works
+
+A push to a high band passes through every lower band on the way. With crouch from 30% and prone from 67%, going prone sends crouch first, then prone: Don's Axis History of 2026-11-29 shows crouch going down on all ten pushes to prone, 0 to 70 ms before prone, twice in the same sample. The game gets crouch and prone almost together, and which one wins can look random.
+
+**Pass Wait** (v108.211) keeps a lower bind out of a push that goes on to a higher one. It is set **per bind**, for any bind with a Bind Dir that is not a Tick:
+
+1. Right-click the Bind button > **Pass Wait** and choose a time: 50 to 300 ms, or **Off**. It is off until you choose one. **100 ms** is the recommended starting point (Don's slowest push took 70 ms from crouch's band to prone's).
+2. When the bind's band is reached it does not start at once: it waits that long. If within that time the axis reaches a **higher** band on the same side (any enabled bind starting above it, a Tick too), the bind sends nothing for that push, and starts again only after the axis has gone back below its band.
+3. If the axis stays in the band for the whole wait without reaching a higher one, the bind starts then, that much later than without Pass Wait. A brush through the band shorter than the wait sends nothing, so the spring's short bounce after a release stays quiet too.
+
+Set it on the **lower** bind (crouch). Crouching first and then going on to prone works as before: crouch, once started, stays down with prone. A bind with nothing above it on its side starts at once. Copy and Paste take it along; it is saved in the profile (`pass_ms`; left out when off, so older profiles load with it off). **Axis History** marks each push it kept a bind out of *held by Pass Wait* and counts them in its summary; the export's settings table has a Pass Wait column when a bind has one.
+
 ### The bind's menu
 
-Right-click a Bind button. A click on an item with a check mark (Bind Enabled, NoBack, a Rebound time) changes it and leaves the menu open, so several can be set in one visit; the menu closes once the mouse has left it. An item that is ghosted does not apply to the bind as it is; its tip says why.
+Right-click a Bind button. A click on an item with a check mark (Bind Enabled, NoBack, a Rebound time, a Pass Wait) changes it and leaves the menu open, so several can be set in one visit; the menu closes once the mouse has left it. An item that is ghosted does not apply to the bind as it is; its tip says why.
 
 | Item | What it does |
 |---------|---------------------------------------------------|
 | **Bind Enabled** | Ticked: the bind works. Unticked, it is switched off: it keeps all its settings and its comment but sends nothing, and the other binds work as if it were not there (it is no band for their NoBack or Rebound). Switched off while it holds a key or plays a macro, it lets go at once. For trying a profile without one bind, or keeping a spare bind ready. |
 | **NoBack −** / **NoBack +** | See *How NoBack works*. |
 | **Rebound** | See *How Rebound works*. |
-| **Copy** | Takes all of the bind's settings (keys, Bind Dir, Mode, Min%, Max%, DZone, Tap Dwell, Min Hold, Repeat every, NoBack, Rebound, its macro, whether it is switched off) and its comment. The copy is the Mapper's own, not Windows' clipboard, and is kept while the Mapper runs. |
+| **Pass Wait** | See *How Pass Wait works*. Ghosted for a Tick bind and for a bind without a Bind Dir. |
+| **Copy** | Takes all of the bind's settings (keys, Bind Dir, Mode, Min%, Max%, DZone, Tap Dwell, Min Hold, Repeat every, NoBack, Rebound, Pass Wait, its macro, whether it is switched off) and its comment. The copy is the Mapper's own, not Windows' clipboard, and is kept while the Mapper runs. |
 | **Paste** | Replaces the bind with what was copied, comment included: a bind of the same axis, of another axis, or, after loading another profile, of that profile. It can be pasted any number of times. The bind lets go of its key first and starts from rest. Ghosted until a bind has been copied. |
 | **Undo Paste** | Takes the last paste back, from any bind's menu on any axis: the bind it went into is as it was before the paste, comment included (changes made to it after the paste go too). One step, once; loading that axis from a profile or resetting the axis leaves nothing to undo. |
 | **Edit macro…** | The bind's steps, in Macro mode. |
@@ -178,6 +191,7 @@ The keyboard picker offers ordinary keys, modifiers (Ctrl, Shift, Alt), function
 - **Export CSV/HTML** saves the whole 10 seconds of the axes shown (whatever the scroll bar shows), as two files with the name you give: a **CSV** of the samples and events (axis, time, value in percent, event, bind, key, and `held_ms`: at a key-up how long the key was down, at a tap its Tap Dwell), and beside it a **chart report** (`.html`, opens in any browser, nothing to install or fetch). The report has, for each axis shown, its graph over the 10 seconds with every dot labelled; a table of **every setting of that axis's binds** (key, Bind Dir, Mode, where it starts, Min% or Tick%, Max%, DZone, Tap Dwell, Min Hold, Repeat every, NoBack, Rebound, switched off, comment), the binds that fired highlighted with what they did; then **the keys in time order** with how long each was down, the axis at the press and at the key-up and the time since the key before; and at the top the profile, the Target, the profile's timing and its note. Paused, it exports what was frozen. It is the file to send when a key does not do what it should.
 - **Legend** shows or hides the explanation of the lines and dots under the graphs (hidden at first, to leave the graphs the room).
 - **Rebound** is marked like NoBack: a hollow light dot, *held by Rebound*, where a bind's Rebound time kept the spring's bounce from sending its key, and *Rebound held 2×* in the line under the graph.
+- **Pass Wait** (v108.211) the same way: *held by Pass Wait* where a push went on to a higher bind before a bind's Pass Wait was over, so that bind sent nothing, and *Pass Wait held 2×* in the line under the graph.
 - **The lines under the graphs** sum up each axis shown, for example *X: Peak +72%, −40% · Bind #1 pressed 1× · Bind #2 tapped 1× (not sent) · NoBack held 1× · NoBack: Bind #1 −*.
 - **The window** is attached to the editor (above), or, not attached, opens at 80% of the width and height of the Mapper's screen, centred; resize it as you like. The axes, the layout, the text size, Attach to editor, Legend and the window's own size are remembered for next time.
 
@@ -363,9 +377,9 @@ The editor's title bar has no maximize button; a maximize from the keyboard (Win
 
 <!-- BEGIN FUNCTION REFERENCE: written by tools/build_readme_pdf.py -->
 
-The inventory lists every **top-level function and class method** of the `spnav_mapper` package of v108.210, with its source line and purpose (the first line of its docstring). It is written by `tools/build_readme_pdf.py` from the source, so it stays complete when the code changes. An underscore prefix means an internal helper or event handler; it does not imply a user-visible control. Nested callbacks are not listed. Line numbers refer to v108.210 and change in later releases.
+The inventory lists every **top-level function and class method** of the `spnav_mapper` package of v108.211, with its source line and purpose (the first line of its docstring). It is written by `tools/build_readme_pdf.py` from the source, so it stays complete when the code changes. An underscore prefix means an internal helper or event handler; it does not imply a user-visible control. Nested callbacks are not listed. Line numbers refer to v108.211 and change in later releases.
 
-**1218 functions and methods in 62 modules.**
+**1224 functions and methods in 63 modules.**
 
 ### 8.1. Start-up, paths and preferences
 
@@ -1242,120 +1256,124 @@ The inventory lists every **top-level function and class method** of the `spnav_
 
 ### 8.5. Axis panels, key picker and macro editor
 
-#### `ui/axis_panel.py` — 108 functions
+#### `ui/axis_panel.py` — 112 functions
 
 <div class="functions">
 
 | Function / method                 | Line | Purpose                                                    |
 |-----------------------------------|-----:|------------------------------------------------------------|
-| `bind_enabled()` | 55 | False for a bind switched off on its menu (v108.183): it keeps its settings and sends nothing. |
-| `bind_has_output()` | 60 | True when the bind has something to send: its macro in Macro mode, else its key. |
-| `own_style()` | 94 | `declarations` for the widget itself only: ".QPushButton { ... }". |
-| `_tick_dir_ok()` | 106 | True when the axis value is on a side the Tick bind's direction allows (not at centre). |
-| `_set_ghost()` | 117 | Grey out (or restore) a Quick Bind control that the mode does not use. |
-| `_covers()` | 169 | True when a bind with `direction` works on axis side `side` ("+" or "-"). |
-| `bind_noback_from()` | 174 | A loaded bind's (NoBack +, NoBack -). |
-| `noback_on()` | 191 | True when `bind` has NoBack on axis side `side` and works on that side. |
-| `fit_noback_to_direction()` | 205 | Keep NoBack on the side(s) the bind has (v108.161). |
-| `chosen_noback_sides()` | 227 | The axis sides with NoBack on that the bind works on. |
-| `noback_names()` | 232 | The bind's NoBack as its menu names it: the direction of the way back ("-" for a POS bind). |
-| `_read_dead_value()` | 237 | Per-bind dead zone from profile data, accepting older field names. |
-| `_status_ignored()` | 248 | Key-sending status messages are not shown. |
-| `clamp_hold_ms()` | 313 | A Min Hold in ms, 0 to 500 (`default` for one that is not a number). |
-| `hold_text()` | 321 | 'Min Hold: 175ms', the width of three digits. |
-| `clamp_tap_ms()` | 326 | A Tap Dwell in ms, 0 to 200 (`default` for one that is not a number). |
-| `tap_text()` | 334 | 'Tap Dwell: 45ms', the width of three digits. |
-| `give_tip()` | 339 | Set `widget`'s hover tip and keep it to restore after a Tick-mode note. |
-| `step_glyph_px()` | 352 | The pixel size of a − / + glyph in a button `side` pixels square. |
-| `step_buttons()` | 357 | The red − and green + buttons beside Min%, Max% and DZone. |
-| `AxisPanel.__init__()` | 382 | Create an axis panel with six binds and its Quick Bind editor. |
-| `AxisPanel.eventFilter()` | 449 | Re-align the bind rows after the panel is shown, moved or resized. |
-| `AxisPanel._align_bind_rows()` | 462 | Make the bind rows end where the Quick Bind Mode box ends. |
-| `AxisPanel._build_ui()` | 475 | Lay out the Bind buttons, comments and the Quick Bind editor. |
-| `AxisPanel._change_dead()` | 730 | Step the selected bind's DZone% up or down. |
-| `AxisPanel._change_tap()` | 738 | Step the selected bind's Tap Dwell (0-200 ms); in Hold mode, its Min Hold (0-500 ms). |
-| `AxisPanel._bind_hold_ms()` | 752 | A bind's Min Hold in ms (0: none of its own). |
-| `AxisPanel._held_ms()` | 757 | How long a Hold bind's key has been down, in ms. |
-| `AxisPanel._hold_kept()` | 762 | True while a Hold bind's own Min Hold still keeps its key down (v108.187). |
-| `AxisPanel._bind_tap_ms()` | 767 | A bind's Tap Dwell (the profile's when it has none). |
-| `AxisPanel._profile_tap_ms()` | 771 | The profile's Tap Dwell: the one a bind without its own gets. |
-| `AxisPanel._change_max()` | 775 | Step the selected bind's Max% (0-100). |
-| `AxisPanel._refresh_slot_btn()` | 786 | Update a Bind button's label, colours and Bind Dir/NoBack lines. |
-| `AxisPanel._slot_style()` | 847 | The Bind button's stylesheet: selected, bound or empty. |
-| `AxisPanel._on_qb_play_change()` | 859 | Store the Macro Play choice (Once or Repeat). |
-| `AxisPanel._sync_mode_groups()` | 868 | Show the Play row for Macro, and the repeat row for Press/Repeat or a repeating macro. |
-| `AxisPanel._on_qb_repeat_change()` | 880 | Store the Repeat every (ms) choice. |
-| `AxisPanel._refresh_repeat_note()` | 889 | v108.167: say so when the Tap Dwell makes Press/Repeat tap less often than Repeat every. |
-| `AxisPanel._open_picker_for()` | 909 | Double-click: open the key picker, or the macro editor in Macro mode. |
-| `AxisPanel.reset_axis()` | 931 | Clear every bind of the axis back to the defaults. |
-| `AxisPanel._on_comment_change()` | 968 | Store a bind's comment as it is typed. |
-| `AxisPanel._edited()` | 972 | v108.171: the profile was changed here; in Auto Load the window offers Manual On. |
-| `AxisPanel._starts_action()` | 996 | True when `kind` starts what bind `idx` does (a press, a tap, a macro; a Release-only release). |
-| `AxisPanel._record()` | 1002 | Axis history: note what bind `idx` just did (when recording); in a dry run, as not sent. |
-| `AxisPanel._send_combo()` | 1017 | Press or release a bind's combo (nothing in a dry run). |
-| `AxisPanel._keep_dry_states()` | 1022 | Output allowed: the dry run starts from the binds' own states when output goes off. |
-| `AxisPanel._copy_run()` | 1026 | Run every bind on copies of `states`, sending nothing; returns the copies' new states. |
-| `AxisPanel._dry_run()` | 1039 | Output off: run every bind on a copy of its state, sending nothing, recording what it would send. |
-| `AxisPanel._mark_noback_holds()` | 1043 | Run the binds without NoBack (on copies); mark each that would have started but did not. |
-| `AxisPanel.contextMenuEvent()` | 1061 | Right-click the panel (its border or an empty spot): Axis History… for this axis. |
-| `AxisPanel._show_value()` | 1075 | The axis name and its value, in the panel's border. |
-| `AxisPanel._reset_and_blink()` | 1079 | Flash the panel border amber to confirm, then reset the axis. |
-| `AxisPanel._is_top_axis()` | 1092 | True when this axis is the one moved the most just now (v108.184). |
-| `AxisPanel._toggle_motion_flash()` | 1096 | Blink the panel border while the axis moves and no keys are being sent. |
-| `AxisPanel._stop_motion_flash()` | 1114 | Stop the motion blink and restore the border (and the Bind buttons blinking with it). |
-| `AxisPanel._show_bind_menu()` | 1123 | Right-click on a Bind button: NoBack and Edit macro for the bind, Reset for the axis. |
-| `AxisPanel._bind_menu_position()` | 1262 | Where Bind button `idx`'s menu opens: its left edge at the button's right edge, level with its top. |
-| `AxisPanel._set_bind_noback()` | 1270 | Turn NoBack on or off for one bind, for the way back from axis side `side`. |
-| `AxisPanel._set_bind_enabled()` | 1278 | Switch a bind on or off (v108.183). Off, it lets go of its key and stops its macro at once. |
-| `AxisPanel._stop_bind()` | 1291 | Stop what a bind is doing: release its held key, stop its macro. |
-| `AxisPanel._bind_name()` | 1303 | A bind's name for messages: "Z Bind #2". |
-| `AxisPanel._say()` | 1307 | Show a short message in the window's status bar (nothing without one). |
-| `AxisPanel._copy_bind()` | 1314 | Copy a bind's settings and its comment (v108.181). |
-| `AxisPanel._paste_bind()` | 1319 | Replace a bind's settings and its comment with the copied bind's (v108.181). |
-| `AxisPanel._undo_paste()` | 1334 | Put the bind the last paste went into back as it was (v108.182). It may be another axis's. |
-| `AxisPanel._put_bind()` | 1348 | Give a bind these settings and this comment (a paste, or its undo). |
-| `AxisPanel._set_bind_settle()` | 1384 | Set one bind's Rebound time (0: off). |
-| `AxisPanel._refresh_bind_lines()` | 1391 | The Bind button's lines: green along the top for its Bind Dir, white along the bottom for its NoBack, toward the way back (v108.161: the opposite of the green: left for a POS bind). |
-| `AxisPanel._dir_char()` | 1430 | '+' or '-' for the side of the axis value; None at centre. |
-| `AxisPanel._hys()` | 1434 | Hysteresis percentage used when leaving a band. |
-| `AxisPanel._min_hold_ms()` | 1438 | The profile's short guard for a Hold bind without a Min Hold of its own (60 ms). |
-| `AxisPanel._hold_ignore_max()` | 1447 | True when Hold binds keep holding beyond Max%. |
-| `AxisPanel._macro_runs()` | 1454 | The macro runs of this panel, keyed by bind index. |
-| `AxisPanel._macro_running()` | 1461 | True while the bind's macro is playing (never in a dry run). |
-| `AxisPanel._start_macro()` | 1468 | Play bind `idx`'s macro unless it is still playing. True when it started (a dry run plays nothing). |
-| `AxisPanel.stop_macros()` | 1486 | Stop playing macros (one bind's, or all) and release the keys they hold. |
-| `AxisPanel.set_macro()` | 1496 | The editor's Save: the bind's new steps. |
-| `AxisPanel._open_macro_editor()` | 1503 | Open the macro editor for a bind and store the saved steps. |
-| `AxisPanel._send_tap()` | 1514 | Press a combo and release it after its Tap Dwell (0-200 ms). |
-| `AxisPanel._taps()` | 1527 | The window's TapSender, shared by its axes (made by the first one that taps). |
-| `AxisPanel._dir_ok()` | 1539 | True when the axis value is on a side the bind's direction allows. |
-| `AxisPanel._reset_noback()` | 1547 | Forget the NoBack side and highest band reached. |
-| `AxisPanel._noback_bands()` | 1555 | (start, reached_at(magnitude)) for every mapped bind on this side. |
-| `AxisPanel._advance_noback()` | 1576 | Remember the highest mapped band reached during this excursion. |
-| `AxisPanel._side_has_noback()` | 1603 | True when a mapped bind has NoBack on this side. |
-| `AxisPanel._noback_blocks()` | 1607 | True when NoBack must keep a bind starting at ``start`` quiet. |
-| `AxisPanel._settle_ms()` | 1626 | A bind's Rebound time in ms (0: off). |
-| `AxisPanel._settle_used()` | 1631 | True when Rebound applies to the bind: a Tick, or NoBack on (on `side`, or on a side it has). |
-| `AxisPanel._band_start()` | 1637 | Where the bind starts: its Tick%, or its DZone% plus Min%. |
-| `AxisPanel._reset_settle()` | 1641 | Forget every bind's Rebound state. |
-| `AxisPanel._advance_settle()` | 1646 | Take a new sample for every bind's rebound settle guard; the binds to keep quiet now. |
-| `AxisPanel._bind_minimum()` | 1686 | Where a bind starts: its DZone% plus Min%, capped at 100. |
-| `AxisPanel._tick_threshold()` | 1691 | The Tick% at which a Tick bind fires. |
-| `AxisPanel._process_bind()` | 1698 | Run one bind's mode (Hold, taps, repeat, macro) for a new axis value. |
-| `AxisPanel.update_val()` | 1842 | Take a new axis value: update the display, NoBack and every bind. |
-| `AxisPanel.clear_keys()` | 1890 | Release held keys, stop macros and clear active states. |
-| `AxisPanel._pulse_bind_button()` | 1917 | Note that a bind's band is reached while no keys are being sent: its button blinks. |
-| `AxisPanel._show_band_blink()` | 1925 | Give a Bind button its blink's grey, or its own style back. |
-| `AxisPanel._update_band_blink()` | 1932 | After a tick: start the blink of the binds whose band is now reached, end it for the others. |
-| `AxisPanel._process_one()` | 1948 | Run one bind for a new axis value: Tick here, every other mode in _process_bind. |
-| `AxisPanel._load_selected_into_qb()` | 1985 | Show the selected bind in Quick Bind: Bind Dir, Mode, Play, Repeat and values. |
-| `AxisPanel._select_slot()` | 2009 | Select a bind (click on its Bind button) and show it in Quick Bind. |
-| `AxisPanel._qb_changed()` | 2017 | Store Bind Dir and Mode from Quick Bind into the selected bind. |
-| `AxisPanel._change_min()` | 2031 | Step the selected bind's Min% (Tick% in Tick mode), 0-100. |
-| `AxisPanel._apply_selected_mode_ui()` | 2047 | Show the Quick Bind controls the selected mode uses (Tick%, Play, Repeat). |
-| `AxisPanel._keep_tap_label_width()` | 2103 | Room for the wider of "Tap Dwell: 200ms" and "Min Hold: 500ms", so the − / + beside the line do not move when the Mode changes what the line shows (v108.187). |
-| `AxisPanel.get_config()` | 2117 | Profile data for the axis: dead zone, selection and six binds. |
-| `AxisPanel.set_config()` | 2151 | Load an axis's profile data into its six binds and refresh the panel. |
+| `bind_enabled()` | 56 | False for a bind switched off on its menu (v108.183): it keeps its settings and sends nothing. |
+| `bind_has_output()` | 61 | True when the bind has something to send: its macro in Macro mode, else its key. |
+| `own_style()` | 95 | `declarations` for the widget itself only: ".QPushButton { ... }". |
+| `_tick_dir_ok()` | 107 | True when the axis value is on a side the Tick bind's direction allows (not at centre). |
+| `_set_ghost()` | 118 | Grey out (or restore) a Quick Bind control that the mode does not use. |
+| `_covers()` | 184 | True when a bind with `direction` works on axis side `side` ("+" or "-"). |
+| `bind_noback_from()` | 189 | A loaded bind's (NoBack +, NoBack -). |
+| `noback_on()` | 206 | True when `bind` has NoBack on axis side `side` and works on that side. |
+| `fit_noback_to_direction()` | 220 | Keep NoBack on the side(s) the bind has (v108.161). |
+| `chosen_noback_sides()` | 242 | The axis sides with NoBack on that the bind works on. |
+| `noback_names()` | 247 | The bind's NoBack as its menu names it: the direction of the way back ("-" for a POS bind). |
+| `_read_dead_value()` | 252 | Per-bind dead zone from profile data, accepting older field names. |
+| `_status_ignored()` | 263 | Key-sending status messages are not shown. |
+| `clamp_hold_ms()` | 328 | A Min Hold in ms, 0 to 500 (`default` for one that is not a number). |
+| `hold_text()` | 336 | 'Min Hold: 175ms', the width of three digits. |
+| `clamp_tap_ms()` | 341 | A Tap Dwell in ms, 0 to 200 (`default` for one that is not a number). |
+| `tap_text()` | 349 | 'Tap Dwell: 45ms', the width of three digits. |
+| `give_tip()` | 354 | Set `widget`'s hover tip and keep it to restore after a Tick-mode note. |
+| `step_glyph_px()` | 367 | The pixel size of a − / + glyph in a button `side` pixels square. |
+| `step_buttons()` | 372 | The red − and green + buttons beside Min%, Max% and DZone. |
+| `AxisPanel.__init__()` | 397 | Create an axis panel with six binds and its Quick Bind editor. |
+| `AxisPanel.eventFilter()` | 467 | Re-align the bind rows after the panel is shown, moved or resized. |
+| `AxisPanel._align_bind_rows()` | 480 | Make the bind rows end where the Quick Bind Mode box ends. |
+| `AxisPanel._build_ui()` | 493 | Lay out the Bind buttons, comments and the Quick Bind editor. |
+| `AxisPanel._change_dead()` | 748 | Step the selected bind's DZone% up or down. |
+| `AxisPanel._change_tap()` | 756 | Step the selected bind's Tap Dwell (0-200 ms); in Hold mode, its Min Hold (0-500 ms). |
+| `AxisPanel._bind_hold_ms()` | 770 | A bind's Min Hold in ms (0: none of its own). |
+| `AxisPanel._held_ms()` | 775 | How long a Hold bind's key has been down, in ms. |
+| `AxisPanel._hold_kept()` | 780 | True while a Hold bind's own Min Hold still keeps its key down (v108.187). |
+| `AxisPanel._bind_tap_ms()` | 785 | A bind's Tap Dwell (the profile's when it has none). |
+| `AxisPanel._profile_tap_ms()` | 789 | The profile's Tap Dwell: the one a bind without its own gets. |
+| `AxisPanel._change_max()` | 793 | Step the selected bind's Max% (0-100). |
+| `AxisPanel._refresh_slot_btn()` | 804 | Update a Bind button's label, colours and Bind Dir/NoBack lines. |
+| `AxisPanel._slot_style()` | 869 | The Bind button's stylesheet: selected, bound or empty. |
+| `AxisPanel._on_qb_play_change()` | 881 | Store the Macro Play choice (Once or Repeat). |
+| `AxisPanel._sync_mode_groups()` | 890 | Show the Play row for Macro, and the repeat row for Press/Repeat or a repeating macro. |
+| `AxisPanel._on_qb_repeat_change()` | 902 | Store the Repeat every (ms) choice. |
+| `AxisPanel._refresh_repeat_note()` | 911 | v108.167: say so when the Tap Dwell makes Press/Repeat tap less often than Repeat every. |
+| `AxisPanel._open_picker_for()` | 931 | Double-click: open the key picker, or the macro editor in Macro mode. |
+| `AxisPanel.reset_axis()` | 953 | Clear every bind of the axis back to the defaults. |
+| `AxisPanel._on_comment_change()` | 993 | Store a bind's comment as it is typed. |
+| `AxisPanel._edited()` | 997 | v108.171: the profile was changed here; in Auto Load the window offers Manual On. |
+| `AxisPanel._starts_action()` | 1021 | True when `kind` starts what bind `idx` does (a press, a tap, a macro; a Release-only release). |
+| `AxisPanel._record()` | 1027 | Axis history: note what bind `idx` just did (when recording); in a dry run, as not sent. |
+| `AxisPanel._send_combo()` | 1042 | Press or release a bind's combo (nothing in a dry run). |
+| `AxisPanel._keep_dry_states()` | 1047 | Output allowed: the dry run starts from the binds' own states when output goes off. |
+| `AxisPanel._copy_run()` | 1051 | Run every bind on copies of `states`, sending nothing; returns the copies' new states. |
+| `AxisPanel._dry_run()` | 1064 | Output off: run every bind on a copy of its state, sending nothing, recording what it would send. |
+| `AxisPanel._mark_noback_holds()` | 1068 | Run the binds without NoBack (on copies); mark each that would have started but did not. |
+| `AxisPanel.contextMenuEvent()` | 1086 | Right-click the panel (its border or an empty spot): Axis History… for this axis. |
+| `AxisPanel._show_value()` | 1100 | The axis name and its value, in the panel's border. |
+| `AxisPanel._reset_and_blink()` | 1104 | Flash the panel border amber to confirm, then reset the axis. |
+| `AxisPanel._is_top_axis()` | 1117 | True when this axis is the one moved the most just now (v108.184). |
+| `AxisPanel._toggle_motion_flash()` | 1121 | Blink the panel border while the axis moves and no keys are being sent. |
+| `AxisPanel._stop_motion_flash()` | 1139 | Stop the motion blink and restore the border (and the Bind buttons blinking with it). |
+| `AxisPanel._show_bind_menu()` | 1148 | Right-click on a Bind button: NoBack and Edit macro for the bind, Reset for the axis. |
+| `AxisPanel._bind_menu_position()` | 1320 | Where Bind button `idx`'s menu opens: its left edge at the button's right edge, level with its top. |
+| `AxisPanel._set_bind_noback()` | 1328 | Turn NoBack on or off for one bind, for the way back from axis side `side`. |
+| `AxisPanel._set_bind_enabled()` | 1336 | Switch a bind on or off (v108.183). Off, it lets go of its key and stops its macro at once. |
+| `AxisPanel._stop_bind()` | 1349 | Stop what a bind is doing: release its held key, stop its macro. |
+| `AxisPanel._bind_name()` | 1361 | A bind's name for messages: "Z Bind #2". |
+| `AxisPanel._say()` | 1365 | Show a short message in the window's status bar (nothing without one). |
+| `AxisPanel._copy_bind()` | 1372 | Copy a bind's settings and its comment (v108.181). |
+| `AxisPanel._paste_bind()` | 1377 | Replace a bind's settings and its comment with the copied bind's (v108.181). |
+| `AxisPanel._undo_paste()` | 1392 | Put the bind the last paste went into back as it was (v108.182). It may be another axis's. |
+| `AxisPanel._put_bind()` | 1406 | Give a bind these settings and this comment (a paste, or its undo). |
+| `AxisPanel._set_bind_settle()` | 1445 | Set one bind's Rebound time (0: off). |
+| `AxisPanel._set_bind_pass()` | 1452 | Set one bind's Pass Wait (0: off); v108.211. |
+| `AxisPanel._refresh_bind_lines()` | 1459 | The Bind button's lines: green along the top for its Bind Dir, white along the bottom for its NoBack, toward the way back (v108.161: the opposite of the green: left for a POS bind). |
+| `AxisPanel._dir_char()` | 1498 | '+' or '-' for the side of the axis value; None at centre. |
+| `AxisPanel._hys()` | 1502 | Hysteresis percentage used when leaving a band. |
+| `AxisPanel._min_hold_ms()` | 1506 | The profile's short guard for a Hold bind without a Min Hold of its own (60 ms). |
+| `AxisPanel._hold_ignore_max()` | 1515 | True when Hold binds keep holding beyond Max%. |
+| `AxisPanel._macro_runs()` | 1522 | The macro runs of this panel, keyed by bind index. |
+| `AxisPanel._macro_running()` | 1529 | True while the bind's macro is playing (never in a dry run). |
+| `AxisPanel._start_macro()` | 1536 | Play bind `idx`'s macro unless it is still playing. True when it started (a dry run plays nothing). |
+| `AxisPanel.stop_macros()` | 1554 | Stop playing macros (one bind's, or all) and release the keys they hold. |
+| `AxisPanel.set_macro()` | 1564 | The editor's Save: the bind's new steps. |
+| `AxisPanel._open_macro_editor()` | 1571 | Open the macro editor for a bind and store the saved steps. |
+| `AxisPanel._send_tap()` | 1582 | Press a combo and release it after its Tap Dwell (0-200 ms). |
+| `AxisPanel._taps()` | 1595 | The window's TapSender, shared by its axes (made by the first one that taps). |
+| `AxisPanel._dir_ok()` | 1607 | True when the axis value is on a side the bind's direction allows. |
+| `AxisPanel._reset_noback()` | 1615 | Forget the NoBack side and highest band reached. |
+| `AxisPanel._noback_bands()` | 1623 | (start, reached_at(magnitude)) for every mapped bind on this side. |
+| `AxisPanel._advance_noback()` | 1644 | Remember the highest mapped band reached during this excursion. |
+| `AxisPanel._side_has_noback()` | 1671 | True when a mapped bind has NoBack on this side. |
+| `AxisPanel._noback_blocks()` | 1675 | True when NoBack must keep a bind starting at ``start`` quiet. |
+| `AxisPanel._settle_ms()` | 1694 | A bind's Rebound time in ms (0: off). |
+| `AxisPanel._settle_used()` | 1699 | True when Rebound applies to the bind: a Tick, or NoBack on (on `side`, or on a side it has). |
+| `AxisPanel._band_start()` | 1705 | Where the bind starts: its Tick%, or its DZone% plus Min%. |
+| `AxisPanel._reset_settle()` | 1709 | Forget every bind's Rebound state. |
+| `AxisPanel._advance_settle()` | 1714 | Take a new sample for every bind's rebound settle guard; the binds to keep quiet now. |
+| `AxisPanel._pass_ms()` | 1758 | A bind's Pass Wait in ms (0: off). |
+| `AxisPanel._pass_used()` | 1763 | True when Pass Wait can apply to the bind: it has a Bind Dir and is not a Tick. |
+| `AxisPanel._pass_gate()` | 1767 | Whether bind `idx`, not running, may start now; its band is reached when `in_band`. |
+| `AxisPanel._bind_minimum()` | 1808 | Where a bind starts: its DZone% plus Min%, capped at 100. |
+| `AxisPanel._tick_threshold()` | 1813 | The Tick% at which a Tick bind fires. |
+| `AxisPanel._process_bind()` | 1820 | Run one bind's mode (Hold, taps, repeat, macro) for a new axis value. |
+| `AxisPanel.update_val()` | 1970 | Take a new axis value: update the display, NoBack and every bind. |
+| `AxisPanel.clear_keys()` | 2018 | Release held keys, stop macros and clear active states. |
+| `AxisPanel._pulse_bind_button()` | 2046 | Note that a bind's band is reached while no keys are being sent: its button blinks. |
+| `AxisPanel._show_band_blink()` | 2054 | Give a Bind button its blink's grey, or its own style back. |
+| `AxisPanel._update_band_blink()` | 2061 | After a tick: start the blink of the binds whose band is now reached, end it for the others. |
+| `AxisPanel._process_one()` | 2077 | Run one bind for a new axis value: Tick here, every other mode in _process_bind. |
+| `AxisPanel._load_selected_into_qb()` | 2114 | Show the selected bind in Quick Bind: Bind Dir, Mode, Play, Repeat and values. |
+| `AxisPanel._select_slot()` | 2138 | Select a bind (click on its Bind button) and show it in Quick Bind. |
+| `AxisPanel._qb_changed()` | 2146 | Store Bind Dir and Mode from Quick Bind into the selected bind. |
+| `AxisPanel._change_min()` | 2160 | Step the selected bind's Min% (Tick% in Tick mode), 0-100. |
+| `AxisPanel._apply_selected_mode_ui()` | 2176 | Show the Quick Bind controls the selected mode uses (Tick%, Play, Repeat). |
+| `AxisPanel._keep_tap_label_width()` | 2232 | Room for the wider of "Tap Dwell: 200ms" and "Min Hold: 500ms", so the − / + beside the line do not move when the Mode changes what the line shows (v108.187). |
+| `AxisPanel.get_config()` | 2246 | Profile data for the axis: dead zone, selection and six binds. |
+| `AxisPanel.set_config()` | 2282 | Load an axis's profile data into its six binds and refresh the panel. |
 
 </div>
 
@@ -1654,46 +1672,46 @@ The inventory lists every **top-level function and class method** of the `spnav_
 
 | Function / method                 | Line | Purpose                                                    |
 |-----------------------------------|-----:|------------------------------------------------------------|
-| `unsent()` | 46 | The not-sent form of an event kind (HELD stays HELD: NoBack holds a bind either way). |
-| `is_unsent()` | 51 | True for what a bind would have sent while output was off. |
-| `AxisHistory.__init__()` | 59 | An empty history keeping `keep_s` seconds, timed by `clock`. |
-| `AxisHistory.add_sample()` | 71 | Record the axis value now. |
-| `AxisHistory.add_event()` | 83 | Record what bind `bind_index` did now (`kind`), its key text, at axis value `value`. |
-| `AxisHistory.set_noback()` | 91 | Note NoBack's state now (`side` and the highest band start reached), when it changed. |
-| `AxisHistory.noback_span()` | 98 | NoBack's states from the last `seconds` seconds before `now`, with the one in force at their start. |
-| `AxisHistory.clear()` | 104 | Forget everything recorded. |
-| `AxisHistory.span()` | 110 | (samples, events) from the last `seconds` seconds before `now`. |
-| `event_ms()` | 119 | An event's ms (the key's hold time at its key-up, or the tap's Tap Dwell), or None. |
-| `base_kind()` | 124 | An event kind without its "not sent" mark. |
-| `ms_text()` | 129 | '43 ms' for a time in ms ('' for None); tenths below 10 ms. |
-| `event_label()` | 136 | An event's words for a dot's label: "up · held 43 ms", "tap · 175 ms", "down". |
-| `key_log()` | 149 | The keys of one or more axes as rows of plain facts, oldest first (v108.187). |
-| `key_log_text()` | 203 | One row of key_log() in words: "held 43 ms (NoBack let go)", "tap 175 ms (not sent)". |
-| `bind_bands()` | 220 | Where each mapped bind starts, as drawn on the graph. |
-| `summary()` | 253 | One line: the farthest the axis went each way, and what each bind did. |
-| `series_start()` | 282 | The time of the first sample or event of `series` ([(axis name, samples, events)]); None when empty. |
-| `csv_rows()` | 288 | Rows for a CSV file of one or more axes: a header, then every sample and event in time order. |
-| `colour_rgba()` | 344 | (red, green, blue, alpha) of a colour name from drawing(): an axis's, else a named one. |
-| `bind_colour()` | 363 | The colour name of bind `index` (0 for Bind #1), the same on every axis. |
-| `text_width()` | 368 | An estimate of `text`'s width in pixels (the window measures with its font instead). |
-| `_frame()` | 374 | The plot area and its coordinates: (x0, x1, top, bottom, x_at, y_at). |
-| `_grid()` | 404 | The percent lines and their labels. |
-| `_times()` | 416 | "−10 s", "−5 s" and "now" under the plot; scrolled back `ago` seconds, "−7 s", "−4.5 s", "−2 s". |
-| `_text_box()` | 428 | The box (left, top, right, bottom) a left-aligned "text" shape covers. |
-| `_dots()` | 434 | A dot for each key in its bind's colour: filled when sent, hollow when not sent (output off); a hollow light dot where NoBack or Rebound held a bind back. |
-| `_noback_shapes()` | 481 | While NoBack is in force: a thin dashed light line at the highest band reached. |
-| `label_rows()` | 507 | One row per bind side for the labels' column, top (+100%) to bottom (−100%). |
-| `spread()` | 527 | Baselines for labels wanted at `wanted` (top to bottom), each at least `gap` below the last, kept between `low` and `high` as far as they fit. |
-| `_label_columns()` | 544 | The labels' columns: [(column, x offset, width, align)] and the column's total width. |
-| `_labels()` | 573 | The labels' column right of the plot, its rows spread so they never overlap, each joined to its start line; returns (shapes, gutter width). |
-| `drawing()` | 603 | One axis's graph as plain shapes, for a widget `width` × `height` pixels. |
-| `drawing_together()` | 679 | Several axes on one graph, as plain shapes (see drawing(), also for `ago` and `labelled`). |
-| `load_view()` | 726 | The history window's remembered view `stored`, each part checked. |
-| `fit_size()` | 756 | The window's size on a screen with `room` (width, height) to work in. |
-| `editor_spot()` | 775 | Where the editor goes while the attached Axis History window is open (v108.188). |
-| `spot_to_remember()` | 805 | [dx, dy, width, height] to remember for editor_spot(): the editor's place from its monitor's corner and, when it is no longer `size_at_open`, its size (else None, None). |
-| `clean_spots()` | 814 | The remembered editor places per monitor, {monitor name: [dx, dy, width, height]}, checked. |
-| `history_beside()` | 834 | The attached Axis History window's frame (x, y, width, height) (v108.188). |
+| `unsent()` | 48 | The not-sent form of an event kind (HELD stays HELD: NoBack holds a bind either way). |
+| `is_unsent()` | 53 | True for what a bind would have sent while output was off. |
+| `AxisHistory.__init__()` | 61 | An empty history keeping `keep_s` seconds, timed by `clock`. |
+| `AxisHistory.add_sample()` | 73 | Record the axis value now. |
+| `AxisHistory.add_event()` | 85 | Record what bind `bind_index` did now (`kind`), its key text, at axis value `value`. |
+| `AxisHistory.set_noback()` | 93 | Note NoBack's state now (`side` and the highest band start reached), when it changed. |
+| `AxisHistory.noback_span()` | 100 | NoBack's states from the last `seconds` seconds before `now`, with the one in force at their start. |
+| `AxisHistory.clear()` | 106 | Forget everything recorded. |
+| `AxisHistory.span()` | 112 | (samples, events) from the last `seconds` seconds before `now`. |
+| `event_ms()` | 121 | An event's ms (the key's hold time at its key-up, or the tap's Tap Dwell), or None. |
+| `base_kind()` | 126 | An event kind without its "not sent" mark. |
+| `ms_text()` | 131 | '43 ms' for a time in ms ('' for None); tenths below 10 ms. |
+| `event_label()` | 138 | An event's words for a dot's label: "up · held 43 ms", "tap · 175 ms", "down". |
+| `key_log()` | 151 | The keys of one or more axes as rows of plain facts, oldest first (v108.187). |
+| `key_log_text()` | 207 | One row of key_log() in words: "held 43 ms (NoBack let go)", "tap 175 ms (not sent)". |
+| `bind_bands()` | 224 | Where each mapped bind starts, as drawn on the graph. |
+| `summary()` | 257 | One line: the farthest the axis went each way, and what each bind did. |
+| `series_start()` | 290 | The time of the first sample or event of `series` ([(axis name, samples, events)]); None when empty. |
+| `csv_rows()` | 296 | Rows for a CSV file of one or more axes: a header, then every sample and event in time order. |
+| `colour_rgba()` | 352 | (red, green, blue, alpha) of a colour name from drawing(): an axis's, else a named one. |
+| `bind_colour()` | 371 | The colour name of bind `index` (0 for Bind #1), the same on every axis. |
+| `text_width()` | 376 | An estimate of `text`'s width in pixels (the window measures with its font instead). |
+| `_frame()` | 382 | The plot area and its coordinates: (x0, x1, top, bottom, x_at, y_at). |
+| `_grid()` | 412 | The percent lines and their labels. |
+| `_times()` | 424 | "−10 s", "−5 s" and "now" under the plot; scrolled back `ago` seconds, "−7 s", "−4.5 s", "−2 s". |
+| `_text_box()` | 436 | The box (left, top, right, bottom) a left-aligned "text" shape covers. |
+| `_dots()` | 442 | A dot for each key in its bind's colour: filled when sent, hollow when not sent (output off); a hollow light dot where NoBack or Rebound held a bind back. |
+| `_noback_shapes()` | 489 | While NoBack is in force: a thin dashed light line at the highest band reached. |
+| `label_rows()` | 515 | One row per bind side for the labels' column, top (+100%) to bottom (−100%). |
+| `spread()` | 535 | Baselines for labels wanted at `wanted` (top to bottom), each at least `gap` below the last, kept between `low` and `high` as far as they fit. |
+| `_label_columns()` | 552 | The labels' columns: [(column, x offset, width, align)] and the column's total width. |
+| `_labels()` | 581 | The labels' column right of the plot, its rows spread so they never overlap, each joined to its start line; returns (shapes, gutter width). |
+| `drawing()` | 611 | One axis's graph as plain shapes, for a widget `width` × `height` pixels. |
+| `drawing_together()` | 687 | Several axes on one graph, as plain shapes (see drawing(), also for `ago` and `labelled`). |
+| `load_view()` | 734 | The history window's remembered view `stored`, each part checked. |
+| `fit_size()` | 764 | The window's size on a screen with `room` (width, height) to work in. |
+| `editor_spot()` | 783 | Where the editor goes while the attached Axis History window is open (v108.188). |
+| `spot_to_remember()` | 813 | [dx, dy, width, height] to remember for editor_spot(): the editor's place from its monitor's corner and, when it is no longer `size_at_open`, its size (else None, None). |
+| `clean_spots()` | 822 | The remembered editor places per monitor, {monitor name: [dx, dy, width, height]}, checked. |
+| `history_beside()` | 842 | The attached Axis History window's frame (x, y, width, height) (v108.188). |
 
 </div>
 
@@ -1707,12 +1725,12 @@ The inventory lists every **top-level function and class method** of the `spnav_
 | `_n()` | 43 | A coordinate with at most one decimal. |
 | `svg()` | 48 | The shapes of axis_history.drawing() as one SVG image `width` × `height`. |
 | `bind_table()` | 100 | Every setting of an axis's binds, one row (a dict of texts) per bind that is set up. |
-| `fired_counts()` | 157 | {bind index: "pressed 2× · tapped 1×"} for the events of one axis ("not sent" marked). |
-| `bind_columns()` | 195 | BIND_COLUMNS without the optional columns that are empty in every row. |
-| `_table()` | 217 | An HTML table: `columns` is [(key, heading)] or [(key, heading, "num")], `rows` dicts of texts. |
-| `_swatch()` | 234 | A dot in a bind's colour, as in the chart. |
-| `key_rows()` | 239 | The keys of `series` in time order as dicts of texts, for the report's table. |
-| `report_html()` | 262 | The whole report as one HTML page. |
+| `fired_counts()` | 159 | {bind index: "pressed 2× · tapped 1×"} for the events of one axis ("not sent" marked). |
+| `bind_columns()` | 203 | BIND_COLUMNS without the optional columns that are empty in every row. |
+| `_table()` | 225 | An HTML table: `columns` is [(key, heading)] or [(key, heading, "num")], `rows` dicts of texts. |
+| `_swatch()` | 242 | A dot in a bind's colour, as in the chart. |
+| `key_rows()` | 247 | The keys of `series` in time order as dicts of texts, for the report's table. |
+| `report_html()` | 270 | The whole report as one HTML page. |
 
 </div>
 
@@ -1722,14 +1740,25 @@ The inventory lists every **top-level function and class method** of the `spnav_
 
 | Function / method                 | Line | Purpose                                                    |
 |-----------------------------------|-----:|------------------------------------------------------------|
-| `copy_bind()` | 40 | Keep a copy of `bind`'s settings and `comment`; `source` names it ("Z Bind #2"). |
-| `copied()` | 51 | The bind that was copied (its own copy, safe to change), or None. |
-| `source()` | 56 | The name of the copied bind ("Z Bind #2"), or "" when nothing was copied. |
-| `clear()` | 61 | Forget the copied bind (and the paste that could be undone). |
-| `remember_before_paste()` | 72 | Keep what `owner`'s bind number `index` is now, before it is pasted over ("X Bind #4"). |
-| `before_paste()` | 84 | The bind as it was before the last paste: {"owner", "index", "settings", "comment", "name"}, or None. |
-| `undo_name()` | 91 | The name of the bind the last paste went into ("X Bind #4"), or "" when there is none to undo. |
-| `forget_paste()` | 96 | Forget the paste that could be undone: any, or only one that went into `owner`'s bind. |
+| `copy_bind()` | 41 | Keep a copy of `bind`'s settings and `comment`; `source` names it ("Z Bind #2"). |
+| `copied()` | 52 | The bind that was copied (its own copy, safe to change), or None. |
+| `source()` | 57 | The name of the copied bind ("Z Bind #2"), or "" when nothing was copied. |
+| `clear()` | 62 | Forget the copied bind (and the paste that could be undone). |
+| `remember_before_paste()` | 73 | Keep what `owner`'s bind number `index` is now, before it is pasted over ("X Bind #4"). |
+| `before_paste()` | 85 | The bind as it was before the last paste: {"owner", "index", "settings", "comment", "name"}, or None. |
+| `undo_name()` | 92 | The name of the bind the last paste went into ("X Bind #4"), or "" when there is none to undo. |
+| `forget_paste()` | 97 | Forget the paste that could be undone: any, or only one that went into `owner`'s bind. |
+
+</div>
+
+#### `pass_wait.py` — 2 functions
+
+<div class="functions">
+
+| Function / method                 | Line | Purpose                                                    |
+|-----------------------------------|-----:|------------------------------------------------------------|
+| `clamp_pass_ms()` | 31 | A Pass Wait in ms, 0 (off) to 300 (`default` for one that is not a number). |
+| `pass_text()` | 39 | '100 ms', or 'Off' for 0. |
 
 </div>
 
@@ -2185,6 +2214,8 @@ Verified by the automated tests for this version (simulated Windows, Qt and devi
 - [x] Auto Load does not reload a profile edited in the Mapper; Switch to… lists the target program's profiles.
 - [x] The key picker reports keys, modifiers and symbols; the device's presence is checked once a second.
 - [x] The taskbar button's right-click menu offers Restore and Exit SpaceNavigator Mapper; a second start brings the running copy forward without a message box.
+- [x] Pass Wait (v108.211): a push straight through to a higher bind sends no key for a lower bind with a Pass Wait; a push that stays in the lower band starts it after the wait; Don's capture replayed sends prone only.
+- [ ] Pass Wait on crouch (100 ms) with MW4: prone every time, and crouch still answers a push that stops in its band.
 - [x] Exit from the tray icon's menu ends the Mapper while the editor is hidden in the tray (v108.210: Qt 6 ends a program by itself only when its window was showing).
 - [x] The taskbar's Exit and Restore, and a second start, reach a copy running as administrator although they start without administrator rights (v108.209: its lock answers "access denied", which counts as taken).
 - [x] Keys to a program running as administrator: the Mapper starts as administrator (v108.206); with the prompt declined it warns and offers to restart as administrator; a copy running as administrator still answers a second start.

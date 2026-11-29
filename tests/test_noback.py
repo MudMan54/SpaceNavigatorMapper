@@ -69,6 +69,26 @@ EXPECTED = {
     "higher bind switched off: no band for noback": ["C down"],
     # Rebound has nothing above the lower Tick to guard against.
     "higher bind switched off: no band for rebound": ["C", "C"],
+    # v108.211: Pass Wait. Without it a push to prone sends crouch first; with it, a push that
+    # reaches prone within the wait sends prone only, and so does one that reaches both bands in
+    # a single sample.
+    "pass wait off: crouch then prone": ["C down", "CTRL down", "C up", "CTRL up"],
+    "pass wait: a fast push to prone sends no crouch": ["CTRL"],
+    "pass wait: both bands in one sample": ["CTRL"],
+    # A push that stays in crouch's band is crouch, sent once the wait is over; a brush through
+    # it shorter than the wait sends nothing, and so does the spring's bounce after prone.
+    "pass wait: a crouch held is sent": ["C"],
+    "pass wait: a brush shorter than the wait sends nothing": [],
+    "pass wait: the spring's bounce stays quiet": ["CTRL"],
+    "pass wait off: the spring's bounce sends crouch": ["C down", "CTRL down", "C up", "CTRL up", "C"],
+    # Crouching first and then going on to prone keeps crouch down, as without Pass Wait.
+    "pass wait: crouch, then on to prone": ["C down", "CTRL down", "C up", "CTRL up"],
+    # Nothing above it: no wait. A Tick has no Pass Wait. Press/Release is skipped like Hold.
+    "pass wait: nothing above it starts at once": ["C"],
+    "pass wait: a tick is not delayed": ["C", "CTRL"],
+    "pass wait: press/release skipped on the way to prone": ["CTRL"],
+    # The other side is a new push, with nothing above crouch there.
+    "pass wait: the other side is a new push": ["CTRL", "C"],
 }
 
 
@@ -133,3 +153,25 @@ def test_min_hold_is_kept_when_noback_lets_go(results):
 def test_axis_history_records_how_long_a_key_was_held(results):
     # v108.187: a key-up carries the time its key was down, a tap its Tap Dwell.
     assert results["min hold: history"] == [["down", 1, None], ["tap", 2, 80.0], ["up", 1, 176.0]]
+
+
+def test_pass_wait_on_dons_capture(results):
+    # v108.211: Don's ten pushes to prone (Axis History, 2026-11-29), replayed with his timing.
+    # Without Pass Wait the replay sends what the capture shows: crouch, then prone, every time.
+    assert results["don's capture, pass wait off"] == ["C down", "CTRL down", "C up", "CTRL up"] * 10
+    # With 100 ms (the recommended start): prone only, every time.
+    assert results["don's capture, pass wait 100 ms"] == ["CTRL"] * 10
+    # 50 ms is too short for his slowest push (70 ms from crouch's band to prone's).
+    assert results["don's capture, pass wait 50 ms"].count("C down") == 1
+
+
+def test_pass_wait_is_marked_in_axis_history(results):
+    # v108.211: "held by Pass Wait", once a push, with output on or off, never as NoBack's doing.
+    assert results["pass wait marks"] == [["pass-held", 1], ["down", 2], ["up", 2]]
+    assert results["pass wait marks, output off"] == [["pass-held", 1], ["unsent-down", 2], ["unsent-up", 2]]
+
+
+def test_pass_wait_delays_a_crouch_by_its_wait(results):
+    # v108.211: crouch held in its band starts once 100 ms have gone by (the next 16 ms sample).
+    assert results["pass wait: crouch starts after the wait"] == 112
+    assert results["pass wait off: crouch starts at once"] == 0

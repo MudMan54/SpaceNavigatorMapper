@@ -520,12 +520,13 @@ def test_rebound_is_set_from_the_bind_buttons_menu(results):
         ["Rebound: 150 ms", True, ["150 ms"]],
     ]
     assert s["off again"] == ["Rebound: Off", True, ["Off"]]
+    # v108.211: Pass Wait joins the menu of a bind that is not a Tick.
     assert s["tips"] == [
         [
             "Rebound: 250 ms (quiet through the spring's rebound)",
-            "Right-click: Bind Enabled, NoBack, Rebound, Copy, Paste, Edit macro, Reset axis",
+            "Right-click: Bind Enabled, NoBack, Rebound, Pass Wait, Copy, Paste, Edit macro, Reset axis",
         ],
-        ["Right-click: Bind Enabled, NoBack, Rebound, Copy, Paste, Edit macro, Reset axis"],
+        ["Right-click: Bind Enabled, NoBack, Rebound, Pass Wait, Copy, Paste, Edit macro, Reset axis"],
         ["Rebound: Off", "Right-click: Bind Enabled, Rebound, Copy, Paste, Edit macro, Reset axis"],
     ]
     assert s["menu tips"] == [
@@ -617,6 +618,7 @@ def test_a_bind_is_copied_and_pasted_with_all_its_settings_and_its_comment(resul
         "Bind Enabled",
         "NoBack",
         "Rebound: Off",
+        "Pass Wait: Off",  # v108.211
         "Copy",
         "Paste",
         "Undo Paste",
@@ -652,7 +654,9 @@ def test_a_bind_is_copied_and_pasted_with_all_its_settings_and_its_comment(resul
     assert c["said"] == "Pasted Z Bind #2 into X Bind #4. Undo Paste takes it back."
     assert c["edits"] == 1  # a paste is a change to the profile (Auto Load offers Manual On)
     assert c["other binds untouched"] and c["again"]
-    assert c["tips"] == ["Right-click: Bind Enabled, NoBack, Rebound, Copy, Paste, Edit macro, Reset axis"]
+    assert c["tips"] == [
+        "Right-click: Bind Enabled, NoBack, Rebound, Pass Wait, Copy, Paste, Edit macro, Reset axis"
+    ]
     assert c["after clear"] == [False, False]
 
 
@@ -811,3 +815,23 @@ def test_pyqt6_dpi_awareness_and_enums(results):
     assert qt6["flags"] == 0x181
     # A mouse event's position() / globalPosition(); a context-menu event's pos() / globalPos().
     assert qt6["points"] == [[3, 4], [30, 40], [5, 6], [50, 60]] and qt6["no point"] is None
+
+
+def test_pass_wait_is_set_from_the_bind_buttons_menu(results):
+    # v108.211: Pass Wait, a submenu of times on the Bind button's right-click menu, off until one
+    # is chosen; ghosted for a Tick and for a bind without a Bind Dir; saved with the profile
+    # (left out when off), loaded again, and off for a profile from before it.
+    p = results["bind pass wait"]
+    assert p["choices"] == ["Off", "50 ms", "80 ms", "100 ms", "150 ms", "200 ms", "300 ms"]
+    assert p["hold"] == ["Pass Wait: Off", True, ["Off"]]
+    assert p["tick"] == ["Pass Wait: Off", False, ["Off"]]
+    assert p["no bind dir"] == ["Pass Wait: Off", False, ["Off"]]
+    assert p["menu tips"][0].startswith("Pass Wait is off for this bind")
+    assert "not for a Tick" in p["menu tips"][1] and "Bind Dir first" in p["menu tips"][2]
+    assert p["recommended"] == ["100 ms"]
+    assert p["after 100 ms"] == ["Pass Wait: 100 ms", True, ["100 ms"]]
+    assert p["tip line"] == ["Pass Wait: 100 ms (sends nothing when a push reaches a higher bind first)"]
+    assert p["saved"] == [100, None, None]
+    assert p["loaded"] == [100, 0, 0]
+    assert p["older profile"] == 0
+    assert p["off again"] == [["Pass Wait: Off", True, ["Off"]], False]

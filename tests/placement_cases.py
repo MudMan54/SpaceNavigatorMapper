@@ -743,6 +743,57 @@ def bind_rebound_case():
     return out
 
 
+def bind_pass_wait_case():
+    """v108.211: Pass Wait in the Bind button's right-click menu, kept with the bind and the profile."""
+    from fakeqt import QMenu
+
+    from spnav_mapper.ui.axis_panel import AxisPanel
+
+    win = Window()
+    win.setGeometry(100, 100, 900, 600)
+    win.show()
+    panel = AxisPanel("Z", win)
+    panel.setParent(win)
+
+    def entry(idx):
+        QMenu.CHOICES = []
+        panel._show_bind_menu(idx)
+        return next(a for a in panel._bind_menu.actions() if a.text().startswith("Pass Wait"))
+
+    def state(item):
+        return [item.text(), item.isEnabled(), [a.text() for a in item.menu().actions() if a.isChecked()]]
+
+    panel.binds[0].update(direction="Plus", combo=["c"], mode="Hold", min=25, noback_minus=True)
+    panel.binds[1].update(direction="Plus", combo=["ctrl"], mode="Hold", min=62)
+    panel.binds[2].update(direction="Plus", combo=["x"], mode="Tick", min=20)
+    panel.binds[3].update(direction=None, combo=None)
+    for i in range(4):
+        panel._refresh_slot_btn(i, force=True)
+    out = {"choices": [a.text() for a in entry(0).menu().actions()]}
+    out["hold"] = state(entry(0))
+    out["tick"] = state(entry(2))  # ghosted: a Tick taps on the crossing itself
+    out["no bind dir"] = state(entry(3))
+    out["menu tips"] = [entry(i).toolTip().split(".")[0] for i in (0, 2, 3)]
+    out["recommended"] = [a.text() for a in entry(0).menu().actions() if "recommended" in a.toolTip()]
+    item = entry(0)
+    next(a for a in item.menu().actions() if a.text() == "100 ms").trigger()
+    panel._bind_menu._spnav_refresh()
+    out["after 100 ms"] = state(item)
+    out["tip line"] = [line for line in panel.slot_btns[0].toolTip().splitlines() if "Pass Wait:" in line]
+    saved = panel.get_config()["binds"]
+    out["saved"] = [bind.get("pass_ms") for bind in saved[:3]]
+    other = AxisPanel("Z", Window())
+    other.set_config(panel.get_config())
+    out["loaded"] = [bind["pass_ms"] for bind in other.binds[:3]]
+    old = {"binds": [dict(saved[0])]}
+    old["binds"][0].pop("pass_ms", None)
+    other.set_config(old)  # a profile from before v108.211
+    out["older profile"] = other.binds[0]["pass_ms"]
+    next(a for a in entry(0).menu().actions() if a.text() == "Off").trigger()
+    out["off again"] = [state(entry(0)), "pass_ms" in panel.get_config()["binds"][0]]
+    return out
+
+
 def bind_copy_paste_case():
     """v108.181: Copy and Paste on a Bind button's menu: all the bind's settings and its comment."""
     from fakeqt import QMenu
@@ -2244,6 +2295,7 @@ results = {
     "macro editor": macro_editor_case(),
     "macro bind": macro_bind_case(),
     "bind rebound": bind_rebound_case(),
+    "bind pass wait": bind_pass_wait_case(),
     "rebound dot": rebound_dot_case(),
     "bind copy and paste": bind_copy_paste_case(),
     "bind enabled": bind_enabled_case(),

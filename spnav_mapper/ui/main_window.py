@@ -845,6 +845,7 @@ class MainWindow(ProfilesMixin, TargetsMixin, AutoProfilesMixin, WindowChromeMix
         note("Starting deferred HID device scan...")
         try:
             ok = bool(self.spnav.dev) or self.spnav.open()
+            note("HID device: " + (self.spnav.device_text() or "no supported 3Dconnexion device found"))
             self.statusBar().showMessage(
                 ("✔ " + str(self.spnav.device_name) + " connected")
                 if ok

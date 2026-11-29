@@ -5,6 +5,38 @@ with every update since. The user's README is the PDF reference manual,
 `spnav_mapper/resources/SpaceNavigator_Mapper_README.pdf`: right-click the
 "SpaceNavigator Mapper" title in the app to open it.
 
+## v108.212 — SpaceMouse Compact and SpaceMouse Wireless
+
+Don: "can the SpaceMouse® Wireless and SpaceMouse® Compact be added?"
+
+- **SpaceMouse Compact** (256F:C635) and **SpaceMouse Wireless** by its cable
+  (256F:C62E), its own receiver (C62F), the Bluetooth Edition (C63A) and the
+  3Dconnexion Universal Receiver (C652) are found and read like the
+  SpaceNavigator. They have 3Dconnexion's vendor id (256F), not Logitech's
+  (046D), so devices are now matched on vendor and product together
+  (`SUPPORTED_DEVICES`), and the once-a-second presence check asks for the
+  opened device's own vendor.
+- The SpaceMouse Wireless sends all six axes in report 1 (12 bytes); the
+  Compact, like the SpaceNavigator, X, Y, Z in report 1 and the rotations in
+  report 2. Each model's layout is in the table, so a report 1 that Windows
+  pads to a longer length is still read as three axes on a split model. Axis
+  signs and the ±350 range are the same on all of them, so profiles carry
+  over unchanged; buttons 1 and 2 are the same bits.
+- With several connected, the SpaceNavigator is still used first. A receiver's
+  multi-axis interface is tried before its mouse's.
+- startup.log: "HID device: SpaceMouse Wireless (cable) (256F:C62E, all six
+  axes in one report)", or that none was found. Device LED stays on the
+  original SpaceNavigator only (no reports are tried on other models).
+- The ids are 3Dconnexion's published USB ids; the report layouts are the ones
+  PySpaceMouse uses for these models. Not tried with real SpaceMouse hardware.
+- README: the bind menu row, the check-mark items and the profile keys now name
+  Pass Wait (`pass_ms`), missed in v108.211; Don's MW4 check of Pass Wait ticked.
+- Tests: the six-in-one report, the table, the order of candidates (a
+  receiver's mouse last), each model's axes, presence check and LED; the whole
+  scripted session with a SpaceMouse Wireless and with a Compact sends the
+  SpaceNavigator's keys at every step (`SPNAV_FAKE_HID` picks the fake
+  device's model).
+
 ## v108.211 — Pass Wait: no crouch on the way to prone
 
 Don's Axis History export (2026-11-29, ten pushes to prone) showed crouch (C,

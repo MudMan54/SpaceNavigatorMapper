@@ -5,6 +5,7 @@ callbacks, without Windows, a SpaceNavigator or a display.
 """
 
 import json
+import os
 import pathlib
 import re
 import subprocess
@@ -20,13 +21,16 @@ from spnav_mapper.keyboard_io import SC  # noqa: E402
 KEY_NAMES = {code: name for name, code in SC.items()}
 
 
-def run_session(tmp_path, script, kind="package", source=ROOT):
+def run_session(tmp_path, script, kind="package", source=ROOT, hid_model=""):
+    """Run `script`; hid_model = "256F:C62E:<name>[:six]" makes the fake device that model."""
     out = tmp_path / f"{script}.json"
+    environment = dict(os.environ, SPNAV_FAKE_HID=hid_model)
     subprocess.run(
         [sys.executable, "-I", str(SESSION), kind, str(source), str(out), script, str(tmp_path / "sbx")],
         check=True,
         timeout=600,
         capture_output=True,
+        env=environment,
     )
     checkpoints = json.loads(out.read_text(encoding="utf-8"))
     return {c["label"]: c for c in checkpoints if "snapshot" in c or "trace" in c}
@@ -1613,3 +1617,29 @@ def test_every_save_and_load_uses_its_folder(v203):
     assert history[1].startswith("<SBX>/Documents/SpaceNavigator Mapper/history/axis_history_")
     assert probe["old untouched"] is True
     assert probe["folders"] == ["config", "history"]
+
+
+@pytest.mark.parametrize(
+    "model, logged",
+    [
+        (
+            "256F:C62E:SpaceMouse Wireless (cable):six",
+            "SpaceMouse Wireless (cable) (256F:C62E, all six axes in one report)",
+        ),
+        ("256F:C635:SpaceMouse Compact", "SpaceMouse Compact (256F:C635, axes split over two reports)"),
+    ],
+)
+def test_spacemouse_models_send_the_same_keys(full, tmp_path, model, logged):
+    # v108.212: the whole session with a SpaceMouse Wireless (all six axes in one
+    # report) or a SpaceMouse Compact sends the SpaceNavigator's keys at every step.
+    other = run_session(tmp_path, "full", hid_model=model)
+    assert list(other) == list(full)
+    for label in full:
+        assert keys(other[label]) == keys(full[label]), label
+    sent = sum(len(keys(c)) for c in other.values())
+    assert sent > 20
+    # Only the original SpaceNavigator gets LED reports.
+    assert not [e for c in other.values() for e in c["effects"] if e[1] == "hid-feature"]
+    assert any(e[1] == "hid-feature" for c in full.values() for e in c["effects"])
+    logs = [p.read_text(encoding="utf-8", errors="replace") for p in (tmp_path / "sbx").rglob("startup.log")]
+    assert any("HID device: " + logged in text for text in logs)

@@ -4191,23 +4191,32 @@ class FakeHidDevice:
 
 
 class FakeHid(types.ModuleType):
+    """The hidapi module with one device: the SpaceNavigator unless `use_model()` picks another."""
+
     def __init__(self):
         super().__init__("hid")
         self.present = True
         self.device_obj = FakeHidDevice(b"fake-path")
+        self.use_model(0x046D, 0xC626, "SpaceNavigator")
+
+    def use_model(self, vendor, product, name, six_in_one=False):
+        """Make the connected device `vendor`:`product`; six_in_one = all six axes in report 1."""
+        self.model = (vendor, product, name)
+        self.six_in_one = bool(six_in_one)
 
     def enumerate(self, vid=0, pid=0):
-        if not self.present:
+        vendor, product, name = self.model
+        if not self.present or (vid and vid != vendor) or (pid and pid != product):
             return []
         return [
             {
-                "vendor_id": 0x046D,
-                "product_id": 0xC626,
+                "vendor_id": vendor,
+                "product_id": product,
                 "path": b"fake-path",
                 "usage_page": 1,
                 "usage": 8,
                 "interface_number": 0,
-                "product_string": "SpaceNavigator",
+                "product_string": name,
             }
         ]
 
@@ -4223,6 +4232,10 @@ class FakeHid(types.ModuleType):
         import struct
 
         dev = self.device_obj
+        if self.six_in_one:
+            values = (int(tx), int(ty), int(tz), int(rx), int(ry), int(rz))
+            dev.reports.append(list(bytes([1]) + struct.pack("<6h", *values)))
+            return
         dev.reports.append(list(bytes([1]) + struct.pack("<hhh", int(tx), int(ty), int(tz))))
         dev.reports.append(list(bytes([2]) + struct.pack("<hhh", int(rx), int(ry), int(rz))))
 
@@ -4374,13 +4387,17 @@ def install(screens=None):
     reg = FakeRegistry()
     sys.modules["winreg"] = reg
     ENV.registry = reg
+    import os
+
     hidmod = FakeHid()
+    model = os.environ.get("SPNAV_FAKE_HID", "")
+    if model:  # "256F:C62E:SpaceMouse Wireless (cable):six" (six = all six axes in report 1)
+        vendor, product, name, *layout = model.split(":")
+        hidmod.use_model(int(vendor, 16), int(product, 16), name, six_in_one=layout == ["six"])
     sys.modules["hid"] = hidmod
     ENV.hid = hidmod
 
     subprocess.Popen = FakePopen
-    import os
-
     os.startfile = lambda *a, **k: effect("startfile", *[str(x) for x in a])
 
     # virtual time

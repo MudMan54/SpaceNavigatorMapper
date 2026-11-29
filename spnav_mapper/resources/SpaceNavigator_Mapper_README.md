@@ -1,7 +1,7 @@
 # SpaceNavigator Mapper — Full Editor README
 
 **Application:** SpaceNavigator Mapper (Windows / PyQt6)  
-**Version:** v108.211 (11/29/2026)  
+**Version:** v108.212 (11/29/2026)  
 **Purpose:** Map a 3Dconnexion SpaceNavigator's six motion axes and two hardware buttons to keyboard inputs.  
 **Interface covered:** the Full Editor, the application's only interface. Compact Mode was removed in v108.137.  
 **Logic by:** Don Muddiman  
@@ -19,7 +19,7 @@ SpaceNavigator Mapper reads a SpaceNavigator HID device and turns its motion and
 
 **Capacity:** 6 axes × 6 binds = **36 motion bindings**, plus **2 SpaceNavigator hardware-button bindings**.
 
-**Supported USB devices:** SpaceNavigator (046D:C626), SpaceNavigator for Notebooks (C628), SpaceTraveler (C623), SpacePilot (C625), SpaceExplorer (C627) and SpacePilot Pro (C629). No 3Dconnexion driver is needed.
+**Supported USB devices:** SpaceNavigator (046D:C626), SpaceNavigator for Notebooks (C628), SpaceTraveler (C623), SpacePilot (C625), SpaceExplorer (C627) and SpacePilot Pro (C629); from v108.212 the **SpaceMouse Compact** (256F:C635) and the **SpaceMouse Wireless**, by its cable (C62E), its own receiver (C62F), the Bluetooth Edition (C63A) or the 3Dconnexion Universal Receiver (C652). The SpaceMouse Wireless sends all six axes in one report, the others split them over two; the Mapper reads each its own way, so the axes, binds and profiles are the same on every model. With several connected, the first in that list is used. Only the original SpaceNavigator has been tried with real hardware; the SpaceMouse entries follow 3Dconnexion's published USB ids and the report layouts open-source readers use for them. `startup.log` names the device found (*HID device: SpaceMouse Compact (256F:C635, axes split over two reports)*). Device LED works on the original SpaceNavigator only. No 3Dconnexion driver is needed; if 3DxWare is installed it reads the device too and can act on its buttons.
 
 ## 2. Full Editor — controls and behavior
 
@@ -207,13 +207,13 @@ What it shows well: how far you really push an axis (a bind that starts beyond y
 | **Auto-Profiles** | Enable Auto-Profiles; Switch to… (the profiles whose rules match the program in front: pick one to load it; it stays for that program); Reload Auto-Profiles; Open auto_profiles.json…; Open Auto-Profiles Folder…. No separator lines. |
 | **Options** | Minimize to Taskbar; Close to System Tray; Auto-start in System Tray with Windows; Device LED; Axis History (records the axes and shows the graph); Profile Note… (the loaded profile's note); Load Backup (the 30 newest backups, and Browse all backups…); Exit SpaceNavigator Mapper. (Restart as Administrator, v108.174 to v108.205, is gone: the Mapper always starts as administrator, section 7.) |
 | **Display** | 85%, Auto / Default (100%) and 110% interface and font size (the Mapper restarts to apply it, from the same folder, with the same profile loaded); Positions Saved (see section 6). The menus' text is 2 points larger than the app's and the menu-bar headings 3 points, at every size. |
-| **Bind button** (right-click) | Bind Enabled; NoBack − / NoBack +; Rebound (Off, 50 to 500 ms); Copy; Paste; Undo Paste; Edit macro…; Reset *axis* axis. See *The bind's menu*. |
+| **Bind button** (right-click) | Bind Enabled; NoBack − / NoBack +; Rebound (Off, 50 to 500 ms); Pass Wait (Off, 50 to 300 ms); Copy; Paste; Undo Paste; Edit macro…; Reset *axis* axis. See *The bind's menu*. |
 | **Taskbar button** (right-click) | **Exit SpaceNavigator Mapper** (under Tasks): the Mapper exits, as Options > Exit does. **Restore SpaceNavigator Mapper**: shows the running Mapper, from the tray, the taskbar or behind other windows; with none running it starts the Mapper. Windows' own **Pin to taskbar** and **Close window** follow. |
 | **Tray icon** (right-click) | Restore SpaceNavigator Mapper; Minimize to Taskbar; Profiles (load one and make it active without opening the window); Exit SpaceNavigator Mapper. Its text is 2 points larger than the app's. Double-click the icon to restore the window. |
 
 A drop-down from the menu bar (**Auto-Profiles**, **Options**, **Display**) stays open while the mouse is over it, one of its submenus or the menu bar, and closes on its own 0.4 seconds after the mouse has moved away from them (a short trip across a gap does not close it). One opened from the keyboard stays open until the mouse has been over it. A Bind button's menu closes the same way.
 
-A click on a setting (an item with a check mark: Enable Auto-Profiles, Close to System Tray, Auto-start, Device LED, and in a bind's menu Bind Enabled, NoBack and the Rebound times) changes it and leaves the drop-down open. An item that opens a window or a dialog (Axis History, Profile Note…, Edit macro…, Browse all backups…), loads a profile, moves the editor (Positions Saved) or restarts it (a Display size) closes the drop-down, as do plain commands. An item that does not apply is ghosted.
+A click on a setting (an item with a check mark: Enable Auto-Profiles, Close to System Tray, Auto-start, Device LED, and in a bind's menu Bind Enabled, NoBack, the Rebound times and the Pass Wait times) changes it and leaves the drop-down open. An item that opens a window or a dialog (Axis History, Profile Note…, Edit macro…, Browse all backups…), loads a profile, moves the editor (Positions Saved) or restarts it (a Display size) closes the drop-down, as do plain commands. An item that does not apply is ghosted.
 
 ## 3. Typical setup workflow
 
@@ -333,7 +333,7 @@ A note can also hold images: screenshots of the game's own settings (its key bin
 | Field | Content |
 |----------------------|--------------------------------------|
 | `axes` | The six axes (`X`, `Y`, `Z`, `Rx`, `Ry`, `Rz`), each with `dead`, `selected` and six `binds`. |
-| `binds` | Per bind: `direction`, `combo`, `mode`, `min`, `max`, `dead`, `comment`, `noback_plus`, `noback_minus`; `repeat_ms` for Press/Repeat and Macro; `tap_ms` (Tap Dwell) for Press/Release, Press/Repeat, Tick and Macro; `macro` and `macro_repeat` for macros; `min_hold_ms` (Min Hold, v108.187) when it is above 0; `settle_ms` (the Rebound time, 0 for Off) for a Tick bind or a bind with NoBack; `"enabled": false` for a bind that is switched off (left out otherwise). A profile without them loads with no Min Hold, Rebound off and every bind on. A `tap_ms` that is not the profile's is kept for a bind in another mode too, so trying Hold does not lose it. |
+| `binds` | Per bind: `direction`, `combo`, `mode`, `min`, `max`, `dead`, `comment`, `noback_plus`, `noback_minus`; `repeat_ms` for Press/Repeat and Macro; `tap_ms` (Tap Dwell) for Press/Release, Press/Repeat, Tick and Macro; `macro` and `macro_repeat` for macros; `min_hold_ms` (Min Hold, v108.187) when it is above 0; `settle_ms` (the Rebound time, 0 for Off) for a Tick bind or a bind with NoBack; `pass_ms` (Pass Wait, v108.211) when it is on; `"enabled": false` for a bind that is switched off (left out otherwise). A profile without them loads with no Min Hold, Rebound off and every bind on. A `tap_ms` that is not the profile's is kept for a bind in another mode too, so trying Hold does not lose it. |
 | `note` | The profile's note (v108.187): `{"text": "…", "important": true}`; left out when there is no note. v108.190: `"images"`, the note's screenshots, when it has some: each `{"format": "png", "data": "<base64>", "caption": "…", "taken": "2026-11-23 18:30", "width": …, "height": …}`; a page of a scrolled page also has `"set"` (an id its pages share) and `"page"` (v108.191). v108.195: `"saved"`, when the note was saved (`"2026-11-25 14:05"`). |
 | `game_files` | The ZIP of the game's settings folder (v108.194), when backed up: `name` (*profile*_*day*.zip), `folder` (with `%LOCALAPPDATA%` and the like), `saved`, `pc` (a short mark of the PC), `files`, `size` and `data` (the ZIP, base64). Not repeated in `last_config.json` while a profile file is loaded. |
 | `capture` | The capture settings (v108.190; in the Profile Note window since v108.197), when set: `settings_file` (the game's settings file, with `%LOCALAPPDATA%` and the like) and `screen` (the monitor chosen by hand, such as `\\.\DISPLAY2`). |
@@ -377,9 +377,9 @@ The editor's title bar has no maximize button; a maximize from the keyboard (Win
 
 <!-- BEGIN FUNCTION REFERENCE: written by tools/build_readme_pdf.py -->
 
-The inventory lists every **top-level function and class method** of the `spnav_mapper` package of v108.211, with its source line and purpose (the first line of its docstring). It is written by `tools/build_readme_pdf.py` from the source, so it stays complete when the code changes. An underscore prefix means an internal helper or event handler; it does not imply a user-visible control. Nested callbacks are not listed. Line numbers refer to v108.211 and change in later releases.
+The inventory lists every **top-level function and class method** of the `spnav_mapper` package of v108.212, with its source line and purpose (the first line of its docstring). It is written by `tools/build_readme_pdf.py` from the source, so it stays complete when the code changes. An underscore prefix means an internal helper or event handler; it does not imply a user-visible control. Nested callbacks are not listed. Line numbers refer to v108.212 and change in later releases.
 
-**1224 functions and methods in 63 modules.**
+**1230 functions and methods in 63 modules.**
 
 ### 8.1. Start-up, paths and preferences
 
@@ -603,25 +603,31 @@ The inventory lists every **top-level function and class method** of the `spnav_
 
 </div>
 
-#### `devices.py` — 13 functions
+#### `devices.py` — 19 functions
 
 <div class="functions">
 
 | Function / method                 | Line | Purpose                                                    |
 |-----------------------------------|-----:|------------------------------------------------------------|
-| `_spnav_interface_priority()` | 37 | Prefer the USB multi-axis controller HID interface over button/LCD interfaces. |
-| `_sat()` | 58 | Clamp a normalized axis value to the range -1.0 to +1.0. |
-| `_parse_sn_report()` | 67 | Decode a HID report into translation, rotation or button data. |
-| `SpaceNavigator.__init__()` | 103 | Start with six zero axes, no buttons pressed and no device open. |
-| `SpaceNavigator.open()` | 118 | Find and open the first supported 3Dconnexion HID device. |
-| `SpaceNavigator.close()` | 185 | Close the HID handle and the LED fallback device. |
-| `SpaceNavigator._device_still_present()` | 208 | True while the opened HID path is still enumerated. |
-| `SpaceNavigator.tick()` | 220 | Detect a disconnect (checked once a second) and try to reconnect at a timed interval. |
-| `SpaceNavigator.read()` | 240 | Read pending HID reports into the six axes and two button bits. |
-| `SpaceNavigator._ensure_pwin_device()` | 274 | Open the pywinusb device used for the LED fallback. |
-| `SpaceNavigator._set_led_pywinusb()` | 295 | Switch the device LED through pywinusb. |
-| `SpaceNavigator._set_led_hidapi()` | 337 | Switch the device LED through hidapi. |
-| `SpaceNavigator.set_led()` | 368 | Switch the device LED with the first backend that works. |
+| `device_key()` | 57 | The (vendor, product) pair of a hidapi device entry, or None when it is not supported. |
+| `device_text()` | 66 | 'SpaceMouse Compact (256F:C635, axes split over two reports)' for the log. |
+| `_spnav_interface_priority()` | 73 | Prefer the USB multi-axis controller HID interface over button/LCD interfaces. |
+| `_sat()` | 94 | Clamp a normalized axis value to the range -1.0 to +1.0. |
+| `_parse_sn_report()` | 103 | Decode a HID report into translation, rotation, motion (all six) or button data. |
+| `supported_candidates()` | 128 | The supported entries of hid.enumerate(), in the order to try them. |
+| `SpaceNavigator.__init__()` | 166 | Start with six zero axes, no buttons pressed and no device open. |
+| `SpaceNavigator._forget_device()` | 183 | No device: path, ids, name and layout cleared. |
+| `SpaceNavigator.device_text()` | 192 | The opened device for the log, or '' when none is open. |
+| `SpaceNavigator.open()` | 198 | Find and open the first supported 3Dconnexion HID device. |
+| `SpaceNavigator.close()` | 245 | Close the HID handle and the LED fallback device. |
+| `SpaceNavigator._device_still_present()` | 265 | True while the opened HID path is still enumerated. |
+| `SpaceNavigator.tick()` | 277 | Detect a disconnect (checked once a second) and try to reconnect at a timed interval. |
+| `SpaceNavigator.read()` | 297 | Read pending HID reports into the six axes and two button bits. |
+| `SpaceNavigator._is_original_navigator()` | 333 | True when the opened device is the original SpaceNavigator (046D:C626). |
+| `SpaceNavigator._ensure_pwin_device()` | 337 | Open the pywinusb device used for the LED fallback. |
+| `SpaceNavigator._set_led_pywinusb()` | 358 | Switch the device LED through pywinusb. |
+| `SpaceNavigator._set_led_hidapi()` | 400 | Switch the device LED through hidapi. |
+| `SpaceNavigator.set_led()` | 431 | Switch the device LED with the first backend that works. |
 
 </div>
 
@@ -717,29 +723,29 @@ The inventory lists every **top-level function and class method** of the `spnav_
 | `MainWindow.release_all_keys()` | 823 | Release every held key, Button 1/2 and binds alike, and stop macros. |
 | `MainWindow.clear_all()` | 833 | Release every held key and say so in the status bar. |
 | `MainWindow._after_show_device_scan()` | 838 | Connect hardware after first paint; never block the initial window show. |
-| `MainWindow._after_show_window_scan()` | 858 | Build the target list once visible, preserving initial combo semantics. |
-| `MainWindow._fg_matches_target()` | 880 | True when the program in front (`fg`, looked up when not given) is the target program. |
-| `MainWindow._set_activation()` | 888 | Turn output on or off and update the Target button. |
-| `MainWindow._apply_activation()` | 900 | Apply Target ON/OFF, asking for a target when none is set. |
-| `MainWindow._get_auto_select_mode()` | 927 | The current mode: Auto Load, Manual On or Off. |
-| `MainWindow._set_auto_select_mode()` | 931 | Select Auto Load, Manual On or Off (without signalling unless `emit`). |
-| `MainWindow._apply_auto_mode_selection()` | 939 | Apply the selected mode to activation and Auto-Profiles. |
-| `MainWindow._on_target_button_toggled()` | 965 | Target button clicked: turn output on or off. |
-| `MainWindow._auto_recompute_activation()` | 972 | In Auto Load, activate output only while the target is in front (`fg`: the window in front). |
-| `MainWindow._history_window_in_front()` | 985 | True when Axis History holds the Target on and its window (`fg`) is in front. |
-| `MainWindow.set_history_target()` | 995 | Target on for the current profile while the Axis History window is open; as before after. |
-| `MainWindow._handle_quick_button_press()` | 1040 | Button 1/2 pressed on screen: open its key picker. |
-| `MainWindow._handle_quick_button_release()` | 1046 | Button 1/2 released on screen: restore its look. |
-| `MainWindow._repolish()` | 1052 | Re-apply the style sheet after a dynamic property changed. |
-| `MainWindow._open_quick_picker()` | 1058 | Open the key picker for Button 1 or Button 2. |
-| `MainWindow._toggle_led()` | 1076 | Options > Device LED: switch the device LED. |
-| `MainWindow._flash_button_main()` | 1083 | Flash a header button amber for a moment (Save/Reload). |
-| `MainWindow._flash_hw_button_label()` | 1091 | Pulse Button 1 / Button 2 deep red when the device's button is pressed. |
-| `MainWindow._on_target_flash_tick()` | 1098 | Flash the Target button while the Mapper, not its target, is in front. |
-| `MainWindow.focusInEvent()` | 1112 | Window focused: start the Target button flash check and refresh the targets. |
-| `MainWindow.focusOutEvent()` | 1120 | Window unfocused: stop flashing the Target button. |
-| `MainWindow._on_game_timer_tick()` | 1130 | Count a second of game time while output is on (not Axis History's temporary Target). |
-| `MainWindow._on_game_time_label_double_click()` | 1137 | Reset the game time when the label is double-clicked. |
+| `MainWindow._after_show_window_scan()` | 859 | Build the target list once visible, preserving initial combo semantics. |
+| `MainWindow._fg_matches_target()` | 881 | True when the program in front (`fg`, looked up when not given) is the target program. |
+| `MainWindow._set_activation()` | 889 | Turn output on or off and update the Target button. |
+| `MainWindow._apply_activation()` | 901 | Apply Target ON/OFF, asking for a target when none is set. |
+| `MainWindow._get_auto_select_mode()` | 928 | The current mode: Auto Load, Manual On or Off. |
+| `MainWindow._set_auto_select_mode()` | 932 | Select Auto Load, Manual On or Off (without signalling unless `emit`). |
+| `MainWindow._apply_auto_mode_selection()` | 940 | Apply the selected mode to activation and Auto-Profiles. |
+| `MainWindow._on_target_button_toggled()` | 966 | Target button clicked: turn output on or off. |
+| `MainWindow._auto_recompute_activation()` | 973 | In Auto Load, activate output only while the target is in front (`fg`: the window in front). |
+| `MainWindow._history_window_in_front()` | 986 | True when Axis History holds the Target on and its window (`fg`) is in front. |
+| `MainWindow.set_history_target()` | 996 | Target on for the current profile while the Axis History window is open; as before after. |
+| `MainWindow._handle_quick_button_press()` | 1041 | Button 1/2 pressed on screen: open its key picker. |
+| `MainWindow._handle_quick_button_release()` | 1047 | Button 1/2 released on screen: restore its look. |
+| `MainWindow._repolish()` | 1053 | Re-apply the style sheet after a dynamic property changed. |
+| `MainWindow._open_quick_picker()` | 1059 | Open the key picker for Button 1 or Button 2. |
+| `MainWindow._toggle_led()` | 1077 | Options > Device LED: switch the device LED. |
+| `MainWindow._flash_button_main()` | 1084 | Flash a header button amber for a moment (Save/Reload). |
+| `MainWindow._flash_hw_button_label()` | 1092 | Pulse Button 1 / Button 2 deep red when the device's button is pressed. |
+| `MainWindow._on_target_flash_tick()` | 1099 | Flash the Target button while the Mapper, not its target, is in front. |
+| `MainWindow.focusInEvent()` | 1113 | Window focused: start the Target button flash check and refresh the targets. |
+| `MainWindow.focusOutEvent()` | 1121 | Window unfocused: stop flashing the Target button. |
+| `MainWindow._on_game_timer_tick()` | 1131 | Count a second of game time while output is on (not Axis History's temporary Target). |
+| `MainWindow._on_game_time_label_double_click()` | 1138 | Reset the game time when the label is double-clicked. |
 
 </div>
 
@@ -2215,7 +2221,9 @@ Verified by the automated tests for this version (simulated Windows, Qt and devi
 - [x] The key picker reports keys, modifiers and symbols; the device's presence is checked once a second.
 - [x] The taskbar button's right-click menu offers Restore and Exit SpaceNavigator Mapper; a second start brings the running copy forward without a message box.
 - [x] Pass Wait (v108.211): a push straight through to a higher bind sends no key for a lower bind with a Pass Wait; a push that stays in the lower band starts it after the wait; Don's capture replayed sends prone only.
-- [ ] Pass Wait on crouch (100 ms) with MW4: prone every time, and crouch still answers a push that stops in its band.
+- [x] Pass Wait on crouch (100 ms) with MW4: prone every time, and crouch still answers a push that stops in its band (Don, 2026-11-29).
+- [x] SpaceMouse Wireless (all six axes in one report) and SpaceMouse Compact (v108.212) on the test rig: the whole scripted session sends the SpaceNavigator's keys at every step; no LED reports.
+- [ ] A real SpaceMouse Compact, and a SpaceMouse Wireless by cable, receiver and Bluetooth: each axis moves its own panel the right way, buttons 1 and 2, unplugging and plugging back in.
 - [x] Exit from the tray icon's menu ends the Mapper while the editor is hidden in the tray (v108.210: Qt 6 ends a program by itself only when its window was showing).
 - [x] The taskbar's Exit and Restore, and a second start, reach a copy running as administrator although they start without administrator rights (v108.209: its lock answers "access denied", which counts as taken).
 - [x] Keys to a program running as administrator: the Mapper starts as administrator (v108.206); with the prompt declined it warns and offers to restart as administrator; a copy running as administrator still answers a second start.

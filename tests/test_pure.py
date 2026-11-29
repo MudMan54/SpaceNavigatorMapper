@@ -17,6 +17,122 @@ def test_translation_and_rotation_reports():
     assert devices._sat(1.4) == 1.0 and devices._sat(-2) == -1.0 and devices._sat(0.25) == 0.25
 
 
+def test_six_axes_in_one_report():
+    # SpaceMouse Wireless: report 1 carries X, Y, Z, Rx, Ry, Rz (12 bytes).
+    report = [1, 0x5E, 0x01, 0xA2, 0xFE, 5, 0, 6, 0, 7, 0, 0xF8, 0xFF]
+    assert devices._parse_sn_report(report, devices.SIX_IN_ONE) == ("motion", (350, -350, 5, 6, 7, -8))
+    # The SpaceNavigator layout reads only X, Y, Z from report 1, even if Windows pads it.
+    assert devices._parse_sn_report(report, devices.SPLIT) == ("translation", (350, -350, 5))
+    assert devices._parse_sn_report(report) == ("translation", (350, -350, 5))
+    # A short report 1 from a six-in-one device still gives X, Y, Z; buttons as before.
+    assert devices._parse_sn_report([1, 1, 0, 2, 0, 3, 0], devices.SIX_IN_ONE) == ("translation", (1, 2, 3))
+    assert devices._parse_sn_report([3, 0x02, 0x00], devices.SIX_IN_ONE) == ("buttons", 2)
+
+
+def test_spacemouse_wireless_and_compact_are_supported():
+    table = devices.SUPPORTED_DEVICES
+    assert table[(0x256F, 0xC635)] == ("SpaceMouse Compact", devices.SPLIT)
+    for product in (0xC62E, 0xC62F, 0xC63A, 0xC652):
+        assert table[(0x256F, product)][0].startswith("SpaceMouse Wireless")
+        assert table[(0x256F, product)][1] == devices.SIX_IN_ONE
+    # The same product id from the other vendor is not one of them.
+    assert devices.device_key({"vendor_id": 0x046D, "product_id": 0xC635}) is None
+    assert devices.device_key({"vendor_id": 0x256F, "product_id": 0xC635}) == (0x256F, 0xC635)
+    assert devices.device_text((0x256F, 0xC62E)) == (
+        "SpaceMouse Wireless (cable) (256F:C62E, all six axes in one report)"
+    )
+    assert devices.SUPPORTED_PRODUCT_NAMES[0xC626] == "SpaceNavigator"
+
+
+def test_the_spacenavigator_stays_first_and_a_receivers_mouse_last():
+    def entry(vendor, product, path, page=1, usage=8):
+        return {"vendor_id": vendor, "product_id": product, "path": path, "usage_page": page, "usage": usage}
+
+    infos = [
+        entry(0x256F, 0xC652, b"receiver-mouse", usage=2),
+        entry(0x256F, 0xC652, b"receiver-axes"),
+        entry(0x256F, 0xC635, b"compact"),
+        entry(0x046D, 0xC52B, b"logitech-receiver"),
+        entry(0x046D, 0xC626, b"navigator"),
+    ]
+    order = [i["path"] for i in devices.supported_candidates(infos)]
+    assert order == [b"navigator", b"compact", b"receiver-axes", b"receiver-mouse"]
+
+
+class _OneDevice:
+    """A hidapi module with one device that replays `reports`."""
+
+    def __init__(self, vendor, product, reports):
+        self.info = {"vendor_id": vendor, "product_id": product, "path": b"p", "usage_page": 1, "usage": 8}
+        self.reports = list(reports)
+        self.asked = []
+        self.features = []
+
+    def enumerate(self, vid=0, pid=0):
+        self.asked.append((vid, pid))
+        ok = (not vid or vid == self.info["vendor_id"]) and (not pid or pid == self.info["product_id"])
+        return [dict(self.info)] if ok else []
+
+    def Device(self, path=None):
+        return self
+
+    def read(self, n):
+        return self.reports.pop(0) if self.reports else []
+
+    def send_feature_report(self, buf):
+        self.features.append(list(buf))
+        return len(buf)
+
+    def close(self):
+        pass
+
+
+@pytest.mark.parametrize(
+    "vendor, product, name, reports",
+    [
+        (
+            0x046D,
+            0xC626,
+            "SpaceNavigator",
+            [[1, 0x5E, 1, 0, 0, 0, 0], [2, 0, 0, 0, 0, 0xA2, 0xFE], [3, 1, 0]],
+        ),
+        (
+            0x256F,
+            0xC635,
+            "SpaceMouse Compact",
+            [[1, 0x5E, 1, 0, 0, 0, 0], [2, 0, 0, 0, 0, 0xA2, 0xFE], [3, 1, 0]],
+        ),
+        (
+            0x256F,
+            0xC62E,
+            "SpaceMouse Wireless (cable)",
+            [[1, 0x5E, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0xA2, 0xFE], [3, 1, 0]],
+        ),
+        (
+            0x256F,
+            0xC652,
+            "SpaceMouse Wireless (Universal Receiver)",
+            [[0x17, 0x64, 0], [1, 0x5E, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0xA2, 0xFE], [3, 1, 0]],
+        ),
+    ],
+)
+def test_each_model_gives_the_same_axes(monkeypatch, vendor, product, name, reports):
+    # Full +X and full -Rz, button 1: the same six axes whichever model sends them.
+    hid = _OneDevice(vendor, product, reports)
+    monkeypatch.setattr(devices, "hid", hid)
+    nav = devices.SpaceNavigator()
+    assert nav.open() and nav.device_name == name
+    nav.read()
+    assert nav.axes == [1.0, 0.0, 0.0, 0.0, 0.0, -1.0] and nav.buttons == 1
+    # Its presence is checked with its own vendor id.
+    hid.asked.clear()
+    assert nav._device_still_present() and hid.asked == [(vendor, product)]
+    # The LED is only tried on the original SpaceNavigator.
+    assert bool(hid.features) == (name == "SpaceNavigator")
+    nav.close()
+    assert nav.device_name is None and nav.vendor_id is None and nav.layout == devices.SPLIT
+
+
 # --- Key combinations -----------------------------------------------------------
 def test_key_combinations():
     assert keyboard_io.key_to_scancode("A") == (0x1E, False)

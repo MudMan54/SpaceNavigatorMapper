@@ -181,8 +181,11 @@ it, and `BUILD_EXE_WINDOWS.bat` installs PyQt6 for the build.
 
 Supported USB devices: SpaceNavigator (046D:C626), SpaceNavigator for
 Notebooks (C628), SpaceTraveler (C623), SpacePilot (C625), SpaceExplorer
-(C627) and SpacePilot Pro (C629). Only the original SpaceNavigator has been
-tested with real hardware. No 3Dconnexion driver is needed.
+(C627) and SpacePilot Pro (C629); from v108.212 the SpaceMouse Compact
+(256F:C635) and the SpaceMouse Wireless (cable C62E, its receiver C62F,
+Bluetooth Edition C63A, Universal Receiver C652). Only the original
+SpaceNavigator has been tested with real hardware. No 3Dconnexion driver is
+needed.
 
 ## Run it
 

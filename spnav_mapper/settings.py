@@ -13,9 +13,9 @@ GUI_MS = 16
 MIN_KEY_UP_MS = 30
 TITLE_LINE1 = "SpaceNavigator Mapper"
 TITLE_LINE2 = "Logic by: Don Muddiman"
-# v108.214: the Mapper's GitHub page, linked under the version in the editor.
+# The Mapper's GitHub page: the last item of the title's right-click drop-down
+# (v108.215), shown as the whole address (v108.216).
 GITHUB_URL = "https://github.com/MudMan54/SpaceNavigatorMapper"
-GITHUB_TEXT = "github.com/MudMan54/SpaceNavigatorMapper"
 
 
 def ensure_dir(p):

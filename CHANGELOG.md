@@ -5,6 +5,18 @@ with every update since. The user's README is the PDF reference manual,
 `spnav_mapper/resources/SpaceNavigator_Mapper_README.pdf`: right-click the
 "SpaceNavigator Mapper" title in the app to open it.
 
+## v108.216 — the GitHub link shows its whole address
+
+Don: "One more time, change the link to
+https://github.com/MudMan54/SpaceNavigatorMapper"
+
+- The title's right-click drop-down item reads
+  **https://github.com/MudMan54/SpaceNavigatorMapper** (it read *GitHub:
+  github.com/MudMan54/SpaceNavigatorMapper*); it opens the same page, as
+  before. `settings.GITHUB_TEXT` is gone.
+- The README PDF's **GitHub:** line, its section 2 title row and Menus table,
+  and README.md show the whole address too.
+
 ## v108.215 — the GitHub link in the title's right-click drop-down
 
 Don: "Place the link in the right-click drop-down of the SpaceNavigator Mapper

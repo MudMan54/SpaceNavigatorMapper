@@ -14,8 +14,9 @@ of the menu bar's drop-downs (v108.215):
   PDF or no viewer opens it, the README window opens instead.
 * Open README in a window: the same README, from its Markdown, in a window
   of the Mapper, with a Text size choice from 100% to 250% (v108.150).
-* GitHub: github.com/MudMan54/SpaceNavigatorMapper: the Mapper's GitHub page
-  in the browser, opened as the user (v108.215; under the version in v108.214).
+* https://github.com/MudMan54/SpaceNavigatorMapper: the Mapper's GitHub page
+  in the browser, opened as the user (v108.215; the whole address from
+  v108.216; under the version in v108.214).
 """
 
 import os
@@ -38,7 +39,7 @@ from PyQt6.QtWidgets import (
 
 from ..display_preferences import numeric_choice, update_preference
 from ..paths import APP_DIR, RESOURCE_DIR
-from ..settings import GITHUB_TEXT, GITHUB_URL
+from ..settings import GITHUB_URL
 from ..version import VERSION
 from .scaling import S
 
@@ -47,7 +48,7 @@ README_MD = "SpaceNavigator_Mapper_README.md"
 TITLE = "SpaceNavigator Mapper — README"
 PDF_CHOICE = "Open README (PDF)"
 WINDOW_CHOICE = "Open README in a window"
-GITHUB_CHOICE = f"GitHub: {GITHUB_TEXT}"
+GITHUB_CHOICE = GITHUB_URL  # v108.216: the whole address
 
 
 def readme_candidates(name):

@@ -141,7 +141,7 @@ it, and `BUILD_EXE_WINDOWS.bat` installs PyQt6 for the build.
   (`spnav_mapper/resources/SpaceNavigator_Mapper_README.pdf`), in your PDF
   viewer; *Open README in a window* shows the same text in the Mapper, with
   a Text size choice from 100% to 250% (remembered). With no PDF viewer, the
-  PDF choice opens the window. *GitHub: github.com/MudMan54/SpaceNavigatorMapper*
+  PDF choice opens the window. *https://github.com/MudMan54/SpaceNavigatorMapper*
   opens this repository's page in your browser.
 - **Delete Linked Program.** Click the Profile name: above [None] in the
   target list, it removes the program linked to the loaded profile, then

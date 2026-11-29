@@ -1,8 +1,8 @@
 # SpaceNavigator Mapper — Full Editor README
 
 **Application:** SpaceNavigator Mapper (Windows / PyQt6)  
-**Version:** v108.215 (11/29/2026)  
-**GitHub:** [github.com/MudMan54/SpaceNavigatorMapper](https://github.com/MudMan54/SpaceNavigatorMapper)  
+**Version:** v108.216 (11/29/2026)  
+**GitHub:** <https://github.com/MudMan54/SpaceNavigatorMapper>  
 **Purpose:** Map a 3Dconnexion SpaceNavigator's six motion axes and two hardware buttons to keyboard inputs.  
 **Interface covered:** the Full Editor, the application's only interface. Compact Mode was removed in v108.137.  
 **Logic by:** Don Muddiman  
@@ -54,7 +54,7 @@ A custom build using a SpaceNavigator: a ball placed over the original puck, and
 
 | Control | What it does |
 |--------------|----------------------------------------------|
-| **SpaceNavigator Mapper** title (menu bar, top left) | Click: minimize the window to the taskbar. Right-click: a drop-down, in the drop-downs' font, with **Open README (PDF)** (this README in your PDF viewer), **Open README in a window** (the same text in a window of the Mapper, with a choice of text sizes) and **GitHub: github.com/MudMan54/SpaceNavigatorMapper** (the Mapper's GitHub page in your browser, opened as you, not as administrator; v108.215). Its border glows with a rainbow while the pointer is over the Mapper. |
+| **SpaceNavigator Mapper** title (menu bar, top left) | Click: minimize the window to the taskbar. Right-click: a drop-down, in the drop-downs' font, with **Open README (PDF)** (this README in your PDF viewer), **Open README in a window** (the same text in a window of the Mapper, with a choice of text sizes) and **https://github.com/MudMan54/SpaceNavigatorMapper** (the Mapper's GitHub page in your browser, opened as you, not as administrator; v108.215). Its border glows with a rainbow while the pointer is over the Mapper. |
 | **Profile:** button and display | The display shows the loaded profile's file name (long names scroll). Click it, or the dark gray **Profile:** button beside it, to open the target list (see section 4). Right-click the name for the profile's note. A name that **flashes red and white** has an important note that has not been opened yet: click it to read the note; after that the name stays **red** (see *The profile's note* in section 5). |
 | **Delete Linked Program** (top of the target list) | Removes the program linked to the loaded profile, then saves and reloads the profile, after a confirm prompt (section 5). |
 | **Auto Load / Manual On / Off** | How output is switched on: by the target program being in front (Auto Load), always (Manual On), or never (Off). See section 4. |
@@ -232,7 +232,7 @@ What it shows well: how far you really push an axis (a bind that starts beyond y
 
 | Menu | Items |
 |---------|---------------------------------------------------|
-| **Title** (right-click) | Open README (PDF); Open README in a window; GitHub: github.com/MudMan54/SpaceNavigatorMapper. |
+| **Title** (right-click) | Open README (PDF); Open README in a window; https://github.com/MudMan54/SpaceNavigatorMapper. |
 | **Auto-Profiles** | Enable Auto-Profiles; Switch to… (the profiles whose rules match the program in front: pick one to load it; it stays for that program); Reload Auto-Profiles; Open auto_profiles.json…; Open Auto-Profiles Folder…. No separator lines. |
 | **Options** | Minimize to Taskbar; Close to System Tray; Auto-start in System Tray with Windows; Device LED; Axis History (records the axes and shows the graph); Profile Note… (the loaded profile's note); Load Backup (the 30 newest backups, and Browse all backups…); Exit SpaceNavigator Mapper. (Restart as Administrator, v108.174 to v108.205, is gone: the Mapper always starts as administrator, section 7.) |
 | **Display** | 85%, Auto / Default (100%) and 110% interface and font size (the Mapper restarts to apply it, from the same folder, with the same profile loaded); Positions Saved (see section 6). The menus' text is 2 points larger than the app's and the menu-bar headings 3 points, at every size. |
@@ -406,7 +406,7 @@ The editor's title bar has no maximize button; a maximize from the keyboard (Win
 
 <!-- BEGIN FUNCTION REFERENCE: written by tools/build_readme_pdf.py -->
 
-The inventory lists every **top-level function and class method** of the `spnav_mapper` package of v108.215, with its source line and purpose (the first line of its docstring). It is written by `tools/build_readme_pdf.py` from the source, so it stays complete when the code changes. An underscore prefix means an internal helper or event handler; it does not imply a user-visible control. Nested callbacks are not listed. Line numbers refer to v108.215 and change in later releases.
+The inventory lists every **top-level function and class method** of the `spnav_mapper` package of v108.216, with its source line and purpose (the first line of its docstring). It is written by `tools/build_readme_pdf.py` from the source, so it stays complete when the code changes. An underscore prefix means an internal helper or event handler; it does not imply a user-visible control. Nested callbacks are not listed. Line numbers refer to v108.216 and change in later releases.
 
 **1232 functions and methods in 63 modules.**
 
@@ -1266,28 +1266,28 @@ The inventory lists every **top-level function and class method** of the `spnav_
 
 | Function / method                 | Line | Purpose                                                    |
 |-----------------------------------|-----:|------------------------------------------------------------|
-| `readme_candidates()` | 53 | Where a README file may be: the package's resources, then the app's folder. |
-| `_read()` | 59 | The first README file of that name that can be read, or None. |
-| `readme_pdf_bytes()` | 70 | The README PDF's bytes, or None when it cannot be found. |
-| `readme_pdf_available()` | 76 | True when the README PDF is inside the script or on disk. |
-| `readme_text()` | 83 | The README's Markdown, or a short note when it cannot be found. |
-| `readme_copy_name()` | 92 | The copy's file name: one per version, so an open older copy is never in the way. |
-| `readme_copy_dir()` | 97 | The log folder, which outlives the EXE's temporary extraction folder. |
-| `readme_pdf_path()` | 104 | A PDF of the README that stays on disk, or None. |
-| `open_pdf()` | 135 | Open `path` in the default PDF viewer; True when the request was accepted. |
-| `window_text()` | 158 | The Markdown without what only shapes the PDF: its photos, comments and divs. |
-| `ReadmeBrowser.__init__()` | 172 | A browser whose zoom keys and Ctrl + wheel step the text size of `viewer`. |
-| `ReadmeBrowser.keyPressEvent()` | 177 | Ctrl + plus / minus: next or previous text size; Ctrl + 0: 100%. |
-| `ReadmeBrowser.wheelEvent()` | 192 | Ctrl + wheel steps the text size; the wheel alone scrolls. |
-| `ReadmeViewer.__init__()` | 204 | Build the README window: Text size, the README, Close. |
-| `ReadmeViewer.set_text_size()` | 255 | Show the README text at `size` (1.0 = 100%), one of TEXT_SIZES; remembered for next time. |
-| `ReadmeViewer.step_text_size()` | 276 | The next larger (+1) or smaller (-1) text size. |
-| `show_readme_window()` | 282 | Open the README window, or bring it forward if it is already open. |
-| `_status()` | 293 | Show a message in the status bar for a few seconds. |
-| `show_readme_pdf()` | 301 | Open the README PDF in the PDF viewer, else the README window. |
-| `readme_menu()` | 312 | The title's drop-down: the README as a PDF, or in a window. |
-| `open_github_page()` | 339 | Open the Mapper's GitHub page in the browser, as the user (the Mapper runs as administrator). |
-| `show_readme_menu()` | 354 | Right-click on the title: show the README drop-down at the pointer. |
+| `readme_candidates()` | 54 | Where a README file may be: the package's resources, then the app's folder. |
+| `_read()` | 60 | The first README file of that name that can be read, or None. |
+| `readme_pdf_bytes()` | 71 | The README PDF's bytes, or None when it cannot be found. |
+| `readme_pdf_available()` | 77 | True when the README PDF is inside the script or on disk. |
+| `readme_text()` | 84 | The README's Markdown, or a short note when it cannot be found. |
+| `readme_copy_name()` | 93 | The copy's file name: one per version, so an open older copy is never in the way. |
+| `readme_copy_dir()` | 98 | The log folder, which outlives the EXE's temporary extraction folder. |
+| `readme_pdf_path()` | 105 | A PDF of the README that stays on disk, or None. |
+| `open_pdf()` | 136 | Open `path` in the default PDF viewer; True when the request was accepted. |
+| `window_text()` | 159 | The Markdown without what only shapes the PDF: its photos, comments and divs. |
+| `ReadmeBrowser.__init__()` | 173 | A browser whose zoom keys and Ctrl + wheel step the text size of `viewer`. |
+| `ReadmeBrowser.keyPressEvent()` | 178 | Ctrl + plus / minus: next or previous text size; Ctrl + 0: 100%. |
+| `ReadmeBrowser.wheelEvent()` | 193 | Ctrl + wheel steps the text size; the wheel alone scrolls. |
+| `ReadmeViewer.__init__()` | 205 | Build the README window: Text size, the README, Close. |
+| `ReadmeViewer.set_text_size()` | 256 | Show the README text at `size` (1.0 = 100%), one of TEXT_SIZES; remembered for next time. |
+| `ReadmeViewer.step_text_size()` | 277 | The next larger (+1) or smaller (-1) text size. |
+| `show_readme_window()` | 283 | Open the README window, or bring it forward if it is already open. |
+| `_status()` | 294 | Show a message in the status bar for a few seconds. |
+| `show_readme_pdf()` | 302 | Open the README PDF in the PDF viewer, else the README window. |
+| `readme_menu()` | 313 | The title's drop-down: the README as a PDF, or in a window. |
+| `open_github_page()` | 340 | Open the Mapper's GitHub page in the browser, as the user (the Mapper runs as administrator). |
+| `show_readme_menu()` | 355 | Right-click on the title: show the README drop-down at the pointer. |
 
 </div>
 

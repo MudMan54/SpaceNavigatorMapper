@@ -191,7 +191,7 @@ def test_title_right_click_shows_the_readme_menu(full):
     assert closed["attrs"]["readme_menu"] == [
         ["Open README (PDF)", True],
         ["Open README in a window", True],
-        ["GitHub: github.com/MudMan54/SpaceNavigatorMapper", True],  # v108.215
+        ["https://github.com/MudMan54/SpaceNavigatorMapper", True],  # v108.215, the whole address v108.216
     ]
     assert closed["effects"] == [] and "readme" not in closed["attrs"] and "readme_pdf" not in closed["attrs"]
     # v108.215: in the font of the menu bar's drop-downs.

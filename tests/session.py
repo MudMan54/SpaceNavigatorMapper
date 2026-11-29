@@ -2451,7 +2451,7 @@ def session(app):
     step("title right-click: README PDF", lambda: readme_choice("Open README (PDF)"), 100)
     step(  # v108.215
         "title right-click: GitHub page",
-        lambda: readme_choice("GitHub: github.com/MudMan54/SpaceNavigatorMapper"),
+        lambda: readme_choice("https://github.com/MudMan54/SpaceNavigatorMapper"),
         100,
     )
 

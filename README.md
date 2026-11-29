@@ -9,6 +9,13 @@ Windows Defender may flag the file as a virus; this is a false positive.
 Run  BUILD_EXE_WINDOWS.bat to build a single EXE yourself if you want.
 You'll find SpaceNavigator Mapper.exe in the build folder.
 
+*** Note: the PyQt6 build ***
+From v108.204 the Mapper runs on PyQt6 instead of PyQt5; v108.203 is the last
+PyQt5 version. To run the `.py` files, install PyQt6 once with
+`py -m pip install PyQt6`, or let the Mapper offer to install it when it starts
+without it. PyQt5 is no longer used. An EXE needs neither: PyQt6 is built into
+it, and `BUILD_EXE_WINDOWS.bat` installs PyQt6 for the build.
+
 ## What it does
 
 - **Six axes, six binds each.** Every bind has a direction (+, − or both), a

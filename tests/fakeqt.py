@@ -386,6 +386,12 @@ class QFont:
     def setItalic(self, v):
         self._italic = bool(v)
 
+    def underline(self):
+        return getattr(self, "_underline", False)
+
+    def setUnderline(self, v):
+        self._underline = bool(v)
+
     def bold(self):
         return self._bold
 

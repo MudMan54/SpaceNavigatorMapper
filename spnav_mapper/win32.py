@@ -8,6 +8,8 @@ hides consoles, system programs and the Mapper itself also lives here.
 
 import ctypes
 import os
+import subprocess
+import sys
 import unicodedata
 from ctypes import wintypes
 from fnmatch import fnmatchcase
@@ -958,3 +960,24 @@ def documents_folder():
                 pass
     except (AttributeError, OSError, ValueError, TypeError, ctypes.ArgumentError):
         return ""
+
+
+def open_in_browser(url):
+    """Open `url` in the default browser as the signed-in user; True when it was handed on.
+
+    The Mapper runs as administrator (v108.206), and a browser it started
+    directly would run as administrator too. explorer.exe passes the address
+    to the desktop's own Explorer, which opens it as the user.
+    """
+    if sys.platform == "win32":
+        try:
+            subprocess.Popen(["explorer.exe", url], close_fds=True)  # noqa: S603, S607
+            return True
+        except OSError:
+            pass
+    try:
+        import webbrowser
+
+        return bool(webbrowser.open(url))
+    except Exception:
+        return False

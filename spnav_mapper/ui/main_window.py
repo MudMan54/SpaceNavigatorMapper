@@ -26,6 +26,8 @@ from ..keyboard_io import send_combo
 from ..paths import CONFIG_DIR, LAST_PATH_FILE, moved
 from ..settings import (
     AXES,
+    GITHUB_TEXT,
+    GITHUB_URL,
     GUI_MS,
     POLL_MS,
     REVISION_DATE,
@@ -35,7 +37,7 @@ from ..settings import (
     ensure_dir,
 )
 from ..tick_watch import TickWatch
-from ..win32 import foreground_window, is_own_window, same_process
+from ..win32 import foreground_window, is_own_window, open_in_browser, same_process
 from . import scaling as _ui_scaling
 from .auto_profiles_menu import AutoProfilesMixin
 from .axis_history_window import freeze_button_pressed
@@ -406,6 +408,18 @@ class MainWindow(ProfilesMixin, TargetsMixin, AutoProfilesMixin, WindowChromeMix
         # once those are enlarged), right-justified under the credit.
         self.lbl3 = QLabel(f"{self.version_str}  {REVISION_DATE}")
         self.lbl3.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        # v108.214: the Mapper's GitHub page under the version, a click opens it.
+        # It never widens the header: a text wider than the column is cut at its left.
+        self.github_label = QLabel(GITHUB_TEXT)
+        self.github_label.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        self.github_label.setSizePolicy(
+            QtWidgets.QSizePolicy.Policy.Ignored, QtWidgets.QSizePolicy.Policy.Preferred
+        )
+        self.github_label.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.github_label.setToolTip(f"Open the Mapper's GitHub page in your browser\n{GITHUB_URL}")
+        self.github_label.setAccessibleName("GitHub page")
+        self.github_label.setAccessibleDescription(f"Opens {GITHUB_URL} in your browser")
+        self.github_label.mousePressEvent = self._github_clicked
         # The title sits in the menu bar's top-left corner; a click on it
         # sends the window to the taskbar.
         self.title_label = lbl1
@@ -427,6 +441,8 @@ class MainWindow(ProfilesMixin, TargetsMixin, AutoProfilesMixin, WindowChromeMix
         for label in (lbl2, self.lbl3):
             label.setStyleSheet(".QLabel { color:#FFFFFF; }")
             tb_layout.addWidget(label)
+        self.github_label.setStyleSheet(".QLabel { color:#93C5FD; }")  # a link's light blue
+        tb_layout.addWidget(self.github_label)
         right_v.addWidget(title_box, 0, Qt.AlignmentFlag.AlignTop)
         right_v.addStretch(1)
 
@@ -506,6 +522,9 @@ class MainWindow(ProfilesMixin, TargetsMixin, AutoProfilesMixin, WindowChromeMix
             for comment in panel.slot_comments:
                 self._enlarge_axis_comment_text(comment)
         match_comment_font(self.lbl3, self.axes[AXES[0]].slot_comments[0])
+        link_font = match_comment_font(self.github_label, self.axes[AXES[0]].slot_comments[0])
+        link_font.setUnderline(True)
+        self.github_label.setFont(link_font)
         # v108.193: Button 1 and 2's comments share the room of their row (they followed
         # an axis bind's comment's width from v108.173).
         # The credit alone grows into the Refresh button's space.
@@ -662,6 +681,23 @@ class MainWindow(ProfilesMixin, TargetsMixin, AutoProfilesMixin, WindowChromeMix
             pass
         # After the click is delivered, not from inside it.
         QTimer.singleShot(0, self.showMinimized)
+
+    def _github_clicked(self, event=None):
+        """A left click on the GitHub line opens the Mapper's GitHub page in the browser (v108.214)."""
+        try:
+            if event is not None:
+                if event.button() != Qt.MouseButton.LeftButton:
+                    return
+                event.accept()
+        except AttributeError:
+            pass
+        opened = open_in_browser(GITHUB_URL)
+        self.statusBar().showMessage(
+            "Opening the Mapper's GitHub page in your browser…"
+            if opened
+            else "Could not open the browser: " + GITHUB_URL,
+            4000,
+        )
 
     def _title_right_clicked(self, event=None):
         """Right-click on the title: a drop-down to open the README as a PDF or in a window."""

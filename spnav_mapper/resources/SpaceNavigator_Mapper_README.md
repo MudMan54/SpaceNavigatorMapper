@@ -1,7 +1,8 @@
 # SpaceNavigator Mapper — Full Editor README
 
 **Application:** SpaceNavigator Mapper (Windows / PyQt6)  
-**Version:** v108.213 (11/29/2026)  
+**Version:** v108.214 (11/29/2026)  
+**GitHub:** [github.com/MudMan54/SpaceNavigatorMapper](https://github.com/MudMan54/SpaceNavigatorMapper)  
 **Purpose:** Map a 3Dconnexion SpaceNavigator's six motion axes and two hardware buttons to keyboard inputs.  
 **Interface covered:** the Full Editor, the application's only interface. Compact Mode was removed in v108.137.  
 **Logic by:** Don Muddiman  
@@ -54,6 +55,7 @@ A custom build using a SpaceNavigator: a ball placed over the original puck, and
 | Control | What it does |
 |--------------|----------------------------------------------|
 | **SpaceNavigator Mapper** title (menu bar, top left) | Click: minimize the window to the taskbar. Right-click: a drop-down with **Open README (PDF)** (this README in your PDF viewer) and **Open README in a window** (the same text in a window of the Mapper, with a choice of text sizes). Its border glows with a rainbow while the pointer is over the Mapper. |
+| **Version and GitHub link** (top right, under *Logic by*) | The version and its date, and under them the Mapper's GitHub page, *github.com/MudMan54/SpaceNavigatorMapper*, underlined in light blue (v108.214). Click it to open the page in your browser; it opens as you, not as administrator. Its tip shows the full address. |
 | **Profile:** button and display | The display shows the loaded profile's file name (long names scroll). Click it, or the dark gray **Profile:** button beside it, to open the target list (see section 4). Right-click the name for the profile's note. A name that **flashes red and white** has an important note that has not been opened yet: click it to read the note; after that the name stays **red** (see *The profile's note* in section 5). |
 | **Delete Linked Program** (top of the target list) | Removes the program linked to the loaded profile, then saves and reloads the profile, after a confirm prompt (section 5). |
 | **Auto Load / Manual On / Off** | How output is switched on: by the target program being in front (Auto Load), always (Manual On), or never (Off). See section 4. |
@@ -405,9 +407,9 @@ The editor's title bar has no maximize button; a maximize from the keyboard (Win
 
 <!-- BEGIN FUNCTION REFERENCE: written by tools/build_readme_pdf.py -->
 
-The inventory lists every **top-level function and class method** of the `spnav_mapper` package of v108.213, with its source line and purpose (the first line of its docstring). It is written by `tools/build_readme_pdf.py` from the source, so it stays complete when the code changes. An underscore prefix means an internal helper or event handler; it does not imply a user-visible control. Nested callbacks are not listed. Line numbers refer to v108.213 and change in later releases.
+The inventory lists every **top-level function and class method** of the `spnav_mapper` package of v108.214, with its source line and purpose (the first line of its docstring). It is written by `tools/build_readme_pdf.py` from the source, so it stays complete when the code changes. An underscore prefix means an internal helper or event handler; it does not imply a user-visible control. Nested callbacks are not listed. Line numbers refer to v108.214 and change in later releases.
 
-**1230 functions and methods in 63 modules.**
+**1232 functions and methods in 63 modules.**
 
 ### 8.1. Start-up, paths and preferences
 
@@ -487,7 +489,7 @@ The inventory lists every **top-level function and class method** of the `spnav_
 
 | Function / method                 | Line | Purpose                                                    |
 |-----------------------------------|-----:|------------------------------------------------------------|
-| `ensure_dir()` | 18 | Create a folder (and its parents) when missing. |
+| `ensure_dir()` | 21 | Create a folder (and its parents) when missing. |
 
 </div>
 
@@ -564,53 +566,54 @@ The inventory lists every **top-level function and class method** of the `spnav_
 
 ### 8.2. Windows, keyboard and device
 
-#### `win32.py` — 41 functions
+#### `win32.py` — 42 functions
 
 <div class="functions">
 
 | Function / method                 | Line | Purpose                                                    |
 |-----------------------------------|-----:|------------------------------------------------------------|
-| `matches_any()` | 79 | True when text matches any wildcard pattern (case-insensitive). |
-| `is_omitted_target()` | 85 | True when a window must not be offered as a mapping target. |
-| `window_title()` | 103 | A window's title text. |
-| `window_class()` | 116 | A window's class name. |
-| `window_pid()` | 126 | The process id that owns a window. |
-| `process_image_path()` | 136 | Full EXE path of a process, or "" when it cannot be opened. |
-| `_token_elevation()` | 168 | (True / False, 0) for a process's token, or (None, the Windows error) when it cannot be read. |
-| `mapper_elevated()` | 195 | True when the Mapper itself runs as administrator (None: it cannot tell). |
-| `process_elevated()` | 206 | True when process `pid` runs as administrator, False when not, None when it cannot tell. |
-| `window_elevated()` | 233 | process_elevated() for the program that owns window `hwnd`. |
-| `window_exe_path()` | 238 | The executable path of the process that owns a window. |
-| `_window_monitor()` | 266 | (device name, work-area left, work-area top) of the window's monitor, or None. |
-| `_private_user32()` | 287 | A separate user32 instance: argtypes set here do not affect other callers. |
-| `allow_foreground()` | 292 | Let process `pid` bring its window to the front (we must be in front now). |
-| `bring_to_front()` | 307 | Put the window in front of all other windows and give it the focus. |
-| `_colorref()` | 344 | '#dc2626' as a Windows COLORREF (0x00BBGGRR). |
-| `color_title_bar()` | 350 | Colour a window's title bar (and its border) through DWM: True when Windows did it. |
-| `window_monitor_name()` | 377 | Device name (such as DISPLAY2) of the monitor Windows says the window is on. |
-| `client_offset_on_monitor()` | 387 | (device name, dx, dy): the window's client area relative to its monitor's work area. |
-| `normalized_path()` | 407 | A real, normalized path for comparison (case and separators). |
-| `list_windows()` | 412 | [(hwnd, title)] for visible top-level windows that have a title. |
-| `visible_windows()` | 433 | [hwnd] for every visible top-level window, titled or not. |
-| `foreground_window()` | 447 | The window in front. |
-| `current_process_id()` | 455 | This process's id. |
-| `is_own_window()` | 463 | True when `hwnd` belongs to this process: the Mapper's own window, a dialog or a menu. |
-| `same_process()` | 471 | True when two windows belong to the same process. |
-| `format_target_item()` | 479 | '<title> — <exe> — <fullpath>', at most 65 characters. |
-| `target_menu_labels()` | 490 | The Profile pop-up's names (v108.193): [label] for [(program name, window title)]. |
-| `clean_text()` | 518 | Text with invisible format characters removed, trimmed. |
-| `version_info_strings()` | 525 | Version-resource strings (product, description) of an executable. |
-| `best_program_name()` | 592 | A readable program name from version info or the file name. |
-| `monitor_friendly_names()` | 705 | {device name: monitor name}, e.g. {"\\\\.\\DISPLAY2": "ASUS VG32VQR"}, from Windows' display paths. |
-| `_all_windows()` | 749 | [hwnd] for every top-level window, shown or not. |
-| `_same_program()` | 767 | True when process image `path` is the program `exe` (its full path, else its file name). |
-| `_process_ids()` | 778 | The ids of all running processes, or None when Windows does not list them. |
-| `_process_names()` | 816 | The file names of all running processes, or None when Windows does not list them. |
-| `program_running()` | 849 | True while a process of the program `exe` runs (it may have no window left while it exits). |
-| `program_windows()` | 870 | [hwnd] of the shown windows of the program `exe`, the largest first. |
-| `window_exists()` | 894 | True while `hwnd` is still a window. |
-| `exclusive_fullscreen_now()` | 910 | True when Windows reports a program running in exclusive (Direct3D) fullscreen. |
-| `documents_folder()` | 933 | The user's Documents folder as Windows has it (moved to OneDrive, or elsewhere), or "". |
+| `matches_any()` | 81 | True when text matches any wildcard pattern (case-insensitive). |
+| `is_omitted_target()` | 87 | True when a window must not be offered as a mapping target. |
+| `window_title()` | 105 | A window's title text. |
+| `window_class()` | 118 | A window's class name. |
+| `window_pid()` | 128 | The process id that owns a window. |
+| `process_image_path()` | 138 | Full EXE path of a process, or "" when it cannot be opened. |
+| `_token_elevation()` | 170 | (True / False, 0) for a process's token, or (None, the Windows error) when it cannot be read. |
+| `mapper_elevated()` | 197 | True when the Mapper itself runs as administrator (None: it cannot tell). |
+| `process_elevated()` | 208 | True when process `pid` runs as administrator, False when not, None when it cannot tell. |
+| `window_elevated()` | 235 | process_elevated() for the program that owns window `hwnd`. |
+| `window_exe_path()` | 240 | The executable path of the process that owns a window. |
+| `_window_monitor()` | 268 | (device name, work-area left, work-area top) of the window's monitor, or None. |
+| `_private_user32()` | 289 | A separate user32 instance: argtypes set here do not affect other callers. |
+| `allow_foreground()` | 294 | Let process `pid` bring its window to the front (we must be in front now). |
+| `bring_to_front()` | 309 | Put the window in front of all other windows and give it the focus. |
+| `_colorref()` | 346 | '#dc2626' as a Windows COLORREF (0x00BBGGRR). |
+| `color_title_bar()` | 352 | Colour a window's title bar (and its border) through DWM: True when Windows did it. |
+| `window_monitor_name()` | 379 | Device name (such as DISPLAY2) of the monitor Windows says the window is on. |
+| `client_offset_on_monitor()` | 389 | (device name, dx, dy): the window's client area relative to its monitor's work area. |
+| `normalized_path()` | 409 | A real, normalized path for comparison (case and separators). |
+| `list_windows()` | 414 | [(hwnd, title)] for visible top-level windows that have a title. |
+| `visible_windows()` | 435 | [hwnd] for every visible top-level window, titled or not. |
+| `foreground_window()` | 449 | The window in front. |
+| `current_process_id()` | 457 | This process's id. |
+| `is_own_window()` | 465 | True when `hwnd` belongs to this process: the Mapper's own window, a dialog or a menu. |
+| `same_process()` | 473 | True when two windows belong to the same process. |
+| `format_target_item()` | 481 | '<title> — <exe> — <fullpath>', at most 65 characters. |
+| `target_menu_labels()` | 492 | The Profile pop-up's names (v108.193): [label] for [(program name, window title)]. |
+| `clean_text()` | 520 | Text with invisible format characters removed, trimmed. |
+| `version_info_strings()` | 527 | Version-resource strings (product, description) of an executable. |
+| `best_program_name()` | 594 | A readable program name from version info or the file name. |
+| `monitor_friendly_names()` | 707 | {device name: monitor name}, e.g. {"\\\\.\\DISPLAY2": "ASUS VG32VQR"}, from Windows' display paths. |
+| `_all_windows()` | 751 | [hwnd] for every top-level window, shown or not. |
+| `_same_program()` | 769 | True when process image `path` is the program `exe` (its full path, else its file name). |
+| `_process_ids()` | 780 | The ids of all running processes, or None when Windows does not list them. |
+| `_process_names()` | 818 | The file names of all running processes, or None when Windows does not list them. |
+| `program_running()` | 851 | True while a process of the program `exe` runs (it may have no window left while it exits). |
+| `program_windows()` | 872 | [hwnd] of the shown windows of the program `exe`, the largest first. |
+| `window_exists()` | 896 | True while `hwnd` is still a window. |
+| `exclusive_fullscreen_now()` | 912 | True when Windows reports a program running in exclusive (Direct3D) fullscreen. |
+| `documents_folder()` | 935 | The user's Documents folder as Windows has it (moved to OneDrive, or elsewhere), or "". |
+| `open_in_browser()` | 965 | Open `url` in the default browser as the signed-in user; True when it was handed on. |
 
 </div>
 
@@ -725,55 +728,56 @@ The inventory lists every **top-level function and class method** of the `spnav_
 
 ### 8.4. Main window, profiles and targets
 
-#### `ui/main_window.py` — 43 functions
+#### `ui/main_window.py` — 44 functions
 
 <div class="functions">
 
 | Function / method                 | Line | Purpose                                                    |
 |-----------------------------------|-----:|------------------------------------------------------------|
-| `_give_refresh_space_to_credit()` | 69 | Remove the Refresh button and enlarge `labels` into its space. |
-| `apply_header_fonts()` | 120 | The header's buttons and the Auto Load selector in the drop-downs' font (v108.193). |
-| `header_font_for()` | 146 | `font`, bold for a header button whose style sheet draws its letters bold (v108.206). |
-| `_note_late_ticks()` | 167 | The tick watch's line, in the start-up log. |
-| `note_header_fit()` | 174 | Write the header buttons' widths and their texts' to the start-up log (v108.206). |
-| `match_comment_font()` | 185 | Give `label` the point size of the comment field `comment` (family unchanged). |
-| `MainWindow.__init__()` | 198 | Build the window, load the last profile and start the timers. |
-| `MainWindow._build_full_editor()` | 216 | Lay out the header, button row, six axis panels and status bar. |
-| `MainWindow._dark_stylesheet()` | 561 | The application's dark style sheet. |
-| `MainWindow._title_clicked()` | 654 | A left click on the title sends the window to the taskbar. |
-| `MainWindow._title_right_clicked()` | 666 | Right-click on the title: a drop-down to open the README as a PDF or in a window. |
-| `MainWindow._enlarge_axis_comment_text()` | 680 | Use the existing field height and reclaim padding for larger type. |
-| `MainWindow._apply_custom_titlebar_color()` | 704 | Apply a custom Windows 10/11 title bar color using DWM APIs. |
-| `MainWindow._allow_output_now()` | 735 | True when keys may be sent now, with window `fg` in front (mode, target, foreground). |
-| `MainWindow._axis_moved_most()` | 752 | The axis farthest from its centre just now, beyond its dead zone (None when all are at rest). |
-| `MainWindow.refresh_gui()` | 767 | Each GUI tick: feed axis values and button changes to the binds. |
-| `MainWindow._on_hw_button_event()` | 792 | Press or release Button 1/2's combo when the device button changes. |
-| `MainWindow.release_all_keys()` | 823 | Release every held key, Button 1/2 and binds alike, and stop macros. |
-| `MainWindow.clear_all()` | 833 | Release every held key and say so in the status bar. |
-| `MainWindow._after_show_device_scan()` | 838 | Connect hardware after first paint; never block the initial window show. |
-| `MainWindow._after_show_window_scan()` | 859 | Build the target list once visible, preserving initial combo semantics. |
-| `MainWindow._fg_matches_target()` | 881 | True when the program in front (`fg`, looked up when not given) is the target program. |
-| `MainWindow._set_activation()` | 889 | Turn output on or off and update the Target button. |
-| `MainWindow._apply_activation()` | 901 | Apply Target ON/OFF, asking for a target when none is set. |
-| `MainWindow._get_auto_select_mode()` | 928 | The current mode: Auto Load, Manual On or Off. |
-| `MainWindow._set_auto_select_mode()` | 932 | Select Auto Load, Manual On or Off (without signalling unless `emit`). |
-| `MainWindow._apply_auto_mode_selection()` | 940 | Apply the selected mode to activation and Auto-Profiles. |
-| `MainWindow._on_target_button_toggled()` | 966 | Target button clicked: turn output on or off. |
-| `MainWindow._auto_recompute_activation()` | 973 | In Auto Load, activate output only while the target is in front (`fg`: the window in front). |
-| `MainWindow._history_window_in_front()` | 986 | True when Axis History holds the Target on and its window (`fg`) is in front. |
-| `MainWindow.set_history_target()` | 996 | Target on for the current profile while the Axis History window is open; as before after. |
-| `MainWindow._handle_quick_button_press()` | 1041 | Button 1/2 pressed on screen: open its key picker. |
-| `MainWindow._handle_quick_button_release()` | 1047 | Button 1/2 released on screen: restore its look. |
-| `MainWindow._repolish()` | 1053 | Re-apply the style sheet after a dynamic property changed. |
-| `MainWindow._open_quick_picker()` | 1059 | Open the key picker for Button 1 or Button 2. |
-| `MainWindow._toggle_led()` | 1077 | Options > Device LED: switch the device LED. |
-| `MainWindow._flash_button_main()` | 1084 | Flash a header button amber for a moment (Save/Reload). |
-| `MainWindow._flash_hw_button_label()` | 1092 | Pulse Button 1 / Button 2 deep red when the device's button is pressed. |
-| `MainWindow._on_target_flash_tick()` | 1099 | Flash the Target button while the Mapper, not its target, is in front. |
-| `MainWindow.focusInEvent()` | 1113 | Window focused: start the Target button flash check and refresh the targets. |
-| `MainWindow.focusOutEvent()` | 1121 | Window unfocused: stop flashing the Target button. |
-| `MainWindow._on_game_timer_tick()` | 1131 | Count a second of game time while output is on (not Axis History's temporary Target). |
-| `MainWindow._on_game_time_label_double_click()` | 1138 | Reset the game time when the label is double-clicked. |
+| `_give_refresh_space_to_credit()` | 71 | Remove the Refresh button and enlarge `labels` into its space. |
+| `apply_header_fonts()` | 122 | The header's buttons and the Auto Load selector in the drop-downs' font (v108.193). |
+| `header_font_for()` | 148 | `font`, bold for a header button whose style sheet draws its letters bold (v108.206). |
+| `_note_late_ticks()` | 169 | The tick watch's line, in the start-up log. |
+| `note_header_fit()` | 176 | Write the header buttons' widths and their texts' to the start-up log (v108.206). |
+| `match_comment_font()` | 187 | Give `label` the point size of the comment field `comment` (family unchanged). |
+| `MainWindow.__init__()` | 200 | Build the window, load the last profile and start the timers. |
+| `MainWindow._build_full_editor()` | 218 | Lay out the header, button row, six axis panels and status bar. |
+| `MainWindow._dark_stylesheet()` | 580 | The application's dark style sheet. |
+| `MainWindow._title_clicked()` | 673 | A left click on the title sends the window to the taskbar. |
+| `MainWindow._github_clicked()` | 685 | A left click on the GitHub line opens the Mapper's GitHub page in the browser (v108.214). |
+| `MainWindow._title_right_clicked()` | 702 | Right-click on the title: a drop-down to open the README as a PDF or in a window. |
+| `MainWindow._enlarge_axis_comment_text()` | 716 | Use the existing field height and reclaim padding for larger type. |
+| `MainWindow._apply_custom_titlebar_color()` | 740 | Apply a custom Windows 10/11 title bar color using DWM APIs. |
+| `MainWindow._allow_output_now()` | 771 | True when keys may be sent now, with window `fg` in front (mode, target, foreground). |
+| `MainWindow._axis_moved_most()` | 788 | The axis farthest from its centre just now, beyond its dead zone (None when all are at rest). |
+| `MainWindow.refresh_gui()` | 803 | Each GUI tick: feed axis values and button changes to the binds. |
+| `MainWindow._on_hw_button_event()` | 828 | Press or release Button 1/2's combo when the device button changes. |
+| `MainWindow.release_all_keys()` | 859 | Release every held key, Button 1/2 and binds alike, and stop macros. |
+| `MainWindow.clear_all()` | 869 | Release every held key and say so in the status bar. |
+| `MainWindow._after_show_device_scan()` | 874 | Connect hardware after first paint; never block the initial window show. |
+| `MainWindow._after_show_window_scan()` | 895 | Build the target list once visible, preserving initial combo semantics. |
+| `MainWindow._fg_matches_target()` | 917 | True when the program in front (`fg`, looked up when not given) is the target program. |
+| `MainWindow._set_activation()` | 925 | Turn output on or off and update the Target button. |
+| `MainWindow._apply_activation()` | 937 | Apply Target ON/OFF, asking for a target when none is set. |
+| `MainWindow._get_auto_select_mode()` | 964 | The current mode: Auto Load, Manual On or Off. |
+| `MainWindow._set_auto_select_mode()` | 968 | Select Auto Load, Manual On or Off (without signalling unless `emit`). |
+| `MainWindow._apply_auto_mode_selection()` | 976 | Apply the selected mode to activation and Auto-Profiles. |
+| `MainWindow._on_target_button_toggled()` | 1002 | Target button clicked: turn output on or off. |
+| `MainWindow._auto_recompute_activation()` | 1009 | In Auto Load, activate output only while the target is in front (`fg`: the window in front). |
+| `MainWindow._history_window_in_front()` | 1022 | True when Axis History holds the Target on and its window (`fg`) is in front. |
+| `MainWindow.set_history_target()` | 1032 | Target on for the current profile while the Axis History window is open; as before after. |
+| `MainWindow._handle_quick_button_press()` | 1077 | Button 1/2 pressed on screen: open its key picker. |
+| `MainWindow._handle_quick_button_release()` | 1083 | Button 1/2 released on screen: restore its look. |
+| `MainWindow._repolish()` | 1089 | Re-apply the style sheet after a dynamic property changed. |
+| `MainWindow._open_quick_picker()` | 1095 | Open the key picker for Button 1 or Button 2. |
+| `MainWindow._toggle_led()` | 1113 | Options > Device LED: switch the device LED. |
+| `MainWindow._flash_button_main()` | 1120 | Flash a header button amber for a moment (Save/Reload). |
+| `MainWindow._flash_hw_button_label()` | 1128 | Pulse Button 1 / Button 2 deep red when the device's button is pressed. |
+| `MainWindow._on_target_flash_tick()` | 1135 | Flash the Target button while the Mapper, not its target, is in front. |
+| `MainWindow.focusInEvent()` | 1149 | Window focused: start the Target button flash check and refresh the targets. |
+| `MainWindow.focusOutEvent()` | 1157 | Window unfocused: stop flashing the Target button. |
+| `MainWindow._on_game_timer_tick()` | 1167 | Count a second of game time while output is on (not Axis History's temporary Target). |
+| `MainWindow._on_game_time_label_double_click()` | 1174 | Reset the game time when the label is double-clicked. |
 
 </div>
 

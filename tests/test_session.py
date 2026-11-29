@@ -86,6 +86,28 @@ def test_version_label_matches_the_comments_and_is_right_aligned(full):
     assert label["right_aligned"] is True
 
 
+def test_github_link_under_the_version(full):
+    # v108.214: under the version, the Mapper's GitHub page in the version's size,
+    # underlined; a click opens it in the browser through explorer.exe (as the
+    # user, though the Mapper runs as administrator).
+    link = full["startup"]["attrs"]["github_label"]
+    assert link["text"] == "github.com/MudMan54/SpaceNavigatorMapper"
+    assert "https://github.com/MudMan54/SpaceNavigatorMapper" in link["tip"]
+    assert link["points"] == full["startup"]["attrs"]["version_label"]["points"] and link["underline"]
+    assert link["right_aligned"] and link["after_version"] and not link["widens_header"]
+    opened = [e for e in full["GitHub link click"]["effects"] if e[1] == "process"]
+    assert opened == [
+        [opened[0][0], "process", ["explorer.exe", "https://github.com/MudMan54/SpaceNavigatorMapper"]]
+    ]
+    assert not [
+        e
+        for c in full.values()
+        if c is not full["GitHub link click"]
+        for e in c["effects"]
+        if "github" in str(e)
+    ]
+
+
 def test_axis_strokes_send_keys(full):
     # X: the old profile's NoBack+ gives A and B NoBack, so A is not tapped
     # again on the way back.

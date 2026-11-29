@@ -5,6 +5,29 @@ with every update since. The user's README is the PDF reference manual,
 `spnav_mapper/resources/SpaceNavigator_Mapper_README.pdf`: right-click the
 "SpaceNavigator Mapper" title in the app to open it.
 
+## v108.214 — the GitHub link under the version
+
+Don: "Add an active GitHub link below the version name.
+https://github.com/MudMan54/SpaceNavigatorMapper"
+
+- In the editor's header, under the version and date (top right, under *Logic
+  by*): **github.com/MudMan54/SpaceNavigatorMapper**, in the version's size,
+  underlined, light blue, right-aligned, with a pointing hand. A left click
+  opens the page in the default browser; the tip shows the full address, and
+  the status bar says it is opening. The line never widens the header (a text
+  wider than its column would be cut at its left): the editor's width and the
+  credit's size are as before.
+- It opens through explorer.exe (`win32.open_in_browser()`): the Mapper runs as
+  administrator, and a browser it started itself would too; Explorer opens the
+  page as the signed-in user. Elsewhere, Python's `webbrowser`.
+- `settings.GITHUB_URL`, `GITHUB_TEXT`.
+- The README PDF: a **GitHub:** line with the link under the **Version:** line,
+  and a row for the version and the link in section 2's table.
+- Tests: the scripted session clicks the link (explorer.exe with the address,
+  nothing else opened); the line's text, tip, size, underline, place and that it
+  does not widen the header. Sessions as v108.213's apart from the new step,
+  its status line and the 0.3 s it adds to later times.
+
 ## v108.213 — Photos in the README and its PDF
 
 Don sent eight photos of his setup for the repository's README and the

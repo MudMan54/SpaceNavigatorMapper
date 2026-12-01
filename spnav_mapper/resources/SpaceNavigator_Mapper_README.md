@@ -1,7 +1,7 @@
 # SpaceNavigator Mapper — Full Editor README
 
 **Application:** SpaceNavigator Mapper (Windows / PyQt6)  
-**Version:** v108.217 (11/30/2026)  
+**Version:** v108.218 (12/01/2026)  
 **GitHub:** <https://github.com/MudMan54/SpaceNavigatorMapper>  
 **Purpose:** Map a 3Dconnexion SpaceNavigator's six motion axes and two hardware buttons to keyboard inputs.  
 **Interface covered:** the Full Editor, the application's only interface. Compact Mode was removed in v108.137.  
@@ -157,11 +157,11 @@ Set it on the **lower** bind (crouch, in the example). Raise it if the bounce st
 
 ### How Pass Wait works
 
-A push to a high band passes through every lower band on the way. With crouch from 30% and prone from 67%, going prone sends crouch first, then prone: Don's Axis History of 2026-11-29 shows crouch going down on all ten pushes to prone, 0 to 70 ms before prone, twice in the same sample. The game gets crouch and prone almost together, and which one wins can look random.
+A push to a high band passes through every lower band on the way. With crouch from 30% and prone from 67%, going prone sends crouch first, then prone: an Axis History export of 2026-11-29 shows crouch going down on all ten pushes to prone, 0 to 70 ms before prone, twice in the same sample. The game gets crouch and prone almost together, and which one wins can look random.
 
 **Pass Wait** (v108.211) keeps a lower bind out of a push that goes on to a higher one. It is set **per bind**, for any bind with a Bind Dir that is not a Tick:
 
-1. Right-click the Bind button > **Pass Wait** and choose a time: 50 to 300 ms, or **Off**. It is off until you choose one. **100 ms** is the recommended starting point (Don's slowest push took 70 ms from crouch's band to prone's).
+1. Right-click the Bind button > **Pass Wait** and choose a time: 50 to 300 ms, or **Off**. It is off until you choose one. **100 ms** is the recommended starting point (the slowest push in that export took 70 ms from crouch's band to prone's).
 2. When the bind's band is reached it does not start at once: it waits that long. If within that time the axis reaches a **higher** band on the same side (any enabled bind starting above it, a Tick too), the bind sends nothing for that push, and starts again only after the axis has gone back below its band.
 3. If the axis stays in the band for the whole wait without reaching a higher one, the bind starts then, that much later than without Pass Wait. A brush through the band shorter than the wait sends nothing, so the spring's short bounce after a release stays quiet too.
 
@@ -407,7 +407,7 @@ The editor's title bar has no maximize button; a maximize from the keyboard (Win
 
 <!-- BEGIN FUNCTION REFERENCE: written by tools/build_readme_pdf.py -->
 
-The inventory lists every **top-level function and class method** of the `spnav_mapper` package of v108.217, with its source line and purpose (the first line of its docstring). It is written by `tools/build_readme_pdf.py` from the source, so it stays complete when the code changes. An underscore prefix means an internal helper or event handler; it does not imply a user-visible control. Nested callbacks are not listed. Line numbers refer to v108.217 and change in later releases.
+The inventory lists every **top-level function and class method** of the `spnav_mapper` package of v108.218, with its source line and purpose (the first line of its docstring). It is written by `tools/build_readme_pdf.py` from the source, so it stays complete when the code changes. An underscore prefix means an internal helper or event handler; it does not imply a user-visible control. Nested callbacks are not listed. Line numbers refer to v108.218 and change in later releases.
 
 **1231 functions and methods in 63 modules.**
 
@@ -858,7 +858,7 @@ The inventory lists every **top-level function and class method** of the `spnav_
 | `EditorShade.eventFilter()` | 185 | The editor resized: still over all of it. |
 | `note_state()` | 200 | What a note is, to tell whether it changed: its text, Important, and its images (each by its contents, caption and page). |
 | `unsaved_changes()` | 211 | What the Profile Note window holds that the note as saved does not ([] when nothing). |
-| `ask_unsaved()` | 234 | Don's warning before the Profile Note window closes with changes: "save", "close", or "" when neither was clicked (Esc and the box's × do nothing: there is no third choice). |
+| `ask_unsaved()` | 234 | The warning before the Profile Note window closes with changes: "save", "close", or "" when neither was clicked (Esc and the box's × do nothing: there is no third choice). |
 | `BUTTON_GAP()` | 266 | The gap between Save Note and Close, and between Browse… and Clear, so they line up (v108.198). |
 | `note_font()` | 276 | The Profile Note window's font (v108.188): the font of the menu bar's drop-downs (Auto-Profiles, Options, Display, Help), which is the app's text 2 points larger. |
 | `font_css_size()` | 291 | A font's size for a style sheet: "12.0pt", or "16px" for a font sized in pixels. |
@@ -878,7 +878,7 @@ The inventory lists every **top-level function and class method** of the `spnav_
 | `ProfileNoteDialog.start_capture()` | 551 | Image Capture… (v108.197): the prompt, and each Print Screen saved into the note. |
 | `ProfileNoteDialog.done()` | 557 | Closed (Save Note or Close): a capture still running ends (its images are saved), the images opened in Windows are no longer watched, and the editor is itself again. |
 | `ProfileNoteDialog.unsaved_changes()` | 573 | What this window holds that the note as saved does not (v108.199; [] when nothing). |
-| `ProfileNoteDialog.reject()` | 579 | Close, Esc or the title bar's ×: with changes not saved, Don's warning first (v108.199): Save saves them and closes, Close closes without them. |
+| `ProfileNoteDialog.reject()` | 579 | Close, Esc or the title bar's ×: with changes not saved, a warning first (v108.199): Save saves them and closes, Close closes without them. |
 | `ProfileNoteDialog.save()` | 591 | Save Note: keep the text, Important and the screenshots, write them to the profile file, and close. |
 | `write_loaded_note()` | 598 | Write the loaded profile's note (text and screenshots) into its file; returns the status line. |
 | `save_note()` | 637 | Give the loaded profile this note, and write it into the profile's file. True when written. |
@@ -1964,7 +1964,7 @@ The inventory lists every **top-level function and class method** of the `spnav_
 | `mapper_screen_name()` | 153 | The device name of the monitor the Mapper's window is on, or "". |
 | `screen_named()` | 164 | The connected QScreen with this device name, or None. |
 | `file_tip()` | 169 | What the settings file says, for its box's tip ("" when none is chosen). |
-| `warning_line()` | 186 | (text, amber) of the line under the settings file: Don's warning, amber when the file says fullscreen. |
+| `warning_line()` | 186 | (text, amber) of the line under the settings file: the warning, amber when the file says fullscreen. |
 | `keep_capture_settings()` | 197 | The settings file and monitor for this profile: kept, and written into its file when changed. |
 | `looks_black()` | 225 | True when every sampled pixel is black: what exclusive fullscreen gives a screenshot. |
 | `cut_to_monitor()` | 245 | (image, cut): an image of the whole desktop cut to the chosen monitor; any other as it is. |
@@ -2251,8 +2251,8 @@ Verified by the automated tests for this version (simulated Windows, Qt and devi
 - [x] Auto Load does not reload a profile edited in the Mapper; Switch to… lists the target program's profiles.
 - [x] The key picker reports keys, modifiers and symbols; the device's presence is checked once a second.
 - [x] The taskbar button's right-click menu offers Restore and Exit SpaceNavigator Mapper; a second start brings the running copy forward without a message box.
-- [x] Pass Wait (v108.211): a push straight through to a higher bind sends no key for a lower bind with a Pass Wait; a push that stays in the lower band starts it after the wait; Don's capture replayed sends prone only.
-- [x] Pass Wait on crouch (100 ms) with MW4: prone every time, and crouch still answers a push that stops in its band (Don, 2026-11-29).
+- [x] Pass Wait (v108.211): a push straight through to a higher bind sends no key for a lower bind with a Pass Wait; a push that stays in the lower band starts it after the wait; the captured Axis History replayed sends prone only.
+- [x] Pass Wait on crouch (100 ms) with MW4: prone every time, and crouch still answers a push that stops in its band (2026-11-29).
 - [x] SpaceMouse Wireless (all six axes in one report) and SpaceMouse Compact (v108.212) on the test rig: the whole scripted session sends the SpaceNavigator's keys at every step; no LED reports.
 - [ ] A real SpaceMouse Compact, and a SpaceMouse Wireless by cable, receiver and Bluetooth: each axis moves its own panel the right way, buttons 1 and 2, unplugging and plugging back in.
 - [x] Exit from the tray icon's menu ends the Mapper while the editor is hidden in the tray (v108.210: Qt 6 ends a program by itself only when its window was showing).

@@ -156,13 +156,13 @@ def test_axis_history_records_how_long_a_key_was_held(results):
 
 
 def test_pass_wait_on_dons_capture(results):
-    # v108.211: Don's ten pushes to prone (Axis History, 2026-11-29), replayed with his timing.
+    # v108.211: ten pushes to prone (Axis History, 2026-11-29), replayed with their timing.
     # Without Pass Wait the replay sends what the capture shows: crouch, then prone, every time.
-    assert results["don's capture, pass wait off"] == ["C down", "CTRL down", "C up", "CTRL up"] * 10
+    assert results["the capture, pass wait off"] == ["C down", "CTRL down", "C up", "CTRL up"] * 10
     # With 100 ms (the recommended start): prone only, every time.
-    assert results["don's capture, pass wait 100 ms"] == ["CTRL"] * 10
+    assert results["the capture, pass wait 100 ms"] == ["CTRL"] * 10
     # 50 ms is too short for his slowest push (70 ms from crouch's band to prone's).
-    assert results["don's capture, pass wait 50 ms"].count("C down") == 1
+    assert results["the capture, pass wait 50 ms"].count("C down") == 1
 
 
 def test_pass_wait_is_marked_in_axis_history(results):

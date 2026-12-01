@@ -1,6 +1,6 @@
 r"""Where the app lives and where it keeps its profiles and settings.
 
-v108.203 (Don): everything the Mapper saves is in the user's Documents
+v108.203: everything the Mapper saves is in the user's Documents
 folder (as Windows has it, also when it was moved to OneDrive):
 
     Documents\SpaceNavigator Mapper\config            the profiles and the Mapper's settings

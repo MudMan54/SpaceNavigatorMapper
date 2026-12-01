@@ -663,7 +663,7 @@ def _image_sources(markdown):
 
 
 def test_readme_photos_are_in_the_repository_and_the_pdf(tmp_path):
-    # v108.213: Don's photos, in docs/images, shown by README.md and put into the PDF.
+    # v108.213: the photos, in docs/images, shown by README.md and put into the PDF.
     builder = _readme_builder()
     manual = builder.MARKDOWN.read_text(encoding="utf-8")
     sources = _image_sources(manual)

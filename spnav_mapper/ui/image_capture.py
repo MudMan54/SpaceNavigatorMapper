@@ -67,26 +67,26 @@ from ..win32 import (
 from .monitor_scale import screen_name
 from .scaling import P, S
 
-PROMPT_TEXT = (  # Don's wording
+PROMPT_TEXT = (  # the wording asked for
     "Press ALT+TAB to bring the game to the foreground. Each time Print Screen is pressed, the app will "
     "capture the next Print Screen and save it. Pressing ALT+TAB again will allow you to select and "
     "return to the editor."
 )
-WARNING_TEXT = (  # Don's wording
+WARNING_TEXT = (  # the wording asked for
     "Some game screenshots may result in a black screen if the game is set to full screen."
 )
-FILE_PLACEHOLDER = "none: Browse... example: *.txt and *.txt0; see browse button hint"  # Don's (v108.194)
+FILE_PLACEHOLDER = "none: Browse... example: *.txt and *.txt0; see browse button hint"  # v108.194
 FILE_FILTER = "Game settings (*.txt *.txt0 *.txt1 *.cst *.ini *.cfg PROFSAVE_profile);;All files (*)"
-PREVIEW_W, PREVIEW_H = 240, 180  # the monitor's preview: Don's size, in P() pixels (v108.198)
+PREVIEW_W, PREVIEW_H = 240, 180  # the monitor's preview: the size asked for, in P() pixels (v108.198)
 SETTLE_MS = 150  # after the clipboard changes, before it is read (a program may set it twice)
 # The same image again this soon after it was saved: the same Print Screen told twice, not saved
 # again and with no tone. v108.201: 10 s (1.5 before): Windows 11's Snipping Tool puts each
-# screenshot on the clipboard twice, the second copy a few seconds later (Don heard a double beep and
-# a low tone for each of 10 images).
+# screenshot on the clipboard twice, the second copy a few seconds later (a double beep and a low
+# tone were heard for each of 10 images).
 ECHO_S = 10.0
 SAVED_TONE = ((1175, 70), (0, 60), (1175, 70))  # (Hz, ms): a double beep, high
 NOT_SAVED_TONE = ((330, 320),)  # a single low tone
-# v108.200: how the images of a capture are saved (Don: "in the set or separate").
+# v108.200: how the images of a capture are saved: in the set or separate.
 IN_OWN_SET, IN_SELECTED_SET, SEPARATE = "own set", "selected set", "separate"
 PLACE_TEXT = "Save each image:"
 
@@ -184,7 +184,7 @@ def file_tip(info):
 
 
 def warning_line(info):
-    """(text, amber) of the line under the settings file: Don's warning, amber when the file says fullscreen.
+    """(text, amber) of the line under the settings file: the warning, amber when the file says fullscreen.
 
     A file that cannot be read says so instead.
     """
@@ -335,7 +335,7 @@ class CaptureSettingsPanel(QWidget):
         layout.setSpacing(ROW_GAP())  # v108.198: the Profile Note window's even spacing
         row = QHBoxLayout()
         row.setSpacing(BUTTON_GAP())
-        monitor_label = QLabel("Monitor Selected:")  # v108.200: Don's wording
+        monitor_label = QLabel("Monitor Selected:")  # v108.200
         row.addWidget(monitor_label)
         self.screen_combo = QComboBox()
         row.addWidget(self.screen_combo, 1)
@@ -540,7 +540,7 @@ def selected_set(note_dialog):
 
 
 class CapturePrompt(QDialog):
-    """Don's instructions, the count of images saved, how they are saved, and End Capture (red)."""
+    """The instructions, the count of images saved, how they are saved, and End Capture (red)."""
 
     def __init__(self, note_dialog):
         """The window for the Profile Note window `note_dialog` (not modal: the game is used meanwhile)."""

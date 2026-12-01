@@ -34,7 +34,7 @@ MAX_PAGES = 40  # pages in one set: a walk through a game's settings, tab after 
 SET_ID = re.compile(r"^[0-9a-f]{4,32}$")
 MAX_IMAGE_BYTES = 16 * 1024 * 1024  # one image, decoded; a 4K PNG of a settings menu is 2-5 MB
 CAPTION_MAX = 120  # a caption as kept (v108.200; 80 before)
-CAPTION_TYPED = 120  # a caption as typed, at most (Don: 40 in v108.197, 120 from v108.200)
+CAPTION_TYPED = 120  # a caption as typed, at most (40 in v108.197, 120 from v108.200)
 CLIP_MIME = "application/x-spnav-note-image"  # the clipboard's copy, with caption and date
 TAKEN_FORMAT = "%Y-%m-%d %H:%M"
 

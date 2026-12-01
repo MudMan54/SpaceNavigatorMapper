@@ -576,7 +576,7 @@ class MainWindow(ProfilesMixin, TargetsMixin, AutoProfilesMixin, WindowChromeMix
             QPushButton#RedButton:hover { background-color: #ef4444; }
             QPushButton#RedButton:pressed { background-color: #991b1b; color: #ffffff; }
             QPushButton#RedButton:disabled { background-color: #7f1d1d; color: #fca5a5; }
-            /* v108.200: Backup ▾ green with black letters (Don). */
+            /* v108.200: Backup ▾ green with black letters. */
             QPushButton#GreenButton { background-color: #16a34a; color: #000000; }
             QPushButton#GreenButton:hover { background-color: #22c55e; color: #000000; }
             QPushButton#GreenButton:pressed { background-color: #166534; color: #000000; }

@@ -5,12 +5,18 @@ with every update since. The user's README is the PDF reference manual,
 `spnav_mapper/resources/SpaceNavigator_Mapper_README.pdf`: right-click the
 "SpaceNavigator Mapper" title in the app to open it.
 
-## v108.217 — the release's single EXE, a blue Bind menu border, a Help menu
+## v108.218 — notes without personal names or quoted requests
 
-Don: "On the next build, have GitHub also build the exe file along with the zip
-file. In the right-click Binds menu and its submenus, change the menu border to
-a double-thickness blue menu border. Remove the right-click menu on the
-SpaceNavigator Mapper and move the selections to a Help menu next to Display."
+- The CHANGELOG (and so each release's notes) no longer names the author or
+  quotes requests: those lines are removed or reworded as what was reported
+  or changed. The same for the README's Pass Wait text and its check-mark
+  items, code comments and docstrings (and with them the README's function
+  reference), and test comments; `tests/don_axis_history.py` is now
+  `tests/axis_history_capture.py`.
+- Unchanged: the credits (*Logic by*, *Code by*, the EXE's copyright), the
+  LICENSE, and the photos' captions. No change to what the Mapper does.
+
+## v108.217 — the release's single EXE, a blue Bind menu border, a Help menu
 
 - **Release**: the release workflow builds the single EXE too, as
   `BUILD_EXE_WINDOWS.bat` does (Nuitka `--onefile`, in its own `build_exe`
@@ -35,9 +41,6 @@ SpaceNavigator Mapper and move the selections to a Help menu next to Display."
 
 ## v108.216 — the GitHub link shows its whole address
 
-Don: "One more time, change the link to
-https://github.com/MudMan54/SpaceNavigatorMapper"
-
 - The title's right-click drop-down item reads
   **https://github.com/MudMan54/SpaceNavigatorMapper** (it read *GitHub:
   github.com/MudMan54/SpaceNavigatorMapper*); it opens the same page, as
@@ -46,9 +49,6 @@ https://github.com/MudMan54/SpaceNavigatorMapper"
   and README.md show the whole address too.
 
 ## v108.215 — the GitHub link in the title's right-click drop-down
-
-Don: "Place the link in the right-click drop-down of the SpaceNavigator Mapper
-button."
 
 - The title's right-click drop-down has a third item, after a line:
   **GitHub: github.com/MudMan54/SpaceNavigatorMapper**. It opens the page in
@@ -64,9 +64,6 @@ button."
   starts explorer.exe with the address and nothing else.
 
 ## v108.214 — the GitHub link under the version
-
-Don: "Add an active GitHub link below the version name.
-https://github.com/MudMan54/SpaceNavigatorMapper"
 
 - In the editor's header, under the version and date (top right, under *Logic
   by*): **github.com/MudMan54/SpaceNavigatorMapper**, in the version's size,
@@ -88,11 +85,11 @@ https://github.com/MudMan54/SpaceNavigatorMapper"
 
 ## v108.213 — Photos in the README and its PDF
 
-Don sent eight photos of his setup for the repository's README and the
-README PDF ("Add to PDF too").
+Eight photos of the author's setup, in the repository's README and the README
+PDF.
 
-- `docs/images/`: his desk now and an earlier one, and his custom build using
-  a SpaceNavigator (Don: a ball placed over the original puck, and the button
+- `docs/images/`: the desk now and an earlier one, and the custom build using
+  a SpaceNavigator (a ball placed over the original puck, and the button
   wiring extended to the added buttons) on its RAM ball mount and aluminum
   base plate with the wrist rest, in the hand, and the housing with the added
   buttons in the vise during the build. Resized (1,024 to 1,600 pixels), saved as JPEG without the cameras' data (dates,
@@ -101,7 +98,7 @@ README PDF ("Add to PDF too").
 - README.md: the desk photo under the introduction, the others in a new
   **Photos** section before *Run it*.
 - The README PDF: the desk photo before section 1, the others at the end of
-  section 1 (*Don's custom SpaceNavigator build*), two to a row with
+  section 1 (the custom SpaceNavigator build), two to a row with
   captions. `tools/build_readme_pdf.py` now puts each image into the page it
   prints (`embed_images()`), since the page is printed from a temporary folder;
   a missing image stops the build. The PDF is 1.95 MB (was 0.82 MB), and the
@@ -114,8 +111,6 @@ README PDF ("Add to PDF too").
   the README window has no `<img>` and the note instead.
 
 ## v108.212 — SpaceMouse Compact and SpaceMouse Wireless
-
-Don: "can the SpaceMouse® Wireless and SpaceMouse® Compact be added?"
 
 - **SpaceMouse Compact** (256F:C635) and **SpaceMouse Wireless** by its cable
   (256F:C62E), its own receiver (C62F), the Bluetooth Edition (C63A) and the
@@ -138,7 +133,7 @@ Don: "can the SpaceMouse® Wireless and SpaceMouse® Compact be added?"
 - The ids are 3Dconnexion's published USB ids; the report layouts are the ones
   PySpaceMouse uses for these models. Not tried with real SpaceMouse hardware.
 - README: the bind menu row, the check-mark items and the profile keys now name
-  Pass Wait (`pass_ms`), missed in v108.211; Don's MW4 check of Pass Wait ticked.
+  Pass Wait (`pass_ms`), missed in v108.211; the MW4 check of Pass Wait ticked.
 - Tests: the six-in-one report, the table, the order of candidates (a
   receiver's mouse last), each model's axes, presence check and LED; the whole
   scripted session with a SpaceMouse Wireless and with a Compact sends the
@@ -147,11 +142,10 @@ Don: "can the SpaceMouse® Wireless and SpaceMouse® Compact be added?"
 
 ## v108.211 — Pass Wait: no crouch on the way to prone
 
-Don's Axis History export (2026-11-29, ten pushes to prone) showed crouch (C,
+An Axis History export (2026-11-29, ten pushes to prone) showed crouch (C,
 Hold, NoBack, from about 30%) going down on every push, 0 to 70 ms before prone
 (Ctrl, Hold, from 67%), twice in the same 16 ms sample: crouch's band runs up to
 100%, so every push to prone passes through it. Nothing fired after any return.
-Don chose the fix: "Build option 1".
 
 - **Pass Wait**, per bind, on the Bind button's right-click menu (after
   Rebound): Off, 50, 80, 100 (recommended), 150, 200 or 300 ms. When the bind's
@@ -172,16 +166,16 @@ Don chose the fix: "Build option 1".
 - New module `pass_wait.py`. Tests: Pass Wait cases (fast push, both bands in
   one sample, a held crouch sent 112 ms after the band, a brush, the bounce,
   crouch then prone, a bind with nothing above, a Tick, Press/Release, the
-  other side), Don's capture replayed with his timing (without Pass Wait it
+  other side), the export replayed with its timing (without Pass Wait it
   sends what the capture shows; with 100 ms prone only on all ten pushes; 50 ms
-  lets his slowest push through), the History marks with output on and off,
+  lets the slowest push through), the History marks with output on and off,
   the menu, saving and loading. Scripted sessions as v108.210's apart from the
   menu's new item and the tips that name it.
 
 ## v108.210 — Exit from the tray ends the Mapper when it is hidden there
 
-Don, on v108.209, with a picture of the tray icon's menu: "If you close it to
-the system tray it will not exit, if you exit from the menu it exits".
+Reported on v108.209: with the editor closed to the system tray, Exit from the
+tray icon's menu did not end the Mapper; Exit from the Options menu did.
 
 - **Cause (from v108.204, the move to PyQt6):** Qt 5 ended the program
   whenever its last window closed. Qt 6 ends it only when the window was
@@ -201,8 +195,8 @@ the system tray it will not exit, if you exit from the menu it exits".
 
 ## v108.209 — the taskbar's Exit closes a Mapper running as administrator
 
-Don, on v108.208: "it wouldn't exit when I right-clicked the taskbar icon. The
-exit worked from the Options menu."
+Reported on v108.208: Exit from the taskbar icon's right-click menu did not
+close the Mapper; Exit from the Options menu did.
 
 - **Cause (from v108.206, in every edition):** the Mapper runs as
   administrator, while the taskbar's Exit (and Restore, and a second start of
@@ -221,8 +215,8 @@ exit worked from the Options menu."
 
 ## v108.208 — the release is a zip of the program folder
 
-Don, on the v108.207 release: "Microsoft's virus detects the EXE from GitHub
-as a virus when downloading" (a Trojan); then "Let's do a zip file for the EXE".
+On the v108.207 release, Microsoft Defender flagged the downloaded EXE as a
+Trojan (a false positive), so the release is now a zip.
 
 - The release workflow builds the Mapper as a **standalone folder** (Nuitka
   `--standalone` in place of `--onefile`) and publishes
@@ -239,13 +233,13 @@ as a virus when downloading" (a Trojan); then "Let's do a zip file for the EXE".
 
 ## v108.207 — Save/Reload not cut off: the row's sharing, not the font
 
-Don, on v108.206: "The Save/Reload button is still truncated at both ends."
+Reported on v108.206: Save/Reload was still cut off at both ends.
 
 - **The cause was in the row, not the font**: Profile Edit, Save/Reload, Save
   as and Load share the room after Target, each at least its text's width
   (v108.195). But `target_row_places()` made each of them need the *widest*
   one's width: four buttons at Save/Reload's width. When the row had room for
-  all four at their own widths but not for four Save/Reloads (Don's editor:
+  all four at their own widths but not for four Save/Reloads (the reported case:
   Display 100%, layout scale 0.58, and PyQt6's text a little wider than
   PyQt5's), it decided they could not fit, Target gave up its width, and the
   four shared the rest equally: each a few pixels narrower than Save/Reload's
@@ -261,10 +255,10 @@ Don, on v108.206: "The Save/Reload button is still truncated at both ends."
 
 ## v108.206 — always as administrator; Save/Reload's text whole again
 
-Don, on v108.205: "The Save/Reload button is truncated at both ends", and the
-crouch (c) key firing after a prone (Ctrl) return with a profile that worked
-with Hold and NoBack; then: "In the Options drop-down, remove 'Restart as
-Administrator' and always start the app as administrator."
+Reported on v108.205: Save/Reload cut off at both ends, and the crouch (c) key
+firing after a prone (Ctrl) return with a profile that worked with Hold and
+NoBack. Asked for: no Restart as Administrator in the Options drop-down, and the
+Mapper always starting as administrator.
 
 - **Always as administrator** (`admin_start.py`): a start that is not running
   as administrator starts the Mapper again as administrator (Windows asks
@@ -280,7 +274,7 @@ Administrator' and always start the app as administrator."
   startup.log: "Starting as administrator (Windows asks first): …", "Started as
   administrator; this start ends.", or "No administrator start: …".
 - **Save/Reload**: its style sheet draws the letters bold, but under PyQt6 its
-  width was measured in the plain font (Don's Display size is below 100%, where
+  width was measured in the plain font (at the reported Display size, where
   each header button is its text's width), so the bold text was cut off at both
   ends. The button's own font is now bold too, and header text is measured by
   its fractional width rounded up (or its ink, when wider), never less than it
@@ -303,9 +297,9 @@ Administrator' and always start the app as administrator."
 
 ## v108.205 — v108.204 starts: no crash at the window, the EXE loads PyQt6
 
-Don's report on v108.204: the EXE said "PyQt6 does not load … No module named
-'email'", and the .py stopped without a word. His startup.log and fatal.log
-showed both causes.
+Reported on v108.204: the EXE said "PyQt6 does not load … No module named
+'email'", and the .py stopped without a word. The startup.log and fatal.log
+from that PC showed both causes.
 
 - **The .py crashed as Qt made the main window**: fatal.log has "Windows fatal
   exception: access violation" at `hwnd = int(self.winId())` in
@@ -332,7 +326,7 @@ showed both causes.
 
 ## v108.204 — PyQt6
 
-Don's request after v108.203: "do the PyQt6 version". The Mapper now runs on
+The Mapper now runs on
 PyQt6 (Qt 6) instead of PyQt5 (Qt 5). Nothing it does was meant to change.
 
 - **Installing**: `py -m pip install -r requirements.txt` installs PyQt6. A
@@ -379,8 +373,6 @@ PyQt6 (Qt 6) instead of PyQt5 (Qt 5). Nothing it does was meant to change.
 
 ## v108.203 — Everything in Documents\SpaceNavigator Mapper; "image"; Browse for a backup ZIP
 
-Don's requests after v108.202.
-
 - **Folders** (in the Documents folder Windows has, also when it is in
   OneDrive):
   - `Documents\SpaceNavigator Mapper\config`: the profiles (Load… and Save
@@ -413,8 +405,6 @@ Don's requests after v108.202.
 
 ## v108.202 — "Remove the image you clicked"; the image clicked blinks
 
-Don's requests after v108.201.
-
 - Remove with a set selected now asks *Remove the **image** you clicked
   (page 2 of 5), or all 5 selected?*, and its button is **This Image**
   (was This Picture).
@@ -427,7 +417,7 @@ Don's requests after v108.201.
 
 ## v108.201 — The Snipping Tool's second copy; a picture of a set removed alone
 
-Don's report on v108.200 (10 of 10 pictures saved with the Snipping Tool,
+Reported on v108.200 (10 of 10 pictures saved with the Snipping Tool,
 but a double beep and a low tone for each, and "10 not saved (the same as
 the picture before)").
 
@@ -452,8 +442,6 @@ the picture before)").
 - Untested on Windows, like v108.178 to v108.200.
 
 ## v108.200 — Profile Edit; sets edited; the note window's colours and wheel
-
-Don's list after v108.199.
 
 **Profile Note window**
 
@@ -496,10 +484,8 @@ Don's list after v108.199.
 
 ## v108.199 — A warning before the Profile Note window closes with changes
 
-Don's request after v108.198.
-
 - **Close**, **Esc** or the title bar's **×** on the Profile Note window,
-  with changes not saved, now shows Don's warning first: *Your changes to
+  with changes not saved, now shows a warning first: *Your changes to
   the note will not be saved.*, saying what changed (the note's text,
   Important, the pictures, the captions) and where Save writes them, with
   two buttons:
@@ -515,12 +501,10 @@ Don's request after v108.198.
 
 ## v108.198 — The Profile Note window rearranged, in red; edits in Windows' viewer come back
 
-Don's list after v108.197.
-
 - **Game settings backup** (Backup ▾) is back in the Profile Note window,
   on its own line under the game's settings file and above *Some game
   screenshots may result in a black screen…*; the Image Capture window keeps
-  Don's text, the count, Save the image at half size and End Capture.
+  its text, the count, Save the image at half size and End Capture.
 - **The bottom of the window**: three lines, one each for the **profile**,
   **Note saved:** and the **pictures** (how many, their size, when the last
   was captured), then **Save Note** and **Close** under them, at the right.
@@ -553,8 +537,6 @@ Don's list after v108.197.
 
 ## v108.197 — Image Capture in the Profile Note window; captions in the viewer
 
-Don's design after v108.196, worked out over a mockup.
-
 - **Removed**: the camera button beside Load (Save/Reload, Save as and Load
   now share the room up to where the Auto Load selector ends), the
   screenshot window, the hotkeys of v108.196 (Start Capture, Shift+Alt+A,
@@ -566,12 +548,12 @@ Don's design after v108.196, worked out over a mockup.
   buttons, spread evenly: **Image Capture…**, Add Image…, Paste, View,
   Compare, Copy, Copy to Profiles…, **Select All** (Select None once all
   are selected) and Remove; the **monitor** with a small preview and the
-  **game's settings file** (Browse… / Clear) with Don's line *Some game
+  **game's settings file** (Browse… / Clear) with the line *Some game
   screenshots may result in a black screen if the game is set to full
   screen.* (amber when the file says fullscreen); and one bottom line: the
   profile, when its note was saved, its pictures and when the last was
   taken, with Save Note and Close.
-- **Image Capture…** opens a small window with Don's text (*Press ALT+TAB to
+- **Image Capture…** opens a small window with the text (*Press ALT+TAB to
   bring the game to the foreground. Each time Print Screen is pressed, the
   app will capture the next Print Screen and save it. Pressing ALT+TAB again
   will allow you to select and return to the editor.*), a count of the
@@ -598,7 +580,7 @@ Don's design after v108.196, worked out over a mockup.
 
 ## v108.196 — Capture mode: Print Screen in the game; half size
 
-Don's design after v108.195: fewer steps to capture the game's settings.
+Fewer steps to capture the game's settings.
 
 - **Start Capture** in the screenshot window replaces **Capture**,
   **Capture in 5 s** and **Several pages**. It brings the game's window (the
@@ -624,7 +606,7 @@ Don's design after v108.195: fewer steps to capture the game's settings.
   once capture mode ends, and when the Mapper exits.
 - **The puck's Button 1 and Button 2** no longer take pages: they send their
   keys as usual.
-- **Save the image at half size** (Don's wording) replaces *Keep it at most
+- **Save the image at half size** replaces *Keep it at most
   2560 pixels wide*, in the screenshot window and the Profile Note window:
   unticked, pictures are saved at the screen's own resolution; ticked, at
   half their width and height (`half_size()`; the preference
@@ -637,7 +619,7 @@ Don's design after v108.195: fewer steps to capture the game's settings.
 
 ## v108.195 — The Profile Note window: its backup, check marks and saved date; Save/Reload's full text
 
-- **Save/Reload is no longer cut off** (Don's request after v108.194): the
+- **Save/Reload is no longer cut off**: the
   camera button is now one and a half times as wide as it is tall (it
   spanned the Auto Load selector), and Save/Reload, Save as and Load share
   the room up to it, each at least its text's width
@@ -677,7 +659,7 @@ Don's design after v108.195: fewer steps to capture the game's settings.
 
 ## v108.194 — Game settings backup in the screenshot window; the window stays open
 
-- **Backup ▾** in the screenshot window (Don's request after v108.193): the
+- **Backup ▾** in the screenshot window: the
   folder of the profile's game settings file (its players folder, the
   account-ID subfolder included) zipped into the profile file as
   `game_files`, named after the profile and the day
@@ -1200,8 +1182,8 @@ Don's design after v108.195: fewer steps to capture the game's settings.
 
 ## v108.175 — Ready for GitHub
 
-- **MIT license.** The project now carries a `LICENSE` file (MIT, Don
-  Muddiman), named in `pyproject.toml` and at the end of the README. No code
+- **MIT license.** The project now carries a `LICENSE` file (MIT), named in
+  `pyproject.toml` and at the end of the README. No code
   changed.
 - Checked for publishing: 197 tests, ruff clean, the GitHub Actions workflow
   valid, no machine-local paths in the tree, and builds (`dist/`, caches,
@@ -1744,8 +1726,8 @@ Checked the dual-monitor code for what can make it fail now and then:
   **A+** step it, as do Ctrl + plus / minus and Ctrl + mouse wheel; Ctrl + 0
   goes back to 100%. Headings and tables grow with the text, and the size is
   remembered for the next time. (The PDF viewer has its own zoom.)
-- The README and its PDF name the authors under "Logic by: Don Muddiman":
-  **Code by: Don Muddiman, ChatGPT and Claude**.
+- The README and its PDF name the authors under the *Logic by* credit, in a
+  **Code by** line (the author, ChatGPT and Claude).
 
 ## v108.149 — Axis history
 
@@ -2225,7 +2207,7 @@ Empty axis Bind buttons show “Double Click to Set” on hover. Assigning a bin
 
 ## v108.107 — Narrower full editor
 
-The editor fits its three axis columns. The credit ends at Don Muddiman and the bind instruction has been removed.
+The editor fits its three axis columns. The credit ends at the author's name and the bind instruction has been removed.
 
 ## v108.106 — Narrower axis panels
 

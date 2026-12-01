@@ -37,7 +37,7 @@ MENU = (
     ("restore", "Restore to the game…"),
     ("export", "Export ZIP…"),
     ("remove", "Remove the backup from the profile…"),
-    ("browse", "Browse for a backup ZIP to put in the profile…"),  # v108.203 (Don)
+    ("browse", "Browse for a backup ZIP to put in the profile…"),  # v108.203
     ("share", "Save a copy of the profile for sharing, without the game's files…"),
 )
 TIP = (

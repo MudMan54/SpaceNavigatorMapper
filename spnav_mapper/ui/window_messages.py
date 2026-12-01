@@ -4,7 +4,7 @@ A second start of the Mapper (any version), and the taskbar's Restore and Exit
 SpaceNavigator Mapper, post a registered message to the running copy's main
 window (single_instance). Up to v108.204 the main window's nativeEvent() caught
 it. Under PyQt6 a nativeEvent() written in Python crashed the Mapper as soon as
-Qt made the window (an access violation in winId(), Don's fatal.log of
+Qt made the window (an access violation in winId(), a fatal.log of
 2026-11-27), so the messages are now caught by a Win32 window subclass
 (comctl32's SetWindowSubclass) on the same window, before Qt sees them. Every
 other message goes on to Qt unchanged.

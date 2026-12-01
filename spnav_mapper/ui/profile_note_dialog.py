@@ -63,7 +63,7 @@ IMPORTANT_TIP = (
     "profile is loaded, until the note has been opened once; after that the name stays red.\n"
     "For a profile you share: it reminds its user that the game, or the Mapper, needs setting up too."
 )
-INTRO = (  # v108.195: Don's wording
+INTRO = (  # v108.195
     "Profile notes: Requirements for the SpaceNavigator Mapper to function with the game. "
     "Example: In-game configurations, such as binds and settings. "
     "The SpaceNavigator Mapper requires administrator privileges."
@@ -194,7 +194,7 @@ class EditorShade(QWidget):
 
 # --- v108.199: closing with changes not saved -------------------------------------------------
 
-UNSAVED_TEXT = "Your changes to the note will not be saved."  # Don's warning
+UNSAVED_TEXT = "Your changes to the note will not be saved."
 
 
 def note_state(text, important, images):
@@ -232,7 +232,7 @@ def unsaved_changes(win, text, important, images):
 
 
 def ask_unsaved(dialog, changed):
-    """Don's warning before the Profile Note window closes with changes: "save", "close", or ""
+    """The warning before the Profile Note window closes with changes: "save", "close", or ""
     when neither was clicked (Esc and the box's × do nothing: there is no third choice)."""
     from PyQt6.QtWidgets import QMessageBox
 
@@ -577,7 +577,7 @@ class ProfileNoteDialog(QDialog):
         )
 
     def reject(self):
-        """Close, Esc or the title bar's ×: with changes not saved, Don's warning first (v108.199):
+        """Close, Esc or the title bar's ×: with changes not saved, a warning first (v108.199):
         Save saves them and closes, Close closes without them."""
         changed = self.unsaved_changes()
         if changed:

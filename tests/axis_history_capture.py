@@ -1,11 +1,11 @@
-"""Don's Axis History export of 2026-11-29 (v108.211): the Z axis, ten pushes to prone.
+"""An Axis History export of 2026-11-29 (v108.211): the Z axis, ten pushes to prone.
 
 Each sample is (ms since the sample before, Z %), the device's value before the dead
 zone, as the Mapper sampled it (about every 16 ms). In the capture crouch (C, Hold, NoBack,
 from about 30%) went down on every push, 0 to 70 ms before prone (Ctrl, Hold, from 67%).
 """
 
-DON_Z = (  # (ms since the sample before, Z %) from Don's Axis History export of 2026-11-29
+CAPTURE_Z = (  # (ms since the sample before, Z %) from the Axis History export of 2026-11-29
     (0, 0),
     (23, 0),
     (17, 0),

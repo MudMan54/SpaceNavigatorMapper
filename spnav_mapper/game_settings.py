@@ -242,7 +242,7 @@ def _norm(path):
 def to_portable(path, folders):
     """`path` with the user's own folder replaced by its placeholder, so another PC finds it.
 
-    C:\\Users\\Don\\AppData\\Local\\Activision\\... becomes %LOCALAPPDATA%\\Activision\\...
+    C:\\Users\\<name>\\AppData\\Local\\Activision\\... becomes %LOCALAPPDATA%\\Activision\\...
     The longest matching folder is used (Documents may be inside OneDrive).
     """
     if not path:

@@ -373,7 +373,7 @@ REF_SCALE = 0.60  # the layout scale on a 2560 × 1440 monitor at Display 100% (
 def P(n: int) -> int:
     """A size in pixels as seen on a 2560 × 1440 monitor at Display 100%, scaled as the rest (v108.198).
 
-    For sizes asked for in pixels (Don: thumbnails 240 × 180): S() takes
+    For sizes asked for in pixels (thumbnails 240 × 180): S() takes
     its sizes from a 4K design, so S(240) is about 144 pixels there.
     """
     try:

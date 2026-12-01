@@ -448,7 +448,7 @@ def test_a_long_caption_waits_then_moves_and_comes_round_again():
 
 
 def test_captions_are_typed_up_to_120_characters():
-    # v108.200 (Don): 120 characters (40 from v108.197; 80 kept before).
+    # v108.200: 120 characters (40 from v108.197; 80 kept before).
     assert ni.CAPTION_TYPED == 120 and ni.CAPTION_MAX == 120
     long = "x" * 120
     assert ni.clean_caption(long) == long and ni.clean_caption(long + "yz") == long

@@ -4,7 +4,7 @@ Every bind's NoBack, Rebound and Hold works on the axis samples of the GUI
 tick (GUI_MS, 16 ms). A tick that comes late, because the Mapper was busy
 drawing or Windows did not run it, takes one sample where there would have
 been several: a quick spring return can then look different to the binds.
-Don saw the crouch key fire after a prone return under PyQt6 (v108.205);
+The crouch key was seen firing after a prone return under PyQt6 (v108.205);
 these lines say whether ticks came late while keys were being sent.
 
 Only while output is allowed (keys go to the target); at most one line per

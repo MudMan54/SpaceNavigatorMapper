@@ -2,7 +2,7 @@
 
 A push to a high band passes through every lower band on the way. With crouch
 from 30% and prone from 67%, going prone sends crouch first, 0 to 70 ms before
-prone (Don's Axis History of 2026-11-29: ten prone pushes, crouch first every
+prone (an Axis History export of 2026-11-29: ten prone pushes, crouch first every
 time, twice in the same 16 ms sample). The game then gets crouch and prone at
 once.
 
@@ -22,7 +22,7 @@ default, so profiles behave as before until a time is chosen.
 """
 
 PASS_MS_DEFAULT = 0  # off until a time is chosen on the bind's menu
-PASS_MS_RECOMMENDED = 100  # Don's slowest push from crouch's band to prone's took 70 ms
+PASS_MS_RECOMMENDED = 100  # that export's slowest push from crouch's band to prone's took 70 ms
 PASS_MS_MAX = 300
 # The Bind button's right-click menu offers these (0: Off).
 PASS_MS_CHOICES = (0, 50, 80, 100, 150, 200, 300)

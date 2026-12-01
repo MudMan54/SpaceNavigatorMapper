@@ -1599,7 +1599,7 @@ def v190(W):
             "viewer box": viewer_window.caption_edit.text(),
         }
         viewer_window.close()
-        # v108.199: the caption typed is not saved: Don's warning, and Close closes without it.
+        # v108.199: the caption typed is not saved: the warning, and Close closes without it.
         fakeqt.QMessageBox.CLICK = "Close"
         try:
             dialog.reject()

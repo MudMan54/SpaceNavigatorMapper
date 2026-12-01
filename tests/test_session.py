@@ -1109,7 +1109,7 @@ def test_targets_row_has_no_camera_button(v190):
 
 def test_the_note_window_holds_the_capture_settings(v190):
     layout = _v190(v190, "note window: capture settings, Image Capture…, Select All")["layout"]
-    # Don's order: the text above, Important, the note box, the images, the capture settings
+    # The order asked for: the text above, Important, the note box, the images, the capture settings
     # (with the backup), the profile, when the note was saved, the images, then Save Note and
     # Close at the right (v108.198).
     assert layout["order"] == [
@@ -1302,7 +1302,7 @@ def test_one_capture_is_one_set_of_pages(v190):
     # The same image told twice at once (a program setting the clipboard twice): nothing, no tone.
     assert probe["echo"] == ["✔ Page 2 saved in game.json", ["saved", "saved"]]
     # v108.201: the Snipping Tool's second copy of the same screenshot, seconds later: nothing,
-    # no low tone, not counted (Don: a double beep and a low tone for each of 10 images).
+    # no low tone, not counted (reported: a double beep and a low tone for each of 10 images).
     assert probe["snipping tool"] == [
         "✔ Page 2 saved in game.json",
         ["saved", "saved"],
@@ -1456,7 +1456,7 @@ def test_the_game_settings_backup(v190):
         and "    + Monitor@0;2059;35888 = DELL U2723QE" in compare
     )
     assert "    1234567890/new.txt" in compare
-    # Not while the game runs: the warning Don asked for.
+    # Not while the game runs: the warning asked for.
     assert probe["restore while open"] == [False, "✖ Not allowed to restore when open."]
     boxes = [e[2:5] for e in step["effects"] if e[1] == "message-box"]
     assert boxes[0] == ["warning", "Restore Game Settings", "Not allowed to restore when open."]
@@ -1491,7 +1491,7 @@ def test_closing_the_note_window_with_changes_warns(v190):
     probe = _v190(v190, "note window: closing with changes not saved")["unsaved"]
     # Nothing changed: Close closes at once, no warning.
     assert probe["unchanged"] == [False, None]
-    # Changed: Don's warning, with Save and Close, in the drop-downs' font; neither clicked
+    # Changed: the warning, with Save and Close, in the drop-downs' font; neither clicked
     # (Esc, the box's ×): the window stays open and nothing is written.
     still_open, box, untouched = probe["no click"]
     assert still_open and untouched
@@ -1600,7 +1600,7 @@ def test_a_picture_of_a_set_can_be_removed_alone(v190):
     # Remove asks which: the image clicked, all selected, or Cancel (the default), in the
     # drop-downs' font.
     box = probe["box"]
-    # v108.202: "image" (Don's wording).
+    # v108.202: "image".
     assert box["text"] == "Remove the image you clicked (page 2 of 5), or all 5 selected?"
     assert box["buttons"] == ["This Image", "All 5 Selected", "Cancel"] and box["font"] == probe["dropdown"]
     assert probe["cancel"] == [True, True]  # still selected, still blinking

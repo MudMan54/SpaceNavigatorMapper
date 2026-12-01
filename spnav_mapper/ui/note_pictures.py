@@ -58,7 +58,7 @@ from ..note_images import (
 from ..paths import BACKUP_DIR, CONFIG_DIR
 from .scaling import P, S
 
-THUMB_W, THUMB_H = 240, 180  # v108.198: Don's size, in pixels at 2560 × 1440 and Display 100% (P())
+THUMB_W, THUMB_H = 240, 180  # v108.198: the size asked for, in pixels at 2560 × 1440 and Display 100% (P())
 CHECK_D = 26  # the selection's check mark on a thumbnail, round, in P() pixels (v108.195; v108.198)
 SCROLL_AGAIN_MS = 120  # v108.201: the row scrolled to a new image again, after Qt has laid it out
 BLINK_MS = 500  # v108.202: the page of a set clicked blinks, its frame this long yellow, then green
@@ -78,7 +78,7 @@ def ask_remove_which(strip, clicked, count):
     box.setInformativeText(
         "Selecting one page of a set selects the whole set. Save Note writes the note without them."
     )
-    this = box.addButton("This Image", QMessageBox.ButtonRole.DestructiveRole)  # v108.202: Don's wording
+    this = box.addButton("This Image", QMessageBox.ButtonRole.DestructiveRole)  # v108.202
     every = box.addButton(f"All {count} Selected", QMessageBox.ButtonRole.DestructiveRole)
     cancel = box.addButton("Cancel", QMessageBox.ButtonRole.RejectRole)
     box.setDefaultButton(cancel)

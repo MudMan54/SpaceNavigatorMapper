@@ -18,10 +18,10 @@ def test_single_file_edition(tmp_path):
         assert not checkpoint.get("errors"), (label, checkpoint["errors"])
     assert keys(session["X strokes"]) == ["a down", "a up", "b down", "b up", "c down", "c up"]
     # v108.145: the README PDF and its Markdown come from inside the script.
-    pdf = session["title right-click: README PDF"]["attrs"]["readme_pdf"]
+    pdf = session["Help: README PDF"]["attrs"]["readme_pdf"]
     shipped = ROOT / "spnav_mapper" / "resources" / "SpaceNavigator_Mapper_README.pdf"
     assert pdf["pdf"] and pdf["size"] == shipped.stat().st_size
-    text = session["title right-click: README window"]["attrs"]["readme"]["text"]
+    text = session["Help: README window"]["attrs"]["readme"]["text"]
     assert text.startswith("# SpaceNavigator Mapper — Full Editor README")
 
 

@@ -385,6 +385,12 @@ def step_buttons():
     return tuple(out)
 
 
+# v108.217: the Bind button's right-click menu and its submenus (Rebound, Pass
+# Wait): a blue border 2 px wide, twice the 1 px of the other menus.
+BIND_MENU_BORDER = "#3B82F6"
+BIND_MENU_SHEET = f"QMenu {{ border: 2px solid {BIND_MENU_BORDER}; }}"
+
+
 class AxisPanel(QGroupBox):
     # The last sample's side ("+", "-" or None) and its distance from centre
     # in percent: a Tick fires when the axis crosses Tick% moving outward.
@@ -1312,6 +1318,9 @@ class AxisPanel(QGroupBox):
             menu.setFont(font)
             rebound.setFont(font)
             passing.setFont(font)
+        # v108.217: a blue border twice as thick as other menus', on the menu and its submenus.
+        for each in (menu, rebound, passing):
+            each.setStyleSheet(BIND_MENU_SHEET)
         keep_open(self, menu)
         autoclose_popup(menu)
         self._bind_menu = menu  # kept alive while it is open

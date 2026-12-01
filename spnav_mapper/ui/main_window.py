@@ -415,16 +415,13 @@ class MainWindow(ProfilesMixin, TargetsMixin, AutoProfilesMixin, WindowChromeMix
             "padding:2px 6px; }"
         )
         lbl1.setCursor(Qt.CursorShape.PointingHandCursor)
-        lbl1.setToolTip(
-            "Click to minimize to the taskbar\n"
-            "Right-click to open the README (PDF or in a window) or the Mapper's GitHub page"
-        )
+        lbl1.setToolTip("Click to minimize to the taskbar\nThe README and the GitHub page: Help menu")
         lbl1.setAccessibleDescription(
-            "Click to minimize to the taskbar; right-click to open the README as a PDF or in a window,"
-            " or the Mapper's GitHub page"
+            "Click to minimize to the taskbar. The README and the GitHub page are in the Help menu."
         )
         lbl1.mousePressEvent = self._title_clicked
-        lbl1.contextMenuEvent = self._title_right_clicked
+        # v108.217: no right-click menu (its items are in the Help menu), not even the parent's.
+        lbl1.setContextMenuPolicy(Qt.ContextMenuPolicy.PreventContextMenu)
         self.menuBar().setCornerWidget(lbl1, Qt.Corner.TopLeftCorner)
         for label in (lbl2, self.lbl3):
             label.setStyleSheet(".QLabel { color:#FFFFFF; }")
@@ -664,19 +661,6 @@ class MainWindow(ProfilesMixin, TargetsMixin, AutoProfilesMixin, WindowChromeMix
             pass
         # After the click is delivered, not from inside it.
         QTimer.singleShot(0, self.showMinimized)
-
-    def _title_right_clicked(self, event=None):
-        """Right-click on the title: a drop-down to open the README (PDF or window) or the GitHub page."""
-        pos = None
-        try:
-            if event is not None:
-                event.accept()
-                pos = event.globalPos()
-        except AttributeError:
-            pass
-        from .readme_viewer import show_readme_menu
-
-        show_readme_menu(self, pos)
 
     @staticmethod
     def _enlarge_axis_comment_text(comment):

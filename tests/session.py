@@ -300,6 +300,10 @@ def probe(win):
         out["bind_menu"] = [
             [a.text(), a.isEnabled(), a.isChecked()] for a in menu.actions() if a.text().startswith("NoBack")
         ]
+        # v108.217: the border of the menu and of its submenus (Rebound, Pass Wait)
+        out["bind_menu_borders"] = [menu.styleSheet()] + [
+            a.menu().styleSheet() for a in menu.actions() if a.menu() is not None
+        ]
     pdf = getattr(win, "_readme_pdf", None)
     if pdf:  # v108.145: the README PDF the title's right-click opened
         with open(pdf, "rb") as stream:
@@ -424,16 +428,19 @@ def probe(win):
     prompt = getattr(win, "_save_reload_probe", None)
     if prompt is not None:  # v108.148: the Save/Reload prompt last shown
         out["save_reload"] = prompt
-    menu = getattr(win, "_readme_menu", None)
-    if menu is not None:  # v108.146: the title's README drop-down
-        out["readme_menu"] = [(a.text(), a.isEnabled()) for a in menu.actions() if a.text()]
-        from spnav_mapper.ui.window_chrome import dropdown_font
-
-        dropdown = dropdown_font(win)
-        out["readme_menu_font"] = {  # v108.215: the drop-downs' font
-            "points": menu.font().pointSizeF(),
-            "dropdown_points": dropdown.pointSizeF() if dropdown is not None else None,
+    menu = getattr(win, "help_menu", None)
+    if menu is not None and getattr(win, "_help_opened", False):
+        # v108.217: the Help menu (the title's right-click drop-down until v108.216)
+        bar = [a.text() for a in win.menuBar().actions()]
+        display = next((a.menu() for a in win.menuBar().actions() if a.text() == "Display"), None)
+        out["help_menu"] = {
+            "items": [(a.text(), a.isEnabled()) for a in menu.actions() if a.text()],
             "tips": [a.toolTip() for a in menu.actions() if a.text()],
+            "points": menu.font().pointSizeF(),
+            "display_points": display.font().pointSizeF() if display is not None else None,
+            "bar": bar,
+            "title_menu": win.title_label.contextMenuPolicy().name,
+            "title_tip": win.title_label.toolTip(),
         }
     viewer = getattr(win, "_readme_viewer", None)
     if viewer is not None:
@@ -2437,20 +2444,21 @@ def session(app):
     step("maximize is undone", maximize, 100)
 
     def readme_choice(choice, close_window=False):
-        # v108.146: the title's right-click is a drop-down: the README as a PDF or in a window.
+        # v108.217: the README and the GitHub page are in the Help menu (v108.146 to
+        # v108.216: the title's right-click drop-down).
         viewer = getattr(W(), "_readme_viewer", None)
         if close_window and viewer is not None:
             viewer.close()
-        fakeqt.QMenu.CHOICES = [choice] if choice else []
-        try:
-            W().title_label.contextMenuEvent(None)
-        finally:
-            fakeqt.QMenu.CHOICES = []
+        menu = W().help_menu
+        W()._help_opened = True
+        menu.aboutToShow.emit()
+        if choice:
+            next(a for a in menu.actions() if a.text() == choice).trigger()
 
-    step("title right-click: menu closed", lambda: readme_choice(None), 100)
-    step("title right-click: README PDF", lambda: readme_choice("Open README (PDF)"), 100)
+    step("Help menu opened", lambda: readme_choice(None), 100)
+    step("Help: README PDF", lambda: readme_choice("Open README (PDF)"), 100)
     step(  # v108.215
-        "title right-click: GitHub page",
+        "Help: GitHub page",
         lambda: readme_choice("https://github.com/MudMan54/SpaceNavigatorMapper"),
         100,
     )
@@ -2470,9 +2478,9 @@ def session(app):
         finally:
             os_module.startfile = opener
 
-    step("title right-click: no PDF viewer", readme_without_pdf_viewer)
+    step("Help: no PDF viewer", readme_without_pdf_viewer)
     step(
-        "title right-click: README window",
+        "Help: README window",
         lambda: readme_choice("Open README in a window", close_window=True),
         100,
     )

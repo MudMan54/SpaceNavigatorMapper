@@ -109,11 +109,47 @@ jobs:
           print(f"{name}.zip: {size:,} bytes")
           with open(os.environ["GITHUB_OUTPUT"], "a") as out:
               out.write(f"zip=build/{name}.zip\n")
-      - name: Keep the zip as a workflow artifact
+      # v108.217: the single EXE too, as BUILD_EXE_WINDOWS.bat makes it (one
+      # self-unpacking file), beside the zip. Its own output folder, so the
+      # standalone build above is not disturbed.
+      - name: Compile the single EXE with Nuitka
+        shell: cmd
+        run: >
+          python -m nuitka main.py
+          --onefile
+          --assume-yes-for-downloads
+          --windows-console-mode=disable
+          --enable-plugin=pyqt6
+          --include-data-dir=spnav_mapper\resources=spnav_mapper\resources
+          --windows-icon-from-ico=spnav_mapper\resources\SpaceNavigatorMapper.ico
+          --company-name="MudMan54"
+          --product-name="SpaceNavigator Mapper"
+          --file-description="SpaceNavigator Mapper"
+          --copyright="Don Muddiman"
+          --file-version=${{ steps.version.outputs.file }}
+          --product-version=${{ steps.version.outputs.file }}
+          --output-dir=build_exe
+          --output-filename=SpaceNavigatorMapper_${{ steps.version.outputs.app }}.exe
+      - name: Check the single EXE
+        id: exe
+        shell: python
+        run: |
+          import os
+          import pathlib
+
+          exe = pathlib.Path("build_exe") / "SpaceNavigatorMapper_${{ steps.version.outputs.app }}.exe"
+          if not exe.is_file():
+              raise SystemExit(f"{exe} was not built.")
+          print(f"{exe.name}: {exe.stat().st_size:,} bytes")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              out.write(f"exe={exe.as_posix()}\n")
+      - name: Keep the zip and the EXE as workflow artifacts
         uses: actions/upload-artifact@v4
         with:
           name: SpaceNavigatorMapper-${{ steps.version.outputs.app }}
-          path: ${{ steps.zip.outputs.zip }}
+          path: |
+            ${{ steps.zip.outputs.zip }}
+            ${{ steps.exe.outputs.exe }}
       - name: Release notes from the changelog
         if: startsWith(github.ref, 'refs/tags/')
         shell: python
@@ -129,11 +165,14 @@ jobs:
               " (Extract All), and run SpaceNavigatorMapper.exe in the SpaceNavigatorMapper folder; keep the"
               " folder's files together. It needs no install and no Python. Windows SmartScreen may warn about"
               " an unsigned program the first time (More info > Run anyway)."
+              "\n\nOr download SpaceNavigatorMapper_${{ steps.version.outputs.app }}.exe, the same program as one"
+              " file. Windows Defender may flag the single EXE as a virus when it is downloaded; this is a false"
+              " positive (the zip is flagged far less often)."
           )
           open("release_notes.md", "w", encoding="utf-8").write(body + "\n")
       # A tag pushed from git gets a new release; a release drafted on the
-      # website already made the tag and the release, so the EXE and notes
-      # are added to it instead.
+      # website already made the tag and the release, so the zip, the EXE and
+      # the notes are added to it instead.
       - name: Create the GitHub release, or finish one made on the website
         if: startsWith(github.ref, 'refs/tags/')
         shell: bash
@@ -142,7 +181,8 @@ jobs:
         run: |
           tag="${{ github.ref_name }}"
           zip="${{ steps.zip.outputs.zip }}"
-          if ! gh release create "$tag" --title "SpaceNavigator Mapper $tag" --notes-file release_notes.md "$zip"; then
+          exe="${{ steps.exe.outputs.exe }}"
+          if ! gh release create "$tag" --title "SpaceNavigator Mapper $tag" --notes-file release_notes.md "$zip" "$exe"; then
             gh release edit "$tag" --title "SpaceNavigator Mapper $tag" --notes-file release_notes.md
-            gh release upload "$tag" "$zip" --clobber
+            gh release upload "$tag" "$zip" "$exe" --clobber
           fi

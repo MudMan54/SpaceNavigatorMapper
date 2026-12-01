@@ -1,7 +1,7 @@
 # SpaceNavigator Mapper — Full Editor README
 
 **Application:** SpaceNavigator Mapper (Windows / PyQt6)  
-**Version:** v108.216 (11/29/2026)  
+**Version:** v108.217 (11/30/2026)  
 **GitHub:** <https://github.com/MudMan54/SpaceNavigatorMapper>  
 **Purpose:** Map a 3Dconnexion SpaceNavigator's six motion axes and two hardware buttons to keyboard inputs.  
 **Interface covered:** the Full Editor, the application's only interface. Compact Mode was removed in v108.137.  
@@ -32,7 +32,7 @@ SpaceNavigator Mapper reads a SpaceNavigator HID device and turns its motion and
 
 A custom build using a SpaceNavigator: a ball placed over the original puck, and the button wiring extended to the added buttons on the grip. It sits on a RAM ball mount at the corner of an aluminum base plate with a gel wrist rest.
 
-<!-- PHOTOS: *The photos are in the PDF: right-click the title > Open README (PDF).* -->
+<!-- PHOTOS: *The photos are in the PDF: Help > Open README (PDF).* -->
 <div class="photo-wide">
 <figure><img src="../../docs/images/desk_earlier.jpg" alt="An earlier desk with the build on its base plate"><figcaption>An earlier desk: the build on its aluminum base plate beside the keyboard.</figcaption></figure>
 </div>
@@ -54,7 +54,8 @@ A custom build using a SpaceNavigator: a ball placed over the original puck, and
 
 | Control | What it does |
 |--------------|----------------------------------------------|
-| **SpaceNavigator Mapper** title (menu bar, top left) | Click: minimize the window to the taskbar. Right-click: a drop-down, in the drop-downs' font, with **Open README (PDF)** (this README in your PDF viewer), **Open README in a window** (the same text in a window of the Mapper, with a choice of text sizes) and **https://github.com/MudMan54/SpaceNavigatorMapper** (the Mapper's GitHub page in your browser, opened as you, not as administrator; v108.215). Its border glows with a rainbow while the pointer is over the Mapper. |
+| **SpaceNavigator Mapper** title (menu bar, top left) | Click: minimize the window to the taskbar. It has no right-click menu (from v108.217; its items are in the **Help** menu). Its border glows with a rainbow while the pointer is over the Mapper. |
+| **Help** (menu bar, after Display) | **Open README (PDF)** (this README in your PDF viewer), **Open README in a window** (the same text in a window of the Mapper, with a choice of text sizes) and **https://github.com/MudMan54/SpaceNavigatorMapper** (the Mapper's GitHub page in your browser, opened as you, not as administrator). Until v108.216 these were the title's right-click drop-down. |
 | **Profile:** button and display | The display shows the loaded profile's file name (long names scroll). Click it, or the dark gray **Profile:** button beside it, to open the target list (see section 4). Right-click the name for the profile's note. A name that **flashes red and white** has an important note that has not been opened yet: click it to read the note; after that the name stays **red** (see *The profile's note* in section 5). |
 | **Delete Linked Program** (top of the target list) | Removes the program linked to the loaded profile, then saves and reloads the profile, after a confirm prompt (section 5). |
 | **Auto Load / Manual On / Off** | How output is switched on: by the target program being in front (Auto Load), always (Manual On), or never (Off). See section 4. |
@@ -232,15 +233,15 @@ What it shows well: how far you really push an axis (a bind that starts beyond y
 
 | Menu | Items |
 |---------|---------------------------------------------------|
-| **Title** (right-click) | Open README (PDF); Open README in a window; https://github.com/MudMan54/SpaceNavigatorMapper. |
 | **Auto-Profiles** | Enable Auto-Profiles; Switch to… (the profiles whose rules match the program in front: pick one to load it; it stays for that program); Reload Auto-Profiles; Open auto_profiles.json…; Open Auto-Profiles Folder…. No separator lines. |
 | **Options** | Minimize to Taskbar; Close to System Tray; Auto-start in System Tray with Windows; Device LED; Axis History (records the axes and shows the graph); Profile Note… (the loaded profile's note); Load Backup (the 30 newest backups, and Browse all backups…); Exit SpaceNavigator Mapper. (Restart as Administrator, v108.174 to v108.205, is gone: the Mapper always starts as administrator, section 7.) |
 | **Display** | 85%, Auto / Default (100%) and 110% interface and font size (the Mapper restarts to apply it, from the same folder, with the same profile loaded); Positions Saved (see section 6). The menus' text is 2 points larger than the app's and the menu-bar headings 3 points, at every size. |
-| **Bind button** (right-click) | Bind Enabled; NoBack − / NoBack +; Rebound (Off, 50 to 500 ms); Pass Wait (Off, 50 to 300 ms); Copy; Paste; Undo Paste; Edit macro…; Reset *axis* axis. See *The bind's menu*. |
+| **Help** | Open README (PDF); Open README in a window; https://github.com/MudMan54/SpaceNavigatorMapper (v108.217; the title's right-click drop-down before). |
+| **Bind button** (right-click) | Bind Enabled; NoBack − / NoBack +; Rebound (Off, 50 to 500 ms); Pass Wait (Off, 50 to 300 ms); Copy; Paste; Undo Paste; Edit macro…; Reset *axis* axis. The menu and its submenus have a blue border twice as thick as the other menus' (v108.217). See *The bind's menu*. |
 | **Taskbar button** (right-click) | **Exit SpaceNavigator Mapper** (under Tasks): the Mapper exits, as Options > Exit does. **Restore SpaceNavigator Mapper**: shows the running Mapper, from the tray, the taskbar or behind other windows; with none running it starts the Mapper. Windows' own **Pin to taskbar** and **Close window** follow. |
 | **Tray icon** (right-click) | Restore SpaceNavigator Mapper; Minimize to Taskbar; Profiles (load one and make it active without opening the window); Exit SpaceNavigator Mapper. Its text is 2 points larger than the app's. Double-click the icon to restore the window. |
 
-A drop-down from the menu bar (**Auto-Profiles**, **Options**, **Display**) stays open while the mouse is over it, one of its submenus or the menu bar, and closes on its own 0.4 seconds after the mouse has moved away from them (a short trip across a gap does not close it). One opened from the keyboard stays open until the mouse has been over it. A Bind button's menu closes the same way.
+A drop-down from the menu bar (**Auto-Profiles**, **Options**, **Display**, **Help**) stays open while the mouse is over it, one of its submenus or the menu bar, and closes on its own 0.4 seconds after the mouse has moved away from them (a short trip across a gap does not close it). One opened from the keyboard stays open until the mouse has been over it. A Bind button's menu closes the same way.
 
 A click on a setting (an item with a check mark: Enable Auto-Profiles, Close to System Tray, Auto-start, Device LED, and in a bind's menu Bind Enabled, NoBack, the Rebound times and the Pass Wait times) changes it and leaves the drop-down open. An item that opens a window or a dialog (Axis History, Profile Note…, Edit macro…, Browse all backups…), loads a profile, moves the editor (Positions Saved) or restarts it (a Display size) closes the drop-down, as do plain commands. An item that does not apply is ghosted.
 
@@ -400,15 +401,15 @@ The editor's title bar has no maximize button; a maximize from the keyboard (Win
 - **Tray and start-up:** Close to System Tray hides the window on X while mapping continues; Auto-start in System Tray starts the Mapper hidden at Windows sign-in.
 - **Programs running as administrator:** Windows does not let a program that is not running as administrator send keys to one that is, and says nothing: the keys simply do not arrive. Some games, launchers and tools run as administrator. From v108.206 the Mapper **always starts as administrator**: a start that is not starts the Mapper again as administrator (Windows asks first, every start) and ends, so its keys reach programs that run as administrator too. No prompt comes for the taskbar's **Exit SpaceNavigator Mapper**, for a start that only shows the copy already running, or for a Display-size restart (the new copy keeps the old one's rights). Auto-start at Windows sign-in asks too. Declining the prompt starts the Mapper without administrator rights, and the status bar says so; then, as before, picking a program that runs as administrator as the target asks **Restart the Mapper as administrator now?**, and sending keys while one is in front puts a warning in the status bar (and once a session, for each program, a tray message). The Options item **Restart as Administrator** (v108.174 to v108.205) is gone. Games protected by anti-cheat software may refuse keys from any other program, administrator or not.
 - **One copy at a time:** starting the Mapper again (or the taskbar's **Restore SpaceNavigator Mapper**, which starts it with `--restore`) brings the running copy to the front and ends quietly; a message says it is already running only when its window cannot be found. When the copy running is **another version** (one started at Windows sign-in from an older folder, say), a start asks **Exit it and start** this version? **Yes** asks it to exit and starts this one (a copy older than v108.165 cannot be asked: exit it from its tray icon); **No** shows the running one. Each copy marks its window with its version; one older than v108.168 is named "an older SpaceNavigator Mapper". The taskbar's **Exit SpaceNavigator Mapper** starts it with `--exit`, which asks the running copy to exit and starts nothing. The taskbar's program item can only be renamed, not removed: Windows always shows it.
-- **This README:** right-click the title and choose **Open README (PDF)** to read it in your PDF viewer, or **Open README in a window** to read the same text in the Mapper. The window's **Text size** makes the text 100%, 125%, 150%, 175%, 200% or 250% of its normal size (also **A−** / **A+**, Ctrl + plus / minus, Ctrl + 0 for 100%, and Ctrl + mouse wheel); the size is remembered. In the PDF viewer, use its zoom. When no PDF viewer opens, the PDF choice shows the window instead. `tools\build_readme_pdf.py` rebuilds it from `spnav_mapper\resources\SpaceNavigator_Mapper_README.md`.
+- **This README:** open the **Help** menu and choose **Open README (PDF)** to read it in your PDF viewer, or **Open README in a window** to read the same text in the Mapper. The window's **Text size** makes the text 100%, 125%, 150%, 175%, 200% or 250% of its normal size (also **A−** / **A+**, Ctrl + plus / minus, Ctrl + 0 for 100%, and Ctrl + mouse wheel); the size is remembered. In the PDF viewer, use its zoom. When no PDF viewer opens, the PDF choice shows the window instead. `tools\build_readme_pdf.py` rebuilds it from `spnav_mapper\resources\SpaceNavigator_Mapper_README.md`.
 
 ## 8. Function reference (Python source inventory)
 
 <!-- BEGIN FUNCTION REFERENCE: written by tools/build_readme_pdf.py -->
 
-The inventory lists every **top-level function and class method** of the `spnav_mapper` package of v108.216, with its source line and purpose (the first line of its docstring). It is written by `tools/build_readme_pdf.py` from the source, so it stays complete when the code changes. An underscore prefix means an internal helper or event handler; it does not imply a user-visible control. Nested callbacks are not listed. Line numbers refer to v108.216 and change in later releases.
+The inventory lists every **top-level function and class method** of the `spnav_mapper` package of v108.217, with its source line and purpose (the first line of its docstring). It is written by `tools/build_readme_pdf.py` from the source, so it stays complete when the code changes. An underscore prefix means an internal helper or event handler; it does not imply a user-visible control. Nested callbacks are not listed. Line numbers refer to v108.217 and change in later releases.
 
-**1232 functions and methods in 63 modules.**
+**1231 functions and methods in 63 modules.**
 
 ### 8.1. Start-up, paths and preferences
 
@@ -727,7 +728,7 @@ The inventory lists every **top-level function and class method** of the `spnav_
 
 ### 8.4. Main window, profiles and targets
 
-#### `ui/main_window.py` — 43 functions
+#### `ui/main_window.py` — 42 functions
 
 <div class="functions">
 
@@ -741,41 +742,40 @@ The inventory lists every **top-level function and class method** of the `spnav_
 | `match_comment_font()` | 185 | Give `label` the point size of the comment field `comment` (family unchanged). |
 | `MainWindow.__init__()` | 198 | Build the window, load the last profile and start the timers. |
 | `MainWindow._build_full_editor()` | 216 | Lay out the header, button row, six axis panels and status bar. |
-| `MainWindow._dark_stylesheet()` | 563 | The application's dark style sheet. |
-| `MainWindow._title_clicked()` | 656 | A left click on the title sends the window to the taskbar. |
-| `MainWindow._title_right_clicked()` | 668 | Right-click on the title: a drop-down to open the README (PDF or window) or the GitHub page. |
-| `MainWindow._enlarge_axis_comment_text()` | 682 | Use the existing field height and reclaim padding for larger type. |
-| `MainWindow._apply_custom_titlebar_color()` | 706 | Apply a custom Windows 10/11 title bar color using DWM APIs. |
-| `MainWindow._allow_output_now()` | 737 | True when keys may be sent now, with window `fg` in front (mode, target, foreground). |
-| `MainWindow._axis_moved_most()` | 754 | The axis farthest from its centre just now, beyond its dead zone (None when all are at rest). |
-| `MainWindow.refresh_gui()` | 769 | Each GUI tick: feed axis values and button changes to the binds. |
-| `MainWindow._on_hw_button_event()` | 794 | Press or release Button 1/2's combo when the device button changes. |
-| `MainWindow.release_all_keys()` | 825 | Release every held key, Button 1/2 and binds alike, and stop macros. |
-| `MainWindow.clear_all()` | 835 | Release every held key and say so in the status bar. |
-| `MainWindow._after_show_device_scan()` | 840 | Connect hardware after first paint; never block the initial window show. |
-| `MainWindow._after_show_window_scan()` | 861 | Build the target list once visible, preserving initial combo semantics. |
-| `MainWindow._fg_matches_target()` | 883 | True when the program in front (`fg`, looked up when not given) is the target program. |
-| `MainWindow._set_activation()` | 891 | Turn output on or off and update the Target button. |
-| `MainWindow._apply_activation()` | 903 | Apply Target ON/OFF, asking for a target when none is set. |
-| `MainWindow._get_auto_select_mode()` | 930 | The current mode: Auto Load, Manual On or Off. |
-| `MainWindow._set_auto_select_mode()` | 934 | Select Auto Load, Manual On or Off (without signalling unless `emit`). |
-| `MainWindow._apply_auto_mode_selection()` | 942 | Apply the selected mode to activation and Auto-Profiles. |
-| `MainWindow._on_target_button_toggled()` | 968 | Target button clicked: turn output on or off. |
-| `MainWindow._auto_recompute_activation()` | 975 | In Auto Load, activate output only while the target is in front (`fg`: the window in front). |
-| `MainWindow._history_window_in_front()` | 988 | True when Axis History holds the Target on and its window (`fg`) is in front. |
-| `MainWindow.set_history_target()` | 998 | Target on for the current profile while the Axis History window is open; as before after. |
-| `MainWindow._handle_quick_button_press()` | 1043 | Button 1/2 pressed on screen: open its key picker. |
-| `MainWindow._handle_quick_button_release()` | 1049 | Button 1/2 released on screen: restore its look. |
-| `MainWindow._repolish()` | 1055 | Re-apply the style sheet after a dynamic property changed. |
-| `MainWindow._open_quick_picker()` | 1061 | Open the key picker for Button 1 or Button 2. |
-| `MainWindow._toggle_led()` | 1079 | Options > Device LED: switch the device LED. |
-| `MainWindow._flash_button_main()` | 1086 | Flash a header button amber for a moment (Save/Reload). |
-| `MainWindow._flash_hw_button_label()` | 1094 | Pulse Button 1 / Button 2 deep red when the device's button is pressed. |
-| `MainWindow._on_target_flash_tick()` | 1101 | Flash the Target button while the Mapper, not its target, is in front. |
-| `MainWindow.focusInEvent()` | 1115 | Window focused: start the Target button flash check and refresh the targets. |
-| `MainWindow.focusOutEvent()` | 1123 | Window unfocused: stop flashing the Target button. |
-| `MainWindow._on_game_timer_tick()` | 1133 | Count a second of game time while output is on (not Axis History's temporary Target). |
-| `MainWindow._on_game_time_label_double_click()` | 1140 | Reset the game time when the label is double-clicked. |
+| `MainWindow._dark_stylesheet()` | 560 | The application's dark style sheet. |
+| `MainWindow._title_clicked()` | 653 | A left click on the title sends the window to the taskbar. |
+| `MainWindow._enlarge_axis_comment_text()` | 666 | Use the existing field height and reclaim padding for larger type. |
+| `MainWindow._apply_custom_titlebar_color()` | 690 | Apply a custom Windows 10/11 title bar color using DWM APIs. |
+| `MainWindow._allow_output_now()` | 721 | True when keys may be sent now, with window `fg` in front (mode, target, foreground). |
+| `MainWindow._axis_moved_most()` | 738 | The axis farthest from its centre just now, beyond its dead zone (None when all are at rest). |
+| `MainWindow.refresh_gui()` | 753 | Each GUI tick: feed axis values and button changes to the binds. |
+| `MainWindow._on_hw_button_event()` | 778 | Press or release Button 1/2's combo when the device button changes. |
+| `MainWindow.release_all_keys()` | 809 | Release every held key, Button 1/2 and binds alike, and stop macros. |
+| `MainWindow.clear_all()` | 819 | Release every held key and say so in the status bar. |
+| `MainWindow._after_show_device_scan()` | 824 | Connect hardware after first paint; never block the initial window show. |
+| `MainWindow._after_show_window_scan()` | 845 | Build the target list once visible, preserving initial combo semantics. |
+| `MainWindow._fg_matches_target()` | 867 | True when the program in front (`fg`, looked up when not given) is the target program. |
+| `MainWindow._set_activation()` | 875 | Turn output on or off and update the Target button. |
+| `MainWindow._apply_activation()` | 887 | Apply Target ON/OFF, asking for a target when none is set. |
+| `MainWindow._get_auto_select_mode()` | 914 | The current mode: Auto Load, Manual On or Off. |
+| `MainWindow._set_auto_select_mode()` | 918 | Select Auto Load, Manual On or Off (without signalling unless `emit`). |
+| `MainWindow._apply_auto_mode_selection()` | 926 | Apply the selected mode to activation and Auto-Profiles. |
+| `MainWindow._on_target_button_toggled()` | 952 | Target button clicked: turn output on or off. |
+| `MainWindow._auto_recompute_activation()` | 959 | In Auto Load, activate output only while the target is in front (`fg`: the window in front). |
+| `MainWindow._history_window_in_front()` | 972 | True when Axis History holds the Target on and its window (`fg`) is in front. |
+| `MainWindow.set_history_target()` | 982 | Target on for the current profile while the Axis History window is open; as before after. |
+| `MainWindow._handle_quick_button_press()` | 1027 | Button 1/2 pressed on screen: open its key picker. |
+| `MainWindow._handle_quick_button_release()` | 1033 | Button 1/2 released on screen: restore its look. |
+| `MainWindow._repolish()` | 1039 | Re-apply the style sheet after a dynamic property changed. |
+| `MainWindow._open_quick_picker()` | 1045 | Open the key picker for Button 1 or Button 2. |
+| `MainWindow._toggle_led()` | 1063 | Options > Device LED: switch the device LED. |
+| `MainWindow._flash_button_main()` | 1070 | Flash a header button amber for a moment (Save/Reload). |
+| `MainWindow._flash_hw_button_label()` | 1078 | Pulse Button 1 / Button 2 deep red when the device's button is pressed. |
+| `MainWindow._on_target_flash_tick()` | 1085 | Flash the Target button while the Mapper, not its target, is in front. |
+| `MainWindow.focusInEvent()` | 1099 | Window focused: start the Target button flash check and refresh the targets. |
+| `MainWindow.focusOutEvent()` | 1107 | Window unfocused: stop flashing the Target button. |
+| `MainWindow._on_game_timer_tick()` | 1117 | Count a second of game time while output is on (not Axis History's temporary Target). |
+| `MainWindow._on_game_time_label_double_click()` | 1124 | Reset the game time when the label is double-clicked. |
 
 </div>
 
@@ -860,7 +860,7 @@ The inventory lists every **top-level function and class method** of the `spnav_
 | `unsaved_changes()` | 211 | What the Profile Note window holds that the note as saved does not ([] when nothing). |
 | `ask_unsaved()` | 234 | Don's warning before the Profile Note window closes with changes: "save", "close", or "" when neither was clicked (Esc and the box's × do nothing: there is no third choice). |
 | `BUTTON_GAP()` | 266 | The gap between Save Note and Close, and between Browse… and Clear, so they line up (v108.198). |
-| `note_font()` | 276 | The Profile Note window's font (v108.188): the font of the menu bar's drop-downs (Auto-Profiles, Options, Display), which is the app's text 2 points larger. |
+| `note_font()` | 276 | The Profile Note window's font (v108.188): the font of the menu bar's drop-downs (Auto-Profiles, Options, Display, Help), which is the app's text 2 points larger. |
 | `font_css_size()` | 291 | A font's size for a style sheet: "12.0pt", or "16px" for a font sized in pixels. |
 | `message_box()` | 296 | A message in the drop-downs' font (v108.194): QMessageBox's own are in the app's smaller text. |
 | `use_dropdown_font()` | 331 | Give a window the font of the menu bar's drop-downs, as the Profile Note window has (v108.192). |
@@ -1192,7 +1192,7 @@ The inventory lists every **top-level function and class method** of the `spnav_
 
 </div>
 
-#### `ui/window_chrome.py` — 35 functions
+#### `ui/window_chrome.py` — 36 functions
 
 <div class="functions">
 
@@ -1216,23 +1216,24 @@ The inventory lists every **top-level function and class method** of the `spnav_
 | `view_menu()` | 345 | The Options menu (created when missing). |
 | `_add_close_menu()` | 353 | Add Close to System Tray and prepare Exit. |
 | `_add_display_menu()` | 372 | Add the rest of Options and the Display menu. |
-| `monitor_label()` | 483 | 'Display 2 — 2560 × 1440, 100% (primary)', from Windows' own numbers when available. |
-| `_fill_positions_menu()` | 506 | One check box per connected monitor; at most one checked. |
-| `_choose_positions_monitor()` | 531 | Positions Saved: save the position on a monitor (or none). |
-| `_grown()` | 552 | A copy of a font made larger by some points. |
-| `_keep_size()` | 562 | Make the widget's current font size explicit, so a parent's change skips it. |
-| `enlarge_menu_bar_headings()` | 572 | Make the menu-bar headings (Auto-Profiles, Options, Display) `points` larger. |
-| `_menus_under()` | 593 | `menus` and all their submenus, each once. |
-| `grow_menu_fonts()` | 607 | Make each menu and submenu `points` larger than it is now. |
-| `dropdown_font()` | 620 | The font of the menu bar's drop-downs (Auto-Profiles, Options, Display); None without them. |
-| `enlarge_menu_fonts()` | 634 | Make the menu-bar menus (Auto-Profiles, Options, Display) and their submenus `points` larger. |
-| `WindowChromeMixin._init_window_chrome()` | 640 | Set up the icon, menus, tray and title effect. |
-| `WindowChromeMixin._init_close_to_tray()` | 653 | Read the Close to System Tray choice. |
-| `WindowChromeMixin._init_display_menu()` | 660 | Build the Options and Display menus. |
-| `WindowChromeMixin.changeEvent()` | 683 | v108.151: a maximize from the keyboard (Win+Up) or snapping is undone. |
-| `WindowChromeMixin.closeEvent()` | 689 | X: hide to the tray, or shut down. |
-| `WindowChromeMixin._shutdown_on_close()` | 708 | Release keys, switch the LED off, save last_config.json and close the device. |
-| `quit_after_close()` | 743 | End the program once the editor has shut down (v108.210). |
+| `_add_help_menu()` | 483 | v108.217: Help after Display: the README and the GitHub page (the title's right-click before). |
+| `monitor_label()` | 490 | 'Display 2 — 2560 × 1440, 100% (primary)', from Windows' own numbers when available. |
+| `_fill_positions_menu()` | 513 | One check box per connected monitor; at most one checked. |
+| `_choose_positions_monitor()` | 538 | Positions Saved: save the position on a monitor (or none). |
+| `_grown()` | 559 | A copy of a font made larger by some points. |
+| `_keep_size()` | 569 | Make the widget's current font size explicit, so a parent's change skips it. |
+| `enlarge_menu_bar_headings()` | 579 | Make the menu-bar headings (Auto-Profiles, Options, Display, Help) `points` larger. |
+| `_menus_under()` | 600 | `menus` and all their submenus, each once. |
+| `grow_menu_fonts()` | 614 | Make each menu and submenu `points` larger than it is now. |
+| `dropdown_font()` | 627 | The font of the menu bar's drop-downs (Auto-Profiles, Options, Display, Help); None without them. |
+| `enlarge_menu_fonts()` | 641 | Make the menu-bar menus (Auto-Profiles, Options, Display, Help) and their submenus `points` larger. |
+| `WindowChromeMixin._init_window_chrome()` | 647 | Set up the icon, menus, tray and title effect. |
+| `WindowChromeMixin._init_close_to_tray()` | 660 | Read the Close to System Tray choice. |
+| `WindowChromeMixin._init_display_menu()` | 667 | Build the Display and Help menus (Options is built with Close to System Tray). |
+| `WindowChromeMixin.changeEvent()` | 691 | v108.151: a maximize from the keyboard (Win+Up) or snapping is undone. |
+| `WindowChromeMixin.closeEvent()` | 697 | X: hide to the tray, or shut down. |
+| `WindowChromeMixin._shutdown_on_close()` | 716 | Release keys, switch the LED off, save last_config.json and close the device. |
+| `quit_after_close()` | 751 | End the program once the editor has shut down (v108.210). |
 
 </div>
 
@@ -1260,34 +1261,33 @@ The inventory lists every **top-level function and class method** of the `spnav_
 
 </div>
 
-#### `ui/readme_viewer.py` — 22 functions
+#### `ui/readme_viewer.py` — 21 functions
 
 <div class="functions">
 
 | Function / method                 | Line | Purpose                                                    |
 |-----------------------------------|-----:|------------------------------------------------------------|
-| `readme_candidates()` | 54 | Where a README file may be: the package's resources, then the app's folder. |
-| `_read()` | 60 | The first README file of that name that can be read, or None. |
-| `readme_pdf_bytes()` | 71 | The README PDF's bytes, or None when it cannot be found. |
-| `readme_pdf_available()` | 77 | True when the README PDF is inside the script or on disk. |
-| `readme_text()` | 84 | The README's Markdown, or a short note when it cannot be found. |
-| `readme_copy_name()` | 93 | The copy's file name: one per version, so an open older copy is never in the way. |
-| `readme_copy_dir()` | 98 | The log folder, which outlives the EXE's temporary extraction folder. |
-| `readme_pdf_path()` | 105 | A PDF of the README that stays on disk, or None. |
-| `open_pdf()` | 136 | Open `path` in the default PDF viewer; True when the request was accepted. |
-| `window_text()` | 159 | The Markdown without what only shapes the PDF: its photos, comments and divs. |
-| `ReadmeBrowser.__init__()` | 173 | A browser whose zoom keys and Ctrl + wheel step the text size of `viewer`. |
-| `ReadmeBrowser.keyPressEvent()` | 178 | Ctrl + plus / minus: next or previous text size; Ctrl + 0: 100%. |
-| `ReadmeBrowser.wheelEvent()` | 193 | Ctrl + wheel steps the text size; the wheel alone scrolls. |
-| `ReadmeViewer.__init__()` | 205 | Build the README window: Text size, the README, Close. |
-| `ReadmeViewer.set_text_size()` | 256 | Show the README text at `size` (1.0 = 100%), one of TEXT_SIZES; remembered for next time. |
-| `ReadmeViewer.step_text_size()` | 277 | The next larger (+1) or smaller (-1) text size. |
-| `show_readme_window()` | 283 | Open the README window, or bring it forward if it is already open. |
-| `_status()` | 294 | Show a message in the status bar for a few seconds. |
-| `show_readme_pdf()` | 302 | Open the README PDF in the PDF viewer, else the README window. |
-| `readme_menu()` | 313 | The title's drop-down: the README as a PDF, or in a window. |
-| `open_github_page()` | 340 | Open the Mapper's GitHub page in the browser, as the user (the Mapper runs as administrator). |
-| `show_readme_menu()` | 355 | Right-click on the title: show the README drop-down at the pointer. |
+| `readme_candidates()` | 53 | Where a README file may be: the package's resources, then the app's folder. |
+| `_read()` | 59 | The first README file of that name that can be read, or None. |
+| `readme_pdf_bytes()` | 70 | The README PDF's bytes, or None when it cannot be found. |
+| `readme_pdf_available()` | 76 | True when the README PDF is inside the script or on disk. |
+| `readme_text()` | 83 | The README's Markdown, or a short note when it cannot be found. |
+| `readme_copy_name()` | 92 | The copy's file name: one per version, so an open older copy is never in the way. |
+| `readme_copy_dir()` | 97 | The log folder, which outlives the EXE's temporary extraction folder. |
+| `readme_pdf_path()` | 104 | A PDF of the README that stays on disk, or None. |
+| `open_pdf()` | 135 | Open `path` in the default PDF viewer; True when the request was accepted. |
+| `window_text()` | 158 | The Markdown without what only shapes the PDF: its photos, comments and divs. |
+| `ReadmeBrowser.__init__()` | 172 | A browser whose zoom keys and Ctrl + wheel step the text size of `viewer`. |
+| `ReadmeBrowser.keyPressEvent()` | 177 | Ctrl + plus / minus: next or previous text size; Ctrl + 0: 100%. |
+| `ReadmeBrowser.wheelEvent()` | 192 | Ctrl + wheel steps the text size; the wheel alone scrolls. |
+| `ReadmeViewer.__init__()` | 204 | Build the README window: Text size, the README, Close. |
+| `ReadmeViewer.set_text_size()` | 255 | Show the README text at `size` (1.0 = 100%), one of TEXT_SIZES; remembered for next time. |
+| `ReadmeViewer.step_text_size()` | 276 | The next larger (+1) or smaller (-1) text size. |
+| `show_readme_window()` | 282 | Open the README window, or bring it forward if it is already open. |
+| `_status()` | 293 | Show a message in the status bar for a few seconds. |
+| `show_readme_pdf()` | 301 | Open the README PDF in the PDF viewer, else the README window. |
+| `add_help_menu()` | 312 | The Help menu, after Display in the menu bar (v108.217): the README as a PDF or in a window, and the Mapper's GitHub page. |
+| `open_github_page()` | 344 | Open the Mapper's GitHub page in the browser, as the user (the Mapper runs as administrator). |
 
 </div>
 
@@ -1319,98 +1319,98 @@ The inventory lists every **top-level function and class method** of the `spnav_
 | `give_tip()` | 354 | Set `widget`'s hover tip and keep it to restore after a Tick-mode note. |
 | `step_glyph_px()` | 367 | The pixel size of a − / + glyph in a button `side` pixels square. |
 | `step_buttons()` | 372 | The red − and green + buttons beside Min%, Max% and DZone. |
-| `AxisPanel.__init__()` | 397 | Create an axis panel with six binds and its Quick Bind editor. |
-| `AxisPanel.eventFilter()` | 467 | Re-align the bind rows after the panel is shown, moved or resized. |
-| `AxisPanel._align_bind_rows()` | 480 | Make the bind rows end where the Quick Bind Mode box ends. |
-| `AxisPanel._build_ui()` | 493 | Lay out the Bind buttons, comments and the Quick Bind editor. |
-| `AxisPanel._change_dead()` | 748 | Step the selected bind's DZone% up or down. |
-| `AxisPanel._change_tap()` | 756 | Step the selected bind's Tap Dwell (0-200 ms); in Hold mode, its Min Hold (0-500 ms). |
-| `AxisPanel._bind_hold_ms()` | 770 | A bind's Min Hold in ms (0: none of its own). |
-| `AxisPanel._held_ms()` | 775 | How long a Hold bind's key has been down, in ms. |
-| `AxisPanel._hold_kept()` | 780 | True while a Hold bind's own Min Hold still keeps its key down (v108.187). |
-| `AxisPanel._bind_tap_ms()` | 785 | A bind's Tap Dwell (the profile's when it has none). |
-| `AxisPanel._profile_tap_ms()` | 789 | The profile's Tap Dwell: the one a bind without its own gets. |
-| `AxisPanel._change_max()` | 793 | Step the selected bind's Max% (0-100). |
-| `AxisPanel._refresh_slot_btn()` | 804 | Update a Bind button's label, colours and Bind Dir/NoBack lines. |
-| `AxisPanel._slot_style()` | 869 | The Bind button's stylesheet: selected, bound or empty. |
-| `AxisPanel._on_qb_play_change()` | 881 | Store the Macro Play choice (Once or Repeat). |
-| `AxisPanel._sync_mode_groups()` | 890 | Show the Play row for Macro, and the repeat row for Press/Repeat or a repeating macro. |
-| `AxisPanel._on_qb_repeat_change()` | 902 | Store the Repeat every (ms) choice. |
-| `AxisPanel._refresh_repeat_note()` | 911 | v108.167: say so when the Tap Dwell makes Press/Repeat tap less often than Repeat every. |
-| `AxisPanel._open_picker_for()` | 931 | Double-click: open the key picker, or the macro editor in Macro mode. |
-| `AxisPanel.reset_axis()` | 953 | Clear every bind of the axis back to the defaults. |
-| `AxisPanel._on_comment_change()` | 993 | Store a bind's comment as it is typed. |
-| `AxisPanel._edited()` | 997 | v108.171: the profile was changed here; in Auto Load the window offers Manual On. |
-| `AxisPanel._starts_action()` | 1021 | True when `kind` starts what bind `idx` does (a press, a tap, a macro; a Release-only release). |
-| `AxisPanel._record()` | 1027 | Axis history: note what bind `idx` just did (when recording); in a dry run, as not sent. |
-| `AxisPanel._send_combo()` | 1042 | Press or release a bind's combo (nothing in a dry run). |
-| `AxisPanel._keep_dry_states()` | 1047 | Output allowed: the dry run starts from the binds' own states when output goes off. |
-| `AxisPanel._copy_run()` | 1051 | Run every bind on copies of `states`, sending nothing; returns the copies' new states. |
-| `AxisPanel._dry_run()` | 1064 | Output off: run every bind on a copy of its state, sending nothing, recording what it would send. |
-| `AxisPanel._mark_noback_holds()` | 1068 | Run the binds without NoBack (on copies); mark each that would have started but did not. |
-| `AxisPanel.contextMenuEvent()` | 1086 | Right-click the panel (its border or an empty spot): Axis History… for this axis. |
-| `AxisPanel._show_value()` | 1100 | The axis name and its value, in the panel's border. |
-| `AxisPanel._reset_and_blink()` | 1104 | Flash the panel border amber to confirm, then reset the axis. |
-| `AxisPanel._is_top_axis()` | 1117 | True when this axis is the one moved the most just now (v108.184). |
-| `AxisPanel._toggle_motion_flash()` | 1121 | Blink the panel border while the axis moves and no keys are being sent. |
-| `AxisPanel._stop_motion_flash()` | 1139 | Stop the motion blink and restore the border (and the Bind buttons blinking with it). |
-| `AxisPanel._show_bind_menu()` | 1148 | Right-click on a Bind button: NoBack and Edit macro for the bind, Reset for the axis. |
-| `AxisPanel._bind_menu_position()` | 1320 | Where Bind button `idx`'s menu opens: its left edge at the button's right edge, level with its top. |
-| `AxisPanel._set_bind_noback()` | 1328 | Turn NoBack on or off for one bind, for the way back from axis side `side`. |
-| `AxisPanel._set_bind_enabled()` | 1336 | Switch a bind on or off (v108.183). Off, it lets go of its key and stops its macro at once. |
-| `AxisPanel._stop_bind()` | 1349 | Stop what a bind is doing: release its held key, stop its macro. |
-| `AxisPanel._bind_name()` | 1361 | A bind's name for messages: "Z Bind #2". |
-| `AxisPanel._say()` | 1365 | Show a short message in the window's status bar (nothing without one). |
-| `AxisPanel._copy_bind()` | 1372 | Copy a bind's settings and its comment (v108.181). |
-| `AxisPanel._paste_bind()` | 1377 | Replace a bind's settings and its comment with the copied bind's (v108.181). |
-| `AxisPanel._undo_paste()` | 1392 | Put the bind the last paste went into back as it was (v108.182). It may be another axis's. |
-| `AxisPanel._put_bind()` | 1406 | Give a bind these settings and this comment (a paste, or its undo). |
-| `AxisPanel._set_bind_settle()` | 1445 | Set one bind's Rebound time (0: off). |
-| `AxisPanel._set_bind_pass()` | 1452 | Set one bind's Pass Wait (0: off); v108.211. |
-| `AxisPanel._refresh_bind_lines()` | 1459 | The Bind button's lines: green along the top for its Bind Dir, white along the bottom for its NoBack, toward the way back (v108.161: the opposite of the green: left for a POS bind). |
-| `AxisPanel._dir_char()` | 1498 | '+' or '-' for the side of the axis value; None at centre. |
-| `AxisPanel._hys()` | 1502 | Hysteresis percentage used when leaving a band. |
-| `AxisPanel._min_hold_ms()` | 1506 | The profile's short guard for a Hold bind without a Min Hold of its own (60 ms). |
-| `AxisPanel._hold_ignore_max()` | 1515 | True when Hold binds keep holding beyond Max%. |
-| `AxisPanel._macro_runs()` | 1522 | The macro runs of this panel, keyed by bind index. |
-| `AxisPanel._macro_running()` | 1529 | True while the bind's macro is playing (never in a dry run). |
-| `AxisPanel._start_macro()` | 1536 | Play bind `idx`'s macro unless it is still playing. True when it started (a dry run plays nothing). |
-| `AxisPanel.stop_macros()` | 1554 | Stop playing macros (one bind's, or all) and release the keys they hold. |
-| `AxisPanel.set_macro()` | 1564 | The editor's Save: the bind's new steps. |
-| `AxisPanel._open_macro_editor()` | 1571 | Open the macro editor for a bind and store the saved steps. |
-| `AxisPanel._send_tap()` | 1582 | Press a combo and release it after its Tap Dwell (0-200 ms). |
-| `AxisPanel._taps()` | 1595 | The window's TapSender, shared by its axes (made by the first one that taps). |
-| `AxisPanel._dir_ok()` | 1607 | True when the axis value is on a side the bind's direction allows. |
-| `AxisPanel._reset_noback()` | 1615 | Forget the NoBack side and highest band reached. |
-| `AxisPanel._noback_bands()` | 1623 | (start, reached_at(magnitude)) for every mapped bind on this side. |
-| `AxisPanel._advance_noback()` | 1644 | Remember the highest mapped band reached during this excursion. |
-| `AxisPanel._side_has_noback()` | 1671 | True when a mapped bind has NoBack on this side. |
-| `AxisPanel._noback_blocks()` | 1675 | True when NoBack must keep a bind starting at ``start`` quiet. |
-| `AxisPanel._settle_ms()` | 1694 | A bind's Rebound time in ms (0: off). |
-| `AxisPanel._settle_used()` | 1699 | True when Rebound applies to the bind: a Tick, or NoBack on (on `side`, or on a side it has). |
-| `AxisPanel._band_start()` | 1705 | Where the bind starts: its Tick%, or its DZone% plus Min%. |
-| `AxisPanel._reset_settle()` | 1709 | Forget every bind's Rebound state. |
-| `AxisPanel._advance_settle()` | 1714 | Take a new sample for every bind's rebound settle guard; the binds to keep quiet now. |
-| `AxisPanel._pass_ms()` | 1758 | A bind's Pass Wait in ms (0: off). |
-| `AxisPanel._pass_used()` | 1763 | True when Pass Wait can apply to the bind: it has a Bind Dir and is not a Tick. |
-| `AxisPanel._pass_gate()` | 1767 | Whether bind `idx`, not running, may start now; its band is reached when `in_band`. |
-| `AxisPanel._bind_minimum()` | 1808 | Where a bind starts: its DZone% plus Min%, capped at 100. |
-| `AxisPanel._tick_threshold()` | 1813 | The Tick% at which a Tick bind fires. |
-| `AxisPanel._process_bind()` | 1820 | Run one bind's mode (Hold, taps, repeat, macro) for a new axis value. |
-| `AxisPanel.update_val()` | 1970 | Take a new axis value: update the display, NoBack and every bind. |
-| `AxisPanel.clear_keys()` | 2018 | Release held keys, stop macros and clear active states. |
-| `AxisPanel._pulse_bind_button()` | 2046 | Note that a bind's band is reached while no keys are being sent: its button blinks. |
-| `AxisPanel._show_band_blink()` | 2054 | Give a Bind button its blink's grey, or its own style back. |
-| `AxisPanel._update_band_blink()` | 2061 | After a tick: start the blink of the binds whose band is now reached, end it for the others. |
-| `AxisPanel._process_one()` | 2077 | Run one bind for a new axis value: Tick here, every other mode in _process_bind. |
-| `AxisPanel._load_selected_into_qb()` | 2114 | Show the selected bind in Quick Bind: Bind Dir, Mode, Play, Repeat and values. |
-| `AxisPanel._select_slot()` | 2138 | Select a bind (click on its Bind button) and show it in Quick Bind. |
-| `AxisPanel._qb_changed()` | 2146 | Store Bind Dir and Mode from Quick Bind into the selected bind. |
-| `AxisPanel._change_min()` | 2160 | Step the selected bind's Min% (Tick% in Tick mode), 0-100. |
-| `AxisPanel._apply_selected_mode_ui()` | 2176 | Show the Quick Bind controls the selected mode uses (Tick%, Play, Repeat). |
-| `AxisPanel._keep_tap_label_width()` | 2232 | Room for the wider of "Tap Dwell: 200ms" and "Min Hold: 500ms", so the − / + beside the line do not move when the Mode changes what the line shows (v108.187). |
-| `AxisPanel.get_config()` | 2246 | Profile data for the axis: dead zone, selection and six binds. |
-| `AxisPanel.set_config()` | 2282 | Load an axis's profile data into its six binds and refresh the panel. |
+| `AxisPanel.__init__()` | 403 | Create an axis panel with six binds and its Quick Bind editor. |
+| `AxisPanel.eventFilter()` | 473 | Re-align the bind rows after the panel is shown, moved or resized. |
+| `AxisPanel._align_bind_rows()` | 486 | Make the bind rows end where the Quick Bind Mode box ends. |
+| `AxisPanel._build_ui()` | 499 | Lay out the Bind buttons, comments and the Quick Bind editor. |
+| `AxisPanel._change_dead()` | 754 | Step the selected bind's DZone% up or down. |
+| `AxisPanel._change_tap()` | 762 | Step the selected bind's Tap Dwell (0-200 ms); in Hold mode, its Min Hold (0-500 ms). |
+| `AxisPanel._bind_hold_ms()` | 776 | A bind's Min Hold in ms (0: none of its own). |
+| `AxisPanel._held_ms()` | 781 | How long a Hold bind's key has been down, in ms. |
+| `AxisPanel._hold_kept()` | 786 | True while a Hold bind's own Min Hold still keeps its key down (v108.187). |
+| `AxisPanel._bind_tap_ms()` | 791 | A bind's Tap Dwell (the profile's when it has none). |
+| `AxisPanel._profile_tap_ms()` | 795 | The profile's Tap Dwell: the one a bind without its own gets. |
+| `AxisPanel._change_max()` | 799 | Step the selected bind's Max% (0-100). |
+| `AxisPanel._refresh_slot_btn()` | 810 | Update a Bind button's label, colours and Bind Dir/NoBack lines. |
+| `AxisPanel._slot_style()` | 875 | The Bind button's stylesheet: selected, bound or empty. |
+| `AxisPanel._on_qb_play_change()` | 887 | Store the Macro Play choice (Once or Repeat). |
+| `AxisPanel._sync_mode_groups()` | 896 | Show the Play row for Macro, and the repeat row for Press/Repeat or a repeating macro. |
+| `AxisPanel._on_qb_repeat_change()` | 908 | Store the Repeat every (ms) choice. |
+| `AxisPanel._refresh_repeat_note()` | 917 | v108.167: say so when the Tap Dwell makes Press/Repeat tap less often than Repeat every. |
+| `AxisPanel._open_picker_for()` | 937 | Double-click: open the key picker, or the macro editor in Macro mode. |
+| `AxisPanel.reset_axis()` | 959 | Clear every bind of the axis back to the defaults. |
+| `AxisPanel._on_comment_change()` | 999 | Store a bind's comment as it is typed. |
+| `AxisPanel._edited()` | 1003 | v108.171: the profile was changed here; in Auto Load the window offers Manual On. |
+| `AxisPanel._starts_action()` | 1027 | True when `kind` starts what bind `idx` does (a press, a tap, a macro; a Release-only release). |
+| `AxisPanel._record()` | 1033 | Axis history: note what bind `idx` just did (when recording); in a dry run, as not sent. |
+| `AxisPanel._send_combo()` | 1048 | Press or release a bind's combo (nothing in a dry run). |
+| `AxisPanel._keep_dry_states()` | 1053 | Output allowed: the dry run starts from the binds' own states when output goes off. |
+| `AxisPanel._copy_run()` | 1057 | Run every bind on copies of `states`, sending nothing; returns the copies' new states. |
+| `AxisPanel._dry_run()` | 1070 | Output off: run every bind on a copy of its state, sending nothing, recording what it would send. |
+| `AxisPanel._mark_noback_holds()` | 1074 | Run the binds without NoBack (on copies); mark each that would have started but did not. |
+| `AxisPanel.contextMenuEvent()` | 1092 | Right-click the panel (its border or an empty spot): Axis History… for this axis. |
+| `AxisPanel._show_value()` | 1106 | The axis name and its value, in the panel's border. |
+| `AxisPanel._reset_and_blink()` | 1110 | Flash the panel border amber to confirm, then reset the axis. |
+| `AxisPanel._is_top_axis()` | 1123 | True when this axis is the one moved the most just now (v108.184). |
+| `AxisPanel._toggle_motion_flash()` | 1127 | Blink the panel border while the axis moves and no keys are being sent. |
+| `AxisPanel._stop_motion_flash()` | 1145 | Stop the motion blink and restore the border (and the Bind buttons blinking with it). |
+| `AxisPanel._show_bind_menu()` | 1154 | Right-click on a Bind button: NoBack and Edit macro for the bind, Reset for the axis. |
+| `AxisPanel._bind_menu_position()` | 1329 | Where Bind button `idx`'s menu opens: its left edge at the button's right edge, level with its top. |
+| `AxisPanel._set_bind_noback()` | 1337 | Turn NoBack on or off for one bind, for the way back from axis side `side`. |
+| `AxisPanel._set_bind_enabled()` | 1345 | Switch a bind on or off (v108.183). Off, it lets go of its key and stops its macro at once. |
+| `AxisPanel._stop_bind()` | 1358 | Stop what a bind is doing: release its held key, stop its macro. |
+| `AxisPanel._bind_name()` | 1370 | A bind's name for messages: "Z Bind #2". |
+| `AxisPanel._say()` | 1374 | Show a short message in the window's status bar (nothing without one). |
+| `AxisPanel._copy_bind()` | 1381 | Copy a bind's settings and its comment (v108.181). |
+| `AxisPanel._paste_bind()` | 1386 | Replace a bind's settings and its comment with the copied bind's (v108.181). |
+| `AxisPanel._undo_paste()` | 1401 | Put the bind the last paste went into back as it was (v108.182). It may be another axis's. |
+| `AxisPanel._put_bind()` | 1415 | Give a bind these settings and this comment (a paste, or its undo). |
+| `AxisPanel._set_bind_settle()` | 1454 | Set one bind's Rebound time (0: off). |
+| `AxisPanel._set_bind_pass()` | 1461 | Set one bind's Pass Wait (0: off); v108.211. |
+| `AxisPanel._refresh_bind_lines()` | 1468 | The Bind button's lines: green along the top for its Bind Dir, white along the bottom for its NoBack, toward the way back (v108.161: the opposite of the green: left for a POS bind). |
+| `AxisPanel._dir_char()` | 1507 | '+' or '-' for the side of the axis value; None at centre. |
+| `AxisPanel._hys()` | 1511 | Hysteresis percentage used when leaving a band. |
+| `AxisPanel._min_hold_ms()` | 1515 | The profile's short guard for a Hold bind without a Min Hold of its own (60 ms). |
+| `AxisPanel._hold_ignore_max()` | 1524 | True when Hold binds keep holding beyond Max%. |
+| `AxisPanel._macro_runs()` | 1531 | The macro runs of this panel, keyed by bind index. |
+| `AxisPanel._macro_running()` | 1538 | True while the bind's macro is playing (never in a dry run). |
+| `AxisPanel._start_macro()` | 1545 | Play bind `idx`'s macro unless it is still playing. True when it started (a dry run plays nothing). |
+| `AxisPanel.stop_macros()` | 1563 | Stop playing macros (one bind's, or all) and release the keys they hold. |
+| `AxisPanel.set_macro()` | 1573 | The editor's Save: the bind's new steps. |
+| `AxisPanel._open_macro_editor()` | 1580 | Open the macro editor for a bind and store the saved steps. |
+| `AxisPanel._send_tap()` | 1591 | Press a combo and release it after its Tap Dwell (0-200 ms). |
+| `AxisPanel._taps()` | 1604 | The window's TapSender, shared by its axes (made by the first one that taps). |
+| `AxisPanel._dir_ok()` | 1616 | True when the axis value is on a side the bind's direction allows. |
+| `AxisPanel._reset_noback()` | 1624 | Forget the NoBack side and highest band reached. |
+| `AxisPanel._noback_bands()` | 1632 | (start, reached_at(magnitude)) for every mapped bind on this side. |
+| `AxisPanel._advance_noback()` | 1653 | Remember the highest mapped band reached during this excursion. |
+| `AxisPanel._side_has_noback()` | 1680 | True when a mapped bind has NoBack on this side. |
+| `AxisPanel._noback_blocks()` | 1684 | True when NoBack must keep a bind starting at ``start`` quiet. |
+| `AxisPanel._settle_ms()` | 1703 | A bind's Rebound time in ms (0: off). |
+| `AxisPanel._settle_used()` | 1708 | True when Rebound applies to the bind: a Tick, or NoBack on (on `side`, or on a side it has). |
+| `AxisPanel._band_start()` | 1714 | Where the bind starts: its Tick%, or its DZone% plus Min%. |
+| `AxisPanel._reset_settle()` | 1718 | Forget every bind's Rebound state. |
+| `AxisPanel._advance_settle()` | 1723 | Take a new sample for every bind's rebound settle guard; the binds to keep quiet now. |
+| `AxisPanel._pass_ms()` | 1767 | A bind's Pass Wait in ms (0: off). |
+| `AxisPanel._pass_used()` | 1772 | True when Pass Wait can apply to the bind: it has a Bind Dir and is not a Tick. |
+| `AxisPanel._pass_gate()` | 1776 | Whether bind `idx`, not running, may start now; its band is reached when `in_band`. |
+| `AxisPanel._bind_minimum()` | 1817 | Where a bind starts: its DZone% plus Min%, capped at 100. |
+| `AxisPanel._tick_threshold()` | 1822 | The Tick% at which a Tick bind fires. |
+| `AxisPanel._process_bind()` | 1829 | Run one bind's mode (Hold, taps, repeat, macro) for a new axis value. |
+| `AxisPanel.update_val()` | 1979 | Take a new axis value: update the display, NoBack and every bind. |
+| `AxisPanel.clear_keys()` | 2027 | Release held keys, stop macros and clear active states. |
+| `AxisPanel._pulse_bind_button()` | 2055 | Note that a bind's band is reached while no keys are being sent: its button blinks. |
+| `AxisPanel._show_band_blink()` | 2063 | Give a Bind button its blink's grey, or its own style back. |
+| `AxisPanel._update_band_blink()` | 2070 | After a tick: start the blink of the binds whose band is now reached, end it for the others. |
+| `AxisPanel._process_one()` | 2086 | Run one bind for a new axis value: Tick here, every other mode in _process_bind. |
+| `AxisPanel._load_selected_into_qb()` | 2123 | Show the selected bind in Quick Bind: Bind Dir, Mode, Play, Repeat and values. |
+| `AxisPanel._select_slot()` | 2147 | Select a bind (click on its Bind button) and show it in Quick Bind. |
+| `AxisPanel._qb_changed()` | 2155 | Store Bind Dir and Mode from Quick Bind into the selected bind. |
+| `AxisPanel._change_min()` | 2169 | Step the selected bind's Min% (Tick% in Tick mode), 0-100. |
+| `AxisPanel._apply_selected_mode_ui()` | 2185 | Show the Quick Bind controls the selected mode uses (Tick%, Play, Repeat). |
+| `AxisPanel._keep_tap_label_width()` | 2241 | Room for the wider of "Tap Dwell: 200ms" and "Min Hold: 500ms", so the − / + beside the line do not move when the Mode changes what the line shows (v108.187). |
+| `AxisPanel.get_config()` | 2255 | Profile data for the axis: dead zone, selection and six binds. |
+| `AxisPanel.set_config()` | 2291 | Load an axis's profile data into its six binds and refresh the panel. |
 
 </div>
 
@@ -2014,7 +2014,7 @@ The inventory lists every **top-level function and class method** of the `spnav_
 | `has_own_tip()` | 60 | True when the action was given a tip (Qt's default tip is its text). |
 | `tip_for()` | 66 | The tip for an item with `text` in the menu titled `menu_title` ("" for none). |
 | `tip_menu()` | 78 | Show tips in `menu` and its submenus, now and each time it opens. |
-| `install_menu_tips()` | 101 | Tips for Auto-Profiles, Options, Display (and their submenus) and the tray menu. |
+| `install_menu_tips()` | 101 | Tips for Auto-Profiles, Options, Display, Help (and their submenus) and the tray menu. |
 
 </div>
 

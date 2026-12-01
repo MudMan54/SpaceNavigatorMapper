@@ -5,6 +5,34 @@ with every update since. The user's README is the PDF reference manual,
 `spnav_mapper/resources/SpaceNavigator_Mapper_README.pdf`: right-click the
 "SpaceNavigator Mapper" title in the app to open it.
 
+## v108.217 — the release's single EXE, a blue Bind menu border, a Help menu
+
+Don: "On the next build, have GitHub also build the exe file along with the zip
+file. In the right-click Binds menu and its submenus, change the menu border to
+a double-thickness blue menu border. Remove the right-click menu on the
+SpaceNavigator Mapper and move the selections to a Help menu next to Display."
+
+- **Release**: the release workflow builds the single EXE too, as
+  `BUILD_EXE_WINDOWS.bat` does (Nuitka `--onefile`, in its own `build_exe`
+  folder), and uploads **SpaceNavigatorMapper_<version>.exe** with the zip
+  (and keeps both as the run's artifact). The release notes say how to use
+  each, and that Defender may flag the single EXE when downloaded (a false
+  positive; the zip far less often). The build takes a few minutes longer.
+- **Bind button menu**: the right-click menu and its submenus (Rebound, Pass
+  Wait) have a **blue border 2 px wide** (#3B82F6), twice the 1 px of the
+  other menus (`axis_panel.BIND_MENU_SHEET`).
+- **Help menu** after Display in the menu bar: Open README (PDF), Open README
+  in a window, and https://github.com/MudMan54/SpaceNavigatorMapper, in the
+  font of the other drop-downs, closing on its own as they do
+  (`readme_viewer.add_help_menu()`). The title's right-click drop-down is
+  gone (`PreventContextMenu`, so no other menu comes up either); its tip now
+  points to Help.
+- README and PDF: the Help menu, the title's row, the Menus table, the bind
+  menu's border; README.md: the release's EXE.
+- Tests: Help after Display with the three items, its font, the PDF/window/
+  GitHub items; the title's menu policy and tip; the Bind menu's and its
+  submenus' borders; the workflow builds and uploads both files.
+
 ## v108.216 — the GitHub link shows its whole address
 
 Don: "One more time, change the link to

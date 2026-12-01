@@ -99,7 +99,7 @@ def tip_menu(menu):
 
 
 def install_menu_tips(win):
-    """Tips for Auto-Profiles, Options, Display (and their submenus) and the tray menu."""
+    """Tips for Auto-Profiles, Options, Display, Help (and their submenus) and the tray menu."""
     bar = getattr(win, "menuBar", None)
     for action in bar().actions() if bar is not None else ():
         if action.menu() is not None:

@@ -220,11 +220,13 @@ def menu_points_case():
     calls = []
     original = (
         window_chrome._add_display_menu,
+        window_chrome._add_help_menu,
         window_chrome.enlarge_menu_fonts,
         window_chrome.enlarge_menu_bar_headings,
         scaling.UI_SIZE_FACTOR,
     )
     window_chrome._add_display_menu = lambda win: None
+    window_chrome._add_help_menu = lambda win: None
     try:
         for factor in (1.0, 0.85, 1.10):
             menus, headings = [], []
@@ -236,6 +238,7 @@ def menu_points_case():
     finally:
         (
             window_chrome._add_display_menu,
+            window_chrome._add_help_menu,
             window_chrome.enlarge_menu_fonts,
             window_chrome.enlarge_menu_bar_headings,
             scaling.UI_SIZE_FACTOR,

@@ -913,8 +913,12 @@ class QWidget(QObject):
     def setAccessibleDescription(self, *a):
         pass
 
-    def setContextMenuPolicy(self, *a):
-        pass
+    def setContextMenuPolicy(self, policy):
+        expect(policy, Qt.ContextMenuPolicy, "QWidget.setContextMenuPolicy")
+        self._context_menu_policy = policy
+
+    def contextMenuPolicy(self):
+        return getattr(self, "_context_menu_policy", Qt.ContextMenuPolicy.DefaultContextMenu)
 
     def setAcceptDrops(self, *a):
         pass

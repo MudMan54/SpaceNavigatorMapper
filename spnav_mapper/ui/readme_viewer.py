@@ -1,12 +1,12 @@
-"""The README: right-click the "SpaceNavigator Mapper" title (v108.146).
+"""The README and the GitHub page: the Help menu (v108.217; the title's right-click before).
 
 The README is a PDF reference manual, SpaceNavigator_Mapper_README.pdf, built
 from SpaceNavigator_Mapper_README.md by tools/build_readme_pdf.py. Both live
 in the package's resources (the EXE build includes that folder) or, for the
 single-file edition, inside the script.
 
-A right-click on the title shows a drop-down with three choices, in the font
-of the menu bar's drop-downs (v108.215):
+The Help menu, after Display in the menu bar, has three items (v108.217; the
+title's right-click drop-down until v108.216):
 
 * Open README (PDF): copies the PDF to the log folder
   (%LOCALAPPDATA%\\SpaceNavigatorMapper), where it outlives the EXE's
@@ -25,13 +25,12 @@ import sys
 from pathlib import Path
 
 from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QCursor, QFont
+from PyQt6.QtGui import QFont
 from PyQt6.QtWidgets import (
     QComboBox,
     QDialog,
     QHBoxLayout,
     QLabel,
-    QMenu,
     QPushButton,
     QTextBrowser,
     QVBoxLayout,
@@ -310,16 +309,14 @@ def show_readme_pdf(win):
     return show_readme_window(win)
 
 
-def readme_menu(win):
-    """The title's drop-down: the README as a PDF, or in a window."""
-    menu = QMenu(win)
+def add_help_menu(win):
+    """The Help menu, after Display in the menu bar (v108.217): the README as a PDF or
+    in a window, and the Mapper's GitHub page. Until v108.216 these were the title's
+    right-click drop-down. It is made before the menu fonts are set, so it has the
+    font of the other menu-bar drop-downs."""
+    menu = win.menuBar().addMenu("Help")
     menu.setToolTipsVisible(True)
     pdf = menu.addAction(PDF_CHOICE)
-    available = readme_pdf_available()
-    pdf.setEnabled(available)
-    pdf.setToolTip(
-        "Open the README in your PDF viewer." if available else "The README PDF was not found beside the app."
-    )
     pdf.triggered.connect(lambda _checked=False: show_readme_pdf(win))
     window = menu.addAction(WINDOW_CHOICE)
     window.setToolTip("Read the same README here, in a window of the Mapper.")
@@ -328,12 +325,19 @@ def readme_menu(win):
     github = menu.addAction(GITHUB_CHOICE)
     github.setToolTip(f"Open the Mapper's GitHub page in your browser:\n{GITHUB_URL}")
     github.triggered.connect(lambda _checked=False: open_github_page(win))
-    # v108.215: the font of the menu bar's drop-downs, as every menu of the Mapper.
-    from .window_chrome import dropdown_font
 
-    font = dropdown_font(win)
-    if font is not None:
-        menu.setFont(font)
+    def refresh():
+        available = readme_pdf_available()
+        pdf.setEnabled(available)
+        pdf.setToolTip(
+            "Open the README in your PDF viewer."
+            if available
+            else "The README PDF was not found beside the app."
+        )
+
+    refresh()
+    menu.aboutToShow.connect(refresh)
+    win.help_menu = menu
     return menu
 
 
@@ -350,10 +354,3 @@ def open_github_page(win):
     except AttributeError:
         pass
     return opened
-
-
-def show_readme_menu(win, pos=None):
-    """Right-click on the title: show the README drop-down at the pointer."""
-    menu = win._readme_menu = readme_menu(win)  # kept alive while it is open
-    menu.exec(pos if pos is not None else QCursor.pos())
-    return menu

@@ -570,7 +570,16 @@ def test_release_publishes_a_zipped_program_folder():
         assert needed in compile_step
     assert 'folder = build / "SpaceNavigatorMapper"' in text and "shutil.make_archive" in text
     assert "_Windows" in text and "steps.zip.outputs.zip" in text
-    assert "build/SpaceNavigatorMapper.exe" not in text  # the release uploads the zip only
+    # v108.217: the single EXE too, built in its own folder and uploaded with the zip.
+    steps = re.findall(r"python -m nuitka main\.py(.*?)\n      - name:", text, re.S)
+    assert len(steps) == 2
+    single = steps[1]
+    assert "--onefile" in single and "--standalone" not in single and "--output-dir=build_exe" in single
+    assert "--output-filename=SpaceNavigatorMapper_${{ steps.version.outputs.app }}.exe" in single
+    for needed in ("--enable-plugin=pyqt6", "--windows-console-mode=disable", "--windows-icon-from-ico="):
+        assert needed in single
+    assert '"$zip" "$exe"' in text and 'gh release upload "$tag" "$zip" "$exe" --clobber' in text
+    assert "steps.exe.outputs.exe" in text and "Windows Defender may flag the single EXE" in text
 
 
 def test_build_exe_batch_file():

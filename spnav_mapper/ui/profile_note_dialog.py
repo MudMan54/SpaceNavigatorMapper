@@ -275,7 +275,7 @@ NOTE_POINTS = 2.0  # without the drop-downs' font: the app's text size and this,
 
 def note_font(win):
     """The Profile Note window's font (v108.188): the font of the menu bar's drop-downs
-    (Auto-Profiles, Options, Display), which is the app's text 2 points larger."""
+    (Auto-Profiles, Options, Display, Help), which is the app's text 2 points larger."""
     from .window_chrome import dropdown_font
 
     font = dropdown_font(win)

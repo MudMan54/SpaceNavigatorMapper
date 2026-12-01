@@ -136,8 +136,9 @@ it, and `BUILD_EXE_WINDOWS.bat` installs PyQt6 for the build.
 - **Axis panels.** Each panel's border shows the axis and its value
   ("X: 0.00"), like the Quick Bind border.
 - **Title.** Click "SpaceNavigator Mapper" in the menu bar to minimize the
-  window to the taskbar; right-click it for a drop-down: *Open README (PDF)*
-  opens the README, a PDF reference manual
+  window to the taskbar.
+- **Help** (menu bar, after Display; the title's right-click drop-down until
+  v108.216): *Open README (PDF)* opens the README, a PDF reference manual
   (`spnav_mapper/resources/SpaceNavigator_Mapper_README.pdf`), in your PDF
   viewer; *Open README in a window* shows the same text in the Mapper, with
   a Text size choice from 100% to 250% (remembered). With no PDF viewer, the
@@ -224,7 +225,9 @@ rest. The same photos are in the README PDF.
 Without Python: from the repository's Releases page, download
 `SpaceNavigatorMapper_<version>_Windows.zip` (from v108.208), unzip it
 anywhere and run `SpaceNavigatorMapper.exe` in its `SpaceNavigatorMapper`
-folder.
+folder. Or download `SpaceNavigatorMapper_<version>.exe` (from v108.217), the
+same program as one file; Windows Defender may flag the single EXE when it is
+downloaded (a false positive; the zip is flagged far less often).
 
 Windows 10 or 11 with Python 3.10 or newer:
 
@@ -352,7 +355,7 @@ spnav_mapper/
     ticker.py               captions that scroll when they are longer than their box
     game_backup.py          the game settings backup's Backup ▾ menu, in the Profile Note window
     auto_profiles_menu.py   Auto-Profiles menu, timer, status label
-    window_chrome.py        icon, title, tray, close-to-tray, Options and Display menus, closing
+    window_chrome.py        icon, title, tray, close-to-tray, Options, Display and Help menus, closing
     placement.py            Display > Positions Saved; the editor's position per monitor
     editor_fit.py           sizing to content, re-fit after a monitor change
     monitor_scale.py        per-monitor scale factors (before QApplication)
@@ -412,9 +415,11 @@ runs all of this on every push, and pushing a version tag (for example
 publishes `SpaceNavigatorMapper_<version>_Windows.zip` on the repository's
 Releases page: a `SpaceNavigatorMapper` folder with `SpaceNavigatorMapper.exe`
 and the files it needs. Unzip it anywhere and run the EXE inside; keep the
-folder's files together. (Up to v108.207 the release was one self-unpacking
-EXE, which Microsoft Defender took for a Trojan when downloaded: a false alarm
-common to such EXEs, much rarer for a plain folder.)
+folder's files together. From v108.217 the release also has
+`SpaceNavigatorMapper_<version>.exe`, the same program as one self-unpacking
+EXE (as `BUILD_EXE_WINDOWS.bat` makes it). (Up to v108.207 the release was that
+EXE alone, which Microsoft Defender took for a Trojan when downloaded: a false
+alarm common to such EXEs, much rarer for a plain folder.)
 
 These tests don't replace trying a change on Windows with the device.
 Real Qt layout, fonts, multiple monitors, the tray and HID timing are only

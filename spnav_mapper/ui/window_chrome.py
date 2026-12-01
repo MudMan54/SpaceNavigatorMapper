@@ -480,6 +480,13 @@ def _add_display_menu(win):
     _fill_positions_menu(win, positions)
 
 
+def _add_help_menu(win):
+    """v108.217: Help after Display: the README and the GitHub page (the title's right-click before)."""
+    from .readme_viewer import add_help_menu
+
+    return add_help_menu(win)
+
+
 def monitor_label(screen, index):
     """'Display 2 — 2560 × 1440, 100%  (primary)', from Windows' own numbers when available."""
     name = screen_name(screen)
@@ -570,7 +577,7 @@ def _keep_size(widget):
 
 
 def enlarge_menu_bar_headings(win, points=1.0):
-    """Make the menu-bar headings (Auto-Profiles, Options, Display) `points` larger.
+    """Make the menu-bar headings (Auto-Profiles, Options, Display, Help) `points` larger.
 
     Only the headings: the title widgets in the menu bar's corner and the
     menus (sized by enlarge_menu_fonts) keep their font size.
@@ -618,7 +625,7 @@ def grow_menu_fonts(menus, points):
 
 
 def dropdown_font(win):
-    """The font of the menu bar's drop-downs (Auto-Profiles, Options, Display); None without them.
+    """The font of the menu bar's drop-downs (Auto-Profiles, Options, Display, Help); None without them.
 
     v108.178: a Bind button's right-click menu and the hover tips use it too.
     """
@@ -632,7 +639,7 @@ def dropdown_font(win):
 
 
 def enlarge_menu_fonts(win, points=1.0):
-    """Make the menu-bar menus (Auto-Profiles, Options, Display) and their submenus `points` larger."""
+    """Make the menu-bar menus (Auto-Profiles, Options, Display, Help) and their submenus `points` larger."""
     grow_menu_fonts([action.menu() for action in win.menuBar().actions()], points)
 
 
@@ -658,8 +665,9 @@ class WindowChromeMixin:
         prepare_full_scroll(self)
 
     def _init_display_menu(self):
-        """Build the Options and Display menus."""
+        """Build the Display and Help menus (Options is built with Close to System Tray)."""
         _add_display_menu(self)
+        _add_help_menu(self)
         # Auto-Profiles, Options, Display and their submenus: two points
         # larger than the app's text, and the headings in the menu bar three,
         # at every Display size (before v108.154 only at 85%, so the menus

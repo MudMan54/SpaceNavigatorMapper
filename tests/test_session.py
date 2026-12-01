@@ -77,7 +77,7 @@ def test_starts_in_the_editor_with_profile(full):
     assert start["snapshot"]["visible"] is True
     assert start["attrs"]["profile_path"].endswith("game.json")
     menu = [entry["text"] for entry in start["snapshot"]["menu"] if entry != "---"]
-    assert menu == ["Auto-Profiles", "Options", "Display"]
+    assert menu == ["Auto-Profiles", "Options", "Display", "Help"]  # Help from v108.217
 
 
 def test_version_label_matches_the_comments_and_is_right_aligned(full):
@@ -185,37 +185,51 @@ def test_manual_on_sends_nothing_to_the_mapper_itself(full):
     assert keys(full["manual: game in front"]) != []
 
 
-def test_title_right_click_shows_the_readme_menu(full):
-    # v108.146: a drop-down with the README as a PDF or in a window; closing it opens nothing.
-    closed = full["title right-click: menu closed"]
-    assert closed["attrs"]["readme_menu"] == [
+def test_help_menu_after_display(full):
+    # v108.217: Help, after Display in the menu bar, holds what the title's right-click
+    # drop-down held (v108.146 to v108.216); opening it opens nothing.
+    opened = full["Help menu opened"]
+    help_menu = opened["attrs"]["help_menu"]
+    assert help_menu["items"] == [
         ["Open README (PDF)", True],
         ["Open README in a window", True],
         ["https://github.com/MudMan54/SpaceNavigatorMapper", True],  # v108.215, the whole address v108.216
     ]
-    assert closed["effects"] == [] and "readme" not in closed["attrs"] and "readme_pdf" not in closed["attrs"]
-    # v108.215: in the font of the menu bar's drop-downs.
-    font = closed["attrs"]["readme_menu_font"]
-    assert font["points"] == font["dropdown_points"] > 0
-    assert "https://github.com/MudMan54/SpaceNavigatorMapper" in font["tips"][2]
+    bar = help_menu["bar"]
+    assert bar[-2:] == ["Display", "Help"]
+    assert opened["effects"] == [] and "readme" not in opened["attrs"] and "readme_pdf" not in opened["attrs"]
+    # In the font of the menu bar's other drop-downs.
+    assert help_menu["points"] == help_menu["display_points"] > 0
+    assert "https://github.com/MudMan54/SpaceNavigatorMapper" in help_menu["tips"][2]
+    # The title has no right-click menu any more; its tip points to Help.
+    assert help_menu["title_menu"] == "PreventContextMenu"
+    assert "Right-click" not in help_menu["title_tip"] and "Help menu" in help_menu["title_tip"]
 
 
-def test_title_right_click_opens_the_github_page(full):
-    # v108.215 (v108.214 had it under the version): the drop-down's GitHub item opens
+def test_help_menu_opens_the_github_page(full):
+    # v108.215 (v108.214 had it under the version; v108.217 in Help): the GitHub item opens
     # the page through explorer.exe, as the user, though the Mapper runs as administrator.
-    checkpoint = full["title right-click: GitHub page"]
+    checkpoint = full["Help: GitHub page"]
     opened = [e[2] for e in checkpoint["effects"] if e[1] == "process"]
     assert opened == [["explorer.exe", "https://github.com/MudMan54/SpaceNavigatorMapper"]]
     assert "readme" not in checkpoint["attrs"]
-    others = [c for label, c in full.items() if label != "title right-click: GitHub page"]
+    others = [c for label, c in full.items() if label != "Help: GitHub page"]
     assert not [e for c in others for e in c["effects"] if "github.com" in str(e)]
+
+
+def test_bind_menu_has_a_double_blue_border(full):
+    # v108.217: the Bind button's right-click menu and its submenus (Rebound, Pass Wait)
+    # have a blue border 2 px wide, twice the other menus' 1 px.
+    borders = full["bind menu of a tick"]["attrs"]["bind_menu_borders"]
+    assert len(borders) == 3
+    assert set(borders) == {"QMenu { border: 2px solid #3B82F6; }"}
 
 
 def test_readme_menu_opens_the_pdf(full):
     # v108.145: the PDF is copied to the log folder and opened in the PDF viewer.
     from spnav_mapper.version import VERSION
 
-    checkpoint = full["title right-click: README PDF"]
+    checkpoint = full["Help: README PDF"]
     copy = f"<SBX>/logs/SpaceNavigatorMapper/SpaceNavigator_Mapper_README_{VERSION}.pdf"
     assert ["startfile", copy] in [effect[1:] for effect in checkpoint["effects"]]
     pdf = checkpoint["attrs"]["readme_pdf"]
@@ -234,7 +248,7 @@ def _readme_window_text(checkpoint):
 
 def test_readme_menu_opens_the_window(full):
     # v108.146: the README in a window of the Mapper, from the PDF's Markdown.
-    checkpoint = full["title right-click: README window"]
+    checkpoint = full["Help: README window"]
     text = _readme_window_text(checkpoint)
     assert text.startswith("# SpaceNavigator Mapper — Full Editor README")
     assert "## 8. Function reference" in text and "Delete Linked Program" in text
@@ -245,14 +259,14 @@ def test_readme_menu_opens_the_window(full):
         "### Don's custom SpaceNavigator build\n\nA custom build using a SpaceNavigator: a ball placed"
         in text
     )
-    assert "wrist rest.\n\n*The photos are in the PDF: right-click the title > Open README (PDF).*\n" in text
+    assert "wrist rest.\n\n*The photos are in the PDF: Help > Open README (PDF).*\n" in text
     assert "Don's desk:" not in text  # the photo before section 1 is left out without a note
     assert not [e for e in checkpoint["effects"] if e[1] == "startfile"]
 
 
 def test_readme_window_text_sizes(full):
     # v108.150: Text size 100%-250%, A- / A+, remembered for the next time.
-    base = full["title right-click: README window"]["attrs"]["readme"]["text_size"]
+    base = full["Help: README window"]["attrs"]["readme"]["text_size"]
     assert base[0] == "100%"
     points = base[1]
     sizes = [
@@ -274,13 +288,13 @@ def test_readme_window_text_sizes(full):
     assert '"readme_text_size": 1.0' in prefs
     assert (
         "**Code by:** Don Muddiman, ChatGPT and Claude"
-        in full["title right-click: README window"]["attrs"]["readme"]["text"]
+        in full["Help: README window"]["attrs"]["readme"]["text"]
     )
 
 
 def test_readme_window_when_no_pdf_viewer(full):
     # v108.145: with no program for PDF files, the PDF choice opens the README window.
-    text = _readme_window_text(full["title right-click: no PDF viewer"])
+    text = _readme_window_text(full["Help: no PDF viewer"])
     assert text.startswith("# SpaceNavigator Mapper — Full Editor README")
 
 

@@ -663,7 +663,7 @@ def _image_sources(markdown):
 
 
 def test_readme_photos_are_in_the_repository_and_the_pdf(tmp_path):
-    # v108.213: Don's photos, in docs/images, shown by README.md and put into the PDF.
+    # v108.213: Don's photos (README.md also shows prototype photos), in docs/images, shown by README.md and put into the PDF.
     builder = _readme_builder()
     manual = builder.MARKDOWN.read_text(encoding="utf-8")
     sources = _image_sources(manual)
@@ -672,7 +672,9 @@ def test_readme_photos_are_in_the_repository_and_the_pdf(tmp_path):
         assert (builder.MARKDOWN.parent / source).resolve().is_file(), source
     readme = (builder.ROOT / "README.md").read_text(encoding="utf-8")
     shown = _image_sources(readme)
-    assert len(shown) == 8 and all((builder.ROOT / s).is_file() for s in shown)
+    # The 8 in the PDF, then the prototype, teardown and earlier photos (README.md only).
+    assert {s.replace("../../", "") for s in sources} <= set(shown)
+    assert len(shown) == 21 and all((builder.ROOT / s).is_file() for s in shown)
     # Each image goes into the printed page; a missing one stops the build.
     (tmp_path / "a.jpg").write_bytes(b"\xff\xd8jpeg")
     page = builder.embed_images('<img src="a.jpg" alt="x"><img src="https://x/y.png">', tmp_path)

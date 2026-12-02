@@ -199,7 +199,8 @@ needed.
 Don's custom build using a SpaceNavigator: a ball placed over the original
 puck, and the button wiring extended to the added buttons on the grip. It sits
 on a RAM ball mount at the corner of an aluminum base plate with a gel wrist
-rest. The same photos are in the README PDF.
+rest. These photos are also in the README PDF; the prototype, teardown and
+earlier photos further down are on this page only.
 
 <table>
 <tr>
@@ -216,9 +217,56 @@ rest. The same photos are in the README PDF.
 </tr>
 <tr>
 <td align="center" valign="top"><img src="docs/images/grip_build_vise.jpg" alt="The housing with the two added buttons, held in a vise during the build" width="380"><br><sub>During the build: the housing in the vise, with the two added buttons.</sub></td>
+<td align="center" valign="top"><img src="docs/images/grip_ram_mount_side.jpg" alt="The ball grip on its RAM mount, the housing opened at the side to show the wiring" width="300"><br><sub>The grip on its RAM mount, the side of the housing opened to show the wiring.</sub></td>
+</tr>
+<tr>
+<td align="center" valign="top"><img src="docs/images/grip_ball_in_hand.jpg" alt="A hand around the ball, the sensor board visible under it" width="380"><br><sub>The ball in the hand, the SpaceNavigator's sensor board under it.</sub></td>
+<td align="center" valign="top"><img src="docs/images/grip_button_board.jpg" alt="Inside the housing: a small board for the added buttons, with its wires" width="380"><br><sub>Inside the housing: the small board for the added buttons and its wires.</sub></td>
+</tr>
+<tr>
+<td align="center" valign="top"><img src="docs/images/grip_housing_ruler.jpg" alt="The cut housing with its two gray buttons beside a steel ruler" width="380"><br><sub>The cut housing with its two buttons, beside a ruler for scale.</sub></td>
 <td></td>
 </tr>
 </table>
+
+### HONS prototype (2007)
+
+An earlier prototype by Don: **HONS**, *Hands On Navigator And Stick*, dated
+9-22-2007. A SpaceNavigator's sensor and puck mounted on a hand-held housing,
+fixed by a bracket beside a joystick grip.
+
+<table>
+<tr>
+<td align="center" valign="top"><img src="docs/images/hons_2007_prototype.jpg" alt="The HONS prototype: a joystick grip and a SpaceNavigator puck on a housing, labeled with its name and date" width="380"><br><sub>HONS, prototype design by Don Muddiman, 9-22-2007.</sub></td>
+<td align="center" valign="top"><img src="docs/images/hons_2007_in_hand.jpg" alt="A hand on the HONS navigator, the joystick beside it" width="380"><br><sub>The navigator in the left hand, the stick beside it.</sub></td>
+</tr>
+</table>
+
+### Inside the SpaceNavigator
+
+The stock SpaceNavigator, and the teardown that the builds started from.
+
+<table>
+<tr>
+<td align="center" valign="top"><img src="docs/images/spacenavigator_box.jpg" alt="The 3Dconnexion SpaceNavigator 3D Mouse in its box" width="300"><br><sub>The SpaceNavigator 3D Mouse in its box.</sub></td>
+<td align="center" valign="top"><img src="docs/images/spacenavigator_stock.jpg" alt="A stock SpaceNavigator" width="285"><br><sub>A stock SpaceNavigator.</sub></td>
+</tr>
+<tr>
+<td align="center" valign="top"><img src="docs/images/teardown_puck_open.jpg" alt="The SpaceNavigator opened: the sensor board lifted from the steel base" width="285"><br><sub>Opened: the sensor assembly lifted off the steel base.</sub></td>
+<td align="center" valign="top"><img src="docs/images/teardown_sensor_board.jpg" alt="Close-up of the sensor board, marked JunoS10c 3DX-200257" width="380"><br><sub>The sensor board (JunoS10c, 3DX-200257).</sub></td>
+</tr>
+<tr>
+<td align="center" valign="top"><img src="docs/images/teardown_cap_board.jpg" alt="The board inside the puck cap, with its red connector" width="380"><br><sub>The board inside the puck, with its red connector.</sub></td>
+<td align="center" valign="top"><img src="docs/images/teardown_main_board.jpg" alt="The main board with the microcontroller and USB cable, on the steel base" width="380"><br><sub>The main board and USB cable on the steel base.</sub></td>
+</tr>
+</table>
+
+### Before the Mapper
+
+<p align="center">
+  <img src="docs/images/rbc9_mw2019.jpg" alt="The RBC9 SpaceNavigator binding tool with a Modern Warfare 2019 layout, over the game" width="760"><br>
+  <sub>Before the Mapper: the RBC9 binding tool with a Modern Warfare 2019 layout, open over the game.</sub>
+</p>
 
 ## Run it
 

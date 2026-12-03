@@ -370,6 +370,88 @@ def test_compare_and_restore(tmp_path):
     assert again["written"] == 0 and again["message"] == "the game's files were already as in the backup"
 
 
+def test_settings_are_read_from_each_games_file():
+    # v108.219: key, value (no quotes, no // comment) and the comment line above, for each format.
+    from spnav_mapper import game_changes as gc
+
+    assert gc.read_settings(MW4) == [
+        ("DisplayMode@0", "Fullscreen", "Fullscreen mode"),
+        ("Monitor@0", "ASUS VG32VQR", "Monitor name of the monitor used to display the game"),
+        ("PreferredDisplayMode@0", "Fullscreen borderless window", "Fullscreen mode preference"),
+    ]
+    assert gc.read_settings(MWIII)[0] == ("DisplayMode:0.0", "Fullscreen", "Fullscreen mode")
+    assert gc.read_settings(COLD_WAR)[0][:2] == ("fullscreen_mode", "1")
+    assert gc.read_settings(VANGUARD) == [("DisplayMode", "Fullscreen", "Fullscreen mode")]
+    assert gc.read_settings(MW2019) == [("seta x", "1", ""), ("setcl -1492172900", "Fullscreen", "")]
+    assert gc.read_settings(BF4)[2] == ("GstRender.FullscreenRefreshRate", "164.554", "")
+    ini = '[Graphics]\nrender_scale = "100" // percent\nname = "a // b"\n\n[Audio]\nvolume=80\nvolume=90\n'
+    assert gc.read_settings(ini) == [
+        ("[Graphics] render_scale", "100", ""),
+        ("[Graphics] name", "a // b", ""),  # a // inside quotes is part of the value
+        ("[Audio] volume", "80", ""),
+        ("[Audio] volume #2", "90", ""),
+    ]
+    # Names: the game's description with the key, or the key as words.
+    assert gc.setting_name("DisplayMode@0", "Fullscreen mode") == "Fullscreen mode (DisplayMode)"
+    assert gc.setting_name("fullscreen_mode", "0 - Windowed, 1 - Fullscreen") == "Fullscreen mode"
+    assert gc.setting_name("VideoMemoryScale@0", "") == "Video memory scale"
+    assert gc.key_words("ShowFPSCounter") == "Show FPS counter"
+    assert gc.short_key("Resolution@1;3;4") == "Resolution #1"
+    long = gc.setting_name(
+        "Monitor@0", "Monitor name of the monitor used to display the game, and a good deal more than that"
+    )
+    assert long.endswith("… (Monitor)") and len(long) <= gc.LABEL_MAX
+
+
+def test_game_changes_list_only_the_settings_that_changed(tmp_path):
+    # v108.219: Backup ▾ > View Game Changes since backup.
+    from spnav_mapper import game_changes as gc
+    from spnav_mapper import game_files as gf
+
+    folder = _players(tmp_path)
+    entry, _ = gf.new_backup(str(folder), "", "MW4", pc="abc")
+    data = gf.backup_bytes(entry)
+    same = gc.setting_changes(data, str(folder))
+    assert same["files"] == [] and same["same"] == 2
+    assert "No setting has changed since the backup." in gc.changes_text(same, "MW4.zip", "", "players")
+    # The resolution of the example, a new setting, one gone, a file only now, comments changed.
+    settings = folder / "s.1.0.cod26.txt"
+    now = MW4.replace("ASUS VG32VQR", "DELL U2723QE").replace(
+        "// Fullscreen mode\r\n", "// Fullscreen mode!\r\n"
+    )
+    now = now.replace("Fullscreen // one of Windowed", "Windowed // one of Windowed", 1)
+    now += "// Window resolution\r\nResolution@0;9;9 = 2560 x 1440\r\n"
+    settings.write_bytes(now.encode())
+    (folder / "1234567890" / "g.cod26.1.0.l.txt").write_text(
+        "FOV = 100 // the field of view, changed comment\n"
+    )
+    (folder / "extra.txt").write_text("new")
+    result = gc.setting_changes(data, str(folder))
+    ((name, changes),) = result["files"]
+    assert name == "s.1.0.cod26.txt"
+    assert changes["changed"] == [
+        ("Fullscreen mode! (DisplayMode)", "Fullscreen", "Windowed"),
+        ("Monitor name of the monitor used to display the game (Monitor)", "ASUS VG32VQR", "DELL U2723QE"),
+    ]
+    assert changes["new"] == [("Window resolution (Resolution)", "2560 x 1440")] and changes["gone"] == []
+    assert result["unchanged_files"] == ["1234567890/g.cod26.1.0.l.txt"]  # only its comment changed
+    assert result["only_now"] == ["extra.txt"] and gc.counts(result) == (2, 1, 0)
+    text = gc.changes_text(result, "MW4_2026-12-03.zip", "2026-12-03 10:00", "%LOCALAPPDATA%/players")
+    lines = text.splitlines()
+    assert lines[0] == "Game changes since the backup MW4_2026-12-03.zip, saved 2026-12-03 10:00."
+    assert "2 settings changed, 1 new, 0 gone, in 1 file." in lines
+    head = next(line for line in lines if line.strip().startswith("Setting") and "In the backup" in line)
+    row = next(line for line in lines if "(Monitor)" in line)
+    assert row.index("ASUS VG32VQR") == head.index("In the backup") and row.index("DELL") == head.index("Now")
+    assert "    New since the backup:" in lines and "    extra.txt" in lines
+    # A file that is not text: changed, its settings not listed.
+    binary = gc.file_changes(b"\x00\x01", b"\x00\x02")
+    assert binary["binary"] and not binary["changed"]
+    # A setting gone from the file now.
+    gone = gc.file_changes(b"a = 1\nb = 2\n", b"a = 1\n")
+    assert gone["gone"] == [("B", "2")] and gone["changed"] == []
+
+
 def test_a_zip_that_would_write_outside_the_folder_is_refused(tmp_path):
     import io
     import zipfile

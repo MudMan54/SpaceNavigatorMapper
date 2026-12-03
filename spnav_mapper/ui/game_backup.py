@@ -2,7 +2,8 @@
 
 A "Backup ▾" button with its menu, and a line showing the profile's backup:
 back up the folder of the profile's game settings file into the profile as a
-ZIP (game_files.py), compare it with the game's files now, restore it (on
+ZIP (game_files.py), compare it with the game's files now, list only the
+settings that changed since (game_changes.py, v108.219), restore it (on
 this PC, never while the game is open), export it, remove it, or save a copy
 of the profile for sharing without it. It is in the Profile Note window,
 under the game's settings file (Browse…), which is kept in the profile.
@@ -34,6 +35,7 @@ BACKUP_FOLDER = ("game_settings",)  # in the backups folder (config\\backups\\ga
 MENU = (
     ("backup", "Back up the game's settings into the profile"),
     ("compare", "Compare with the game's files now…"),
+    ("changes", "View Game Changes since backup…"),  # v108.219: only the settings that changed
     ("restore", "Restore to the game…"),
     ("export", "Export ZIP…"),
     ("remove", "Remove the backup from the profile…"),
@@ -43,8 +45,9 @@ MENU = (
 TIP = (
     "The folder of the game's settings file (its players folder, subfolders included), as a ZIP kept in "
     "the profile and named after the profile and the day: back it up, compare it with the game's files "
-    "now, put it back (on this PC, with the game closed), export it, or save a copy of the profile for "
-    "sharing without it. The settings file is chosen in the Profile Note window (Browse…)."
+    "now, list the game's settings that changed since, put it back (on this PC, with the game closed), "
+    "export it, or save a copy of the profile for sharing without it. The settings file is chosen in the "
+    "Profile Note window (Browse…)."
 )
 
 
@@ -90,6 +93,7 @@ class GameBackup:
         runs = {
             "backup": self.backup,
             "compare": self.compare,
+            "changes": self.view_changes,
             "restore": self.restore,
             "export": self.export_zip,
             "remove": self.remove_backup,
@@ -165,7 +169,7 @@ class GameBackup:
         acts = self.actions
         acts["backup"].setEnabled(has_file)
         acts["browse"].setEnabled(has_file)  # v108.203: it goes back into the settings file's folder
-        for key in ("compare", "restore", "export", "remove"):
+        for key in ("compare", "changes", "restore", "export", "remove"):
             acts[key].setEnabled(bool(entry))
         acts["share"].setEnabled(bool(getattr(self.win, "profile_path", None)))
 
@@ -245,6 +249,38 @@ class GameBackup:
             if not changed
             else f"{changed} file(s) differ from the backup."
         )
+        return text
+
+    def view_changes(self):
+        """Only the settings that changed since the backup, in a report window (v108.219)."""
+        from .. import game_changes as gc
+
+        entry = self.backup_entry()
+        if not entry:
+            return ""
+        folder = self.backup_folder()
+        try:
+            result = gc.setting_changes(gf.backup_bytes(entry), folder)
+        except ValueError as exc:
+            self.say(f"✖ {exc}")
+            return ""
+        text = gc.changes_text(
+            result, entry["name"], entry.get("saved", ""), gs.to_portable(folder, user_folders())
+        )
+        self.win._last_game_changes = result
+        show_report(self.parent, self.win, f"Game Changes since backup — {entry['name']}", text)
+        changed, new, gone = gc.counts(result)
+        files = len(result["only_backup"]) + len(result["only_now"])
+        if not (changed or new or gone or files or result["files"]):
+            self.say("✔ No setting has changed since the backup.")
+        else:
+            self.say(
+                f"{changed} setting{'s' if changed != 1 else ''} changed since the backup"
+                + (f", {new} new" if new else "")
+                + (f", {gone} gone" if gone else "")
+                + (f"; {files} file{'s' if files != 1 else ''} added or gone" if files else "")
+                + "."
+            )
         return text
 
     def restore(self):

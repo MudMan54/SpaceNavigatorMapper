@@ -1275,6 +1275,13 @@ def test_the_viewer_and_compare(v190):
     viewer = _v190(v190, "viewer: fit, zoom, the next image")["viewer"]
     assert viewer["fit"] == [0.3333, [0.0, 0.0]] and viewer["zoomed"] == 0.5208
     assert viewer["stepped"].endswith("Combat tab  (2 of 4)   ·   2560 × 1440")
+    # v108.219: the wheel steps through the 4 images from the 2nd (index 1): toward you the next,
+    # round from the last to the first; away from you the one before; two half notches make one;
+    # two notches away, two back. Ctrl with the wheel zooms and stays on the image.
+    assert viewer["wheel"] == [2, 3, 0, 3, 3, 0, 2]
+    assert viewer["ctrl wheel"] == [2, True]
+    assert "mouse wheel away from you" in viewer["tips"][0] and "toward you" in viewer["tips"][1]
+    assert "Ctrl with the mouse wheel" in viewer["tips"][2]
     assert viewer["geometry saved"] and viewer["kept"] == 0
     compare = _v190(v190, "viewer: compare, zoom linked")["compare"]
     assert compare == {"linked": [1.0, False], "unlinked": [0.8, 1.0]}
@@ -1435,6 +1442,7 @@ def test_the_game_settings_backup(v190):
     assert probe["enabled before"] == {
         "backup": True,
         "compare": False,
+        "changes": False,  # v108.219: View Game Changes since backup, with a backup only
         "restore": False,
         "export": False,
         "remove": False,
@@ -1456,6 +1464,21 @@ def test_the_game_settings_backup(v190):
         and "    + Monitor@0;2059;35888 = DELL U2723QE" in compare
     )
     assert "    1234567890/new.txt" in compare
+    # v108.219: View Game Changes since backup, after Compare in the menu: only the setting that
+    # changed (Monitor), with the game's description, its value in the backup and now.
+    changes = probe["changes"]
+    assert changes["menu"][1:3] == ["Compare with the game's files now…", "View Game Changes since backup…"]
+    assert changes["title"].startswith("Game Changes since backup — game_20")
+    assert changes["status"] == "1 setting changed since the backup; 1 file added or gone."
+    text = changes["text"]
+    assert text[1] == "The game's files now: %LOCALAPPDATA%/Activision/Call of Duty/players"
+    assert "1 setting changed, 0 new, 0 gone, in 1 file." in text
+    row = next(line for line in text if "(Monitor)" in line)
+    assert (
+        row.split()
+        == "Monitor name of the monitor used to display the game (Monitor) ASUS VG32VQR DELL U2723QE".split()
+    )
+    assert "    1234567890/new.txt" in text and not any("DisplayMode" in line for line in text)
     # Not while the game runs: the warning asked for.
     assert probe["restore while open"] == [False, "✖ Not allowed to restore when open."]
     boxes = [e[2:5] for e in step["effects"] if e[1] == "message-box"]

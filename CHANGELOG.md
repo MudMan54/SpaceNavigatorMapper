@@ -5,6 +5,33 @@ with every update since. The user's README is the PDF reference manual,
 `spnav_mapper/resources/SpaceNavigator_Mapper_README.pdf`: right-click the
 "SpaceNavigator Mapper" title in the app to open it.
 
+## v108.219 — the wheel steps through the images; the game's changed settings
+
+- **Image viewer** (a double-click on a thumbnail in the Profile Note
+  window): the **mouse wheel steps through the note's images**, toward you
+  the next, away from you the one before, round from the last to the first;
+  a fine wheel or a touchpad adds up its small turns to whole notches.
+  **Ctrl with the wheel** zooms about the pointer (the wheel alone zoomed
+  before). The buttons' tips say so. In Compare the wheel still zooms.
+- **Backup ▾ > View Game Changes since backup…**, after Compare: only the
+  game's **settings whose values changed** since the profile's backup, file
+  by file, in a table: the setting, its value in the backup, its value now
+  (*Window resolution (Resolution)   1920 x 1080   2560 x 1440*); then the
+  settings new since the backup and those gone, and the files added or gone.
+  A setting is named by the game's own description from the comment line
+  above it (*Fullscreen mode (DisplayMode)*), or from its key
+  (*VideoMemoryScale*: *Video memory scale*). Quotes and a trailing `//`
+  comment are not part of a value, so a changed comment or spacing is no
+  change, and Call of Duty's `@0;22564;43096` hashes are left out of the
+  key. It reads Call of Duty's `@` and `.cst` files, `key = value` files
+  with `[sections]`, `set`-style lines and `key value` lines; a file that is
+  not text is only said to have changed. In the report window with Copy;
+  the status line counts the changes. New module `game_changes.py` (no Qt).
+- Tests: the wheel (next, previous, round the ends, half notches, Ctrl
+  zooms); each game's file read into settings; changed, new and gone
+  settings; a comment-only change is none; the columns line up; the menu
+  item and its report in the scripted session.
+
 ## v108.218 — notes without personal names or quoted requests
 
 - The CHANGELOG (and so each release's notes) no longer names the author or

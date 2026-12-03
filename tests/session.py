@@ -1196,11 +1196,41 @@ def v190(W):
         window.step(1)
         caption = window.caption.text()
         canvas.paintEvent(None)
+
+        # v108.219: the wheel steps through the images (toward you the next, round from the
+        # last to the first); half notches add up; Ctrl with the wheel zooms.
+        class Wheel:
+            def __init__(self, dy, ctrl=False):
+                self.dy, self.ctrl, self.taken = dy, ctrl, False
+
+            def angleDelta(self):
+                return fakeqt.QPoint(0, self.dy)
+
+            def modifiers(self):
+                mods = fakeqt.Qt.KeyboardModifier
+                return mods.ControlModifier if self.ctrl else mods.NoModifier
+
+            def position(self):
+                return fakeqt.QPointF(640, 360)
+
+            def accept(self):
+                self.taken = True
+
+        wheel = []
+        for dy in (-120, -120, -120, 120, -60, -60, 240):
+            canvas.wheelEvent(Wheel(dy))
+            wheel.append(window.index)
+        before = round(canvas.zoom, 4)
+        canvas.wheelEvent(Wheel(120, ctrl=True))
+        ctrl_wheel = [window.index, round(canvas.zoom, 4) > before]
         window.close()
         W()._v190["viewer"] = {
             "fit": fit,
             "zoomed": zoomed,
             "stepped": caption,
+            "wheel": wheel,
+            "ctrl wheel": ctrl_wheel,
+            "tips": [window.prev_btn.toolTip(), window.next_btn.toolTip(), window.in_btn.toolTip()],
             "geometry saved": "note_viewer_geometry" in read(CFG + "/ui_preferences.json"),
             "kept": len(getattr(W(), "_note_viewers", [])),
         }
@@ -1375,6 +1405,13 @@ def v190(W):
         with open(account + "/new.txt", "w", encoding="utf-8") as stream:
             stream.write("x\n")
         probe["compare"] = backup.compare().replace(SBX, "<SBX>").splitlines()
+        # v108.219: only the settings that changed, in their own report window.
+        probe["changes"] = {
+            "text": backup.view_changes().replace(SBX, "<SBX>").splitlines(),
+            "status": prompt.status.text(),
+            "title": W()._last_report.windowTitle(),
+            "menu": [a.text() for a in backup.menu.actions() if a.text()][:3],
+        }
         fakeqt.QMessageBox.ANSWER = None
         probe["restore while open"] = [backup.restore(), prompt.status.text()]
         env.win32.processes = ["System", "explorer.exe"]  # the game has closed

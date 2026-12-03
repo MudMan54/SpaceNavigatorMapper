@@ -82,8 +82,12 @@ it, and `BUILD_EXE_WINDOWS.bat` installs PyQt6 for the build.
   editor behind it is dimmed while it is open. The note shows 240 × 180
   thumbnails with check marks and scrolling captions
   (40 characters, typed in the viewer or a small window), Select All, Ctrl+V
-  to paste a screenshot, a viewer with zoom and a side-by-side compare, and
-  *Copy to Profiles…* for profiles of the same game. An image edited in
+  to paste a screenshot, a viewer (the mouse wheel steps through the images,
+  Ctrl with the wheel zooms) and a side-by-side compare, and
+  *Copy to Profiles…* for profiles of the same game. Backup ▾ keeps the game's
+  settings folder in the profile; *View Game Changes since backup…* lists only
+  the settings whose values changed since, with the value in the backup and
+  now. An image edited in
   Windows' viewer comes back into the note. Closing the window with changes
   not saved warns first, with Save and Close. Sets of pages can be edited
   (pages added, moved, taken out, removed; images joined into a set), and
@@ -333,6 +337,7 @@ spnav_mapper/
   note_images.py            the note's screenshots: kept as base64, merged, copied (no Qt)
   game_settings.py          a game's settings file: display mode and monitor, read only; portable paths (no Qt)
   game_files.py             the game's settings folder as a ZIP: back up, compare, restore (no Qt)
+  game_changes.py           the settings that changed since the backup, setting by setting (no Qt)
   image_zoom.py             the viewer's zoom and pan (no Qt)
   win32.py                  windows, processes, program names, target filter
   auto_profiles.py          Auto-Profiles rules (no Qt)

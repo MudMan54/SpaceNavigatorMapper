@@ -1,7 +1,7 @@
 # SpaceNavigator Mapper — Full Editor README
 
 **Application:** SpaceNavigator Mapper (Windows / PyQt6)  
-**Version:** v108.218 (12/01/2026)  
+**Version:** v108.219 (12/03/2026)  
 **GitHub:** <https://github.com/MudMan54/SpaceNavigatorMapper>  
 **Purpose:** Map a 3Dconnexion SpaceNavigator's six motion axes and two hardware buttons to keyboard inputs.  
 **Interface covered:** the Full Editor, the application's only interface. Compact Mode was removed in v108.137.  
@@ -345,11 +345,12 @@ A note can also hold images: screenshots of the game's own settings (its key bin
 
 - **In the note's window** the images are a row of thumbnails under the text, the row as tall as a tile in the window's font. The images are **240 × 180** (v108.198), wider when the date, time and page need more room, every tile the same size; sizes in this window are pixels as on a 2560 × 1440 monitor at Display 100%, scaled with the rest of the Mapper. **The mouse wheel** over the thumbnails scrolls them sideways, a thumbnail a notch (v108.200). **Sets** (v108.200): selecting one page of a set selects the whole set, its pages framed with a **double green border** (an image on its own selected has a single green line). A right-click on a page has **Add Image to this Set…**, **Paste into this Set** (each a new last page), **Move Page Left** / **Move Page Right**, **Take out of this Set** (it becomes an image on its own, after the set), **Remove this page** and **Remove the set**; on an image on its own, **Add Image to a Set with this…**, **Paste into a Set with this** and **Put into Set 1 (3 pages)** and so on; with two or more images selected, **Join the Selected into One Set**. The pages are numbered again after each change, and a set left with one page is an image on its own again. Save Note writes the sets. **Removing one image of a set** (v108.201): **Remove** with a set selected asks *Remove the image you clicked (page 2 of 5), or all 5 selected?*, with **This Image**, **All 5 Selected** and **Cancel** (the default; v108.202: "image"). The image clicked **blinks** (its double frame yellow, then green, every half second) while its set is selected, so it is plain which one This Image takes (v108.202); the right-click's **Remove this page** and the viewer's **Remove** take that image alone too. After a Remove nothing stays selected. Each tile, top to bottom (v108.197): the image, with its round **check mark** at the top right corner (faint until ticked, then white on green, with a green frame around the tile; a click on the image ticks it too); its **caption** in a box as wide as the image, the text scrolling as a ticker when it is longer than the box (**a double-click on it** opens a small window to type it); when it was taken, and its page in a set. **A double-click on the image** opens it in the viewer (its tick stays as it was). The buttons under the row are spread evenly across the window: **Image Capture…**, **Add Image…** (PNG and JPEG files), **Paste** (Ctrl+V: a Win+Shift+S screenshot, a copied image, or images copied from another profile's note, with their captions; in the text box too: an image goes to the images, text into the note), **View**, **Compare**, **Copy** (Ctrl+C away from the text), **Copy to Profiles…**, **Select All** (it becomes **Select None** once every image is selected) and **Remove**; they act on the selected images (else all, or the first). A right-click on a thumbnail has **Open**, **Caption…**, **Compare with…**, **Open in Windows**, **Copy**, **Copy to Profiles…**, **Save as File…** and **Remove**. **Save Note** writes the images and their captions with the note; **Close** keeps the note as it was, after the warning when something changed (v108.199; images saved by Image Capture are already in the file). A note holds up to 64 images. The pages of a set are selected together, and the right-click menu has **Remove this page** and **Remove the set**; each page has its own caption (v108.197). The window is modal to the editor only, so the viewer can be used beside it.
 - **Captions** (v108.197): each image has its own, at most **120 characters** (v108.200; 40 before). Type it in the caption window (a double-click on the thumbnail's caption) or in the viewer's top row.
-- **The viewer** (a double-click on a thumbnail) shows an image in the Mapper's own window. In its top row, between the zoom buttons and **Open in Windows**, the image's **caption** box (v108.197; Save Note writes it), the caption scrolling there too when it is longer than the box, until it is clicked to type in. Otherwise: the mouse wheel zooms about the pointer, dragging pans, a double-click switches between the whole image and 100%, ◀ ▶ (or the arrow keys) step through the note's images; **F** fits, **1** is 100%, **+** / **−** zoom, **Esc** closes. **Remove** (v108.201, or the **Delete** key), after Open in Windows, removes the image shown from the note, after asking (only it, also when it is a page of a set), and shows the next one; the viewer closes when none is left. Save Note writes the note without it. Remove is ghosted in a viewer not opened from the Profile Note window. **Open in Windows** opens it in Windows' own viewer (Photos). An image edited and saved there comes back while the Profile Note window is open (v108.198): its thumbnail and the viewer show the edit, and **Save Note** writes it into the profile. Photos' *Save as copy* makes a new file, which the Mapper does not follow (add it with **Add Image…**). **Compare** shows two images side by side with their zoom and position linked (**Link zoom**), and **Swap**. Each window remembers its place and size, so it can stay on the second monitor while the game runs.
+- **The viewer** (a double-click on a thumbnail) shows an image in the Mapper's own window. In its top row, between the zoom buttons and **Open in Windows**, the image's **caption** box (v108.197; Save Note writes it), the caption scrolling there too when it is longer than the box, until it is clicked to type in. Otherwise: the **mouse wheel steps through the note's images** (v108.219): toward you the next, away from you the one before, round from the last to the first; **Ctrl with the wheel** zooms about the pointer; dragging pans, a double-click switches between the whole image and 100%, ◀ ▶ (or the arrow keys) step through the images too; **F** fits, **1** is 100%, **+** / **−** zoom, **Esc** closes. **Remove** (v108.201, or the **Delete** key), after Open in Windows, removes the image shown from the note, after asking (only it, also when it is a page of a set), and shows the next one; the viewer closes when none is left. Save Note writes the note without it. Remove is ghosted in a viewer not opened from the Profile Note window. **Open in Windows** opens it in Windows' own viewer (Photos). An image edited and saved there comes back while the Profile Note window is open (v108.198): its thumbnail and the viewer show the edit, and **Save Note** writes it into the profile. Photos' *Save as copy* makes a new file, which the Mapper does not follow (add it with **Add Image…**). **Compare** shows two images side by side with their zoom and position linked (**Link zoom**), and **Swap**; there the wheel zooms. Each window remembers its place and size, so it can stay on the second monitor while the game runs.
 - **Copy to Profiles…** lists the other profiles, those for the same game first, and writes the chosen images into their notes at once (after a confirm prompt; each profile's previous contents go to the backups folder). Their note text stays as it is; images already there are skipped, so copying twice does not double up. **Replace images that have the same caption** puts a new screenshot of the Movement tab in place of the old one in each profile, after a game update (a new set of pages in place of the whole old set).
 - **Game settings backup** (v108.194), in the Profile Note window under the game's settings file (v108.198; v108.197 in the Image Capture window), **Backup ▾** green: the **Backup ▾** menu works on the folder of the game's settings file (its players folder, subfolders such as the account-ID folder included), kept as a ZIP **inside the profile file**, named after the profile and the day (*MW4_2026-11-24.zip*). The line beside it shows the backup: its name, files, size and when it was saved, or *none in this profile*. It keeps the game's graphics, display, audio and sensitivity settings, not its key binds (Call of Duty keeps those with the account: the screenshots are their record). Logs, crash dumps, temporary files and files over 4 MB are left out.
   - **Back up the game's settings into the profile**: a new backup (after asking, when it replaces one).
   - **Compare with the game's files now…**: a report of what changed since the backup: each changed line, `-` as in the backup and `+` as now; files only in the backup, files only now. **Copy** puts the report on the clipboard. For after a game update.
+  - **View Game Changes since backup…** (v108.219): only the **settings** whose values changed, file by file, in a table: the setting, its value **in the backup** and its value **now**, for example *Window resolution (Resolution)   1920 x 1080   2560 x 1440*. Then the settings that are **new** since the backup and those that are **gone**, and the files added or gone. A setting is named by the game's own description from the comment line above it in the file (*Fullscreen mode (DisplayMode)*), or from its key (*VideoMemoryScale* becomes *Video memory scale*). A value's quotes and a trailing `//` comment are left out, so a changed comment or spacing is no change. It reads Call of Duty's `@` and `.cst` files, `key = value` files with `[sections]`, `set`-style lines and `key value` lines; a file that is not text is only said to have changed. **Copy** puts the list on the clipboard.
   - **Restore to the game…**: puts the backup's files back, after a confirm prompt. **Not allowed while the game is open**: the message *Not allowed to restore when open.* says to close the game and wait until it has fully exited (it rewrites its files when it exits); the Mapper checks again just before writing. It needs the profile's target program, to tell whether the game runs. Only on the PC the backup was made on: the files name that PC's monitor, graphics card and audio devices (the backup carries a short mark of the PC, not its name). The game's files there now are first zipped into `Documents\SpaceNavigator Mapper\config\backups\game_settings\` (*MW4_before-restore_2026-11-24_12-50-03.zip*); files that are not in the backup stay as they are. The game may still replace them with settings kept with your account.
   - **Export ZIP…**: the backup as a `.zip` file, with its name, in `Documents\SpaceNavigator Mapper\zips` (v108.203).
   - **Remove the backup from the profile…**: the game's own files are not touched.
@@ -407,9 +408,9 @@ The editor's title bar has no maximize button; a maximize from the keyboard (Win
 
 <!-- BEGIN FUNCTION REFERENCE: written by tools/build_readme_pdf.py -->
 
-The inventory lists every **top-level function and class method** of the `spnav_mapper` package of v108.218, with its source line and purpose (the first line of its docstring). It is written by `tools/build_readme_pdf.py` from the source, so it stays complete when the code changes. An underscore prefix means an internal helper or event handler; it does not imply a user-visible control. Nested callbacks are not listed. Line numbers refer to v108.218 and change in later releases.
+The inventory lists every **top-level function and class method** of the `spnav_mapper` package of v108.219, with its source line and purpose (the first line of its docstring). It is written by `tools/build_readme_pdf.py` from the source, so it stays complete when the code changes. An underscore prefix means an internal helper or event handler; it does not imply a user-visible control. Nested callbacks are not listed. Line numbers refer to v108.219 and change in later releases.
 
-**1231 functions and methods in 63 modules.**
+**1246 functions and methods in 64 modules.**
 
 ### 8.1. Start-up, paths and preferences
 
@@ -1020,59 +1021,60 @@ The inventory lists every **top-level function and class method** of the `spnav_
 
 </div>
 
-#### `ui/image_viewer.py` — 47 functions
+#### `ui/image_viewer.py` — 48 functions
 
 <div class="functions">
 
 | Function / method                 | Line | Purpose                                                    |
 |-----------------------------------|-----:|------------------------------------------------------------|
-| `_point()` | 37 | The event's position in the widget as (x, y). |
-| `ImageCanvas.__init__()` | 51 | An empty canvas; set_pixmap() gives it an image. |
-| `ImageCanvas.picture_size()` | 64 | (width, height) of the image, (0, 0) without one. |
-| `ImageCanvas.view_size()` | 70 | (width, height) of the canvas. |
-| `ImageCanvas.set_pixmap()` | 74 | Show `pixmap`, the whole of it (or at the view it had, when `keep_view`). |
-| `ImageCanvas.fit_now()` | 83 | Show the whole image (at most 100%). |
-| `ImageCanvas._clamp()` | 94 | Keep the image covering the view (or centred where it is smaller). |
-| `ImageCanvas.set_view()` | 100 | Take another canvas' view (Compare, its zoom linked); does not notify. |
-| `ImageCanvas.zoom_to()` | 109 | Zoom to `zoom`, keeping the image's pixel under `point` (else the centre) in its place. |
-| `ImageCanvas.zoom_steps()` | 120 | Zoom `steps` notches in (negative: out). |
-| `ImageCanvas.actual_size()` | 124 | 100%: one image pixel to one screen pixel. |
-| `ImageCanvas._notify()` | 128 | Tell the window (and a linked canvas) that the view changed. |
-| `ImageCanvas.paintEvent()` | 134 | The image at its zoom and place, on a dark background. |
-| `ImageCanvas.resizeEvent()` | 152 | Keep the whole image shown (fit), or keep the view inside the image. |
-| `ImageCanvas.wheelEvent()` | 163 | The wheel zooms about the pointer. |
-| `ImageCanvas.mousePressEvent()` | 173 | The left button starts panning. |
-| `ImageCanvas.mouseMoveEvent()` | 179 | Panning: the image follows the mouse. |
-| `ImageCanvas.mouseReleaseEvent()` | 193 | Panning ends. |
-| `ImageCanvas.mouseDoubleClickEvent()` | 198 | The whole image, or 100% about the pointer. |
-| `_restore_geometry()` | 206 | Put the window where it was last (when that is on a connected monitor), else centred on the Mapper's. |
-| `_save_geometry()` | 239 | Remember the window's place and size. |
-| `_window_setup()` | 250 | A parentless window with the Mapper's icon (its colours and font: _window_font()). |
-| `_window_font()` | 275 | The dark colours, in the font of the menu bar's drop-downs (v108.192); once its controls are built. |
-| `_button()` | 282 | A toolbar button with its tip and action. |
-| `ImageViewer.__init__()` | 293 | A window for `images` (the note's images), showing the `index`th. |
-| `ImageViewer.show_image()` | 359 | Show the `index`th image, the whole of it. |
-| `ImageViewer._strip_index()` | 386 | (the Profile Note window's images, the index there of the image shown), or (None, -1) when the viewer was not opened from that window. |
-| `ImageViewer._strip()` | 396 | The Profile Note window's images this viewer shows, when it was opened from there. |
-| `ImageViewer._caption_typed()` | 400 | A caption typed: kept with the image and shown under its thumbnail (Save Note writes it). |
-| `ImageViewer.remove_shown()` | 407 | Remove (v108.201): the image shown, from the Profile Note window, after asking; then the next one is shown (the viewer closes when none is left). True when it was removed. |
-| `ImageViewer.step()` | 424 | The next (or previous) image. |
-| `ImageViewer._show_zoom()` | 428 | Show the zoom: Fit and the percentage. |
-| `ImageViewer.open_in_windows()` | 432 | Open the image shown in Windows' own viewer. |
-| `ImageViewer.keyPressEvent()` | 438 | ← → images, F fit, 1 100%, + − zoom, Esc closes. |
-| `ImageViewer.closeEvent()` | 461 | Remember the place and size. |
-| `CompareWindow.__init__()` | 474 | A window comparing the two images `images`. |
-| `CompareWindow.show_images()` | 512 | Put the two images in their canvases. |
-| `CompareWindow._linked()` | 520 | One canvas was zoomed or panned: the other follows while Link zoom is ticked. |
-| `CompareWindow.fit_both()` | 529 | Both images whole. |
-| `CompareWindow.actual_both()` | 534 | Both images at 100%. |
-| `CompareWindow.swap()` | 539 | The left image to the right and the right to the left. |
-| `CompareWindow.keyPressEvent()` | 544 | Esc closes; F fits both; 1 shows both at 100%. |
-| `CompareWindow.closeEvent()` | 554 | Remember the place and size. |
-| `_forget()` | 564 | The window closed: the Mapper no longer keeps it. |
-| `_keep()` | 572 | Keep the window while it is open (it has no parent), and show it in front. |
-| `open_viewer()` | 586 | Open the viewer on the `index`th of `images` (`owner`: the Profile Note window, for its captions). |
-| `open_compare()` | 591 | Open two images side by side. |
+| `_ctrl_held()` | 42 | True when Ctrl was held with the wheel. |
+| `_point()` | 50 | The event's position in the widget as (x, y). |
+| `ImageCanvas.__init__()` | 64 | An empty canvas; set_pixmap() gives it an image. |
+| `ImageCanvas.picture_size()` | 77 | (width, height) of the image, (0, 0) without one. |
+| `ImageCanvas.view_size()` | 83 | (width, height) of the canvas. |
+| `ImageCanvas.set_pixmap()` | 87 | Show `pixmap`, the whole of it (or at the view it had, when `keep_view`). |
+| `ImageCanvas.fit_now()` | 96 | Show the whole image (at most 100%). |
+| `ImageCanvas._clamp()` | 107 | Keep the image covering the view (or centred where it is smaller). |
+| `ImageCanvas.set_view()` | 113 | Take another canvas' view (Compare, its zoom linked); does not notify. |
+| `ImageCanvas.zoom_to()` | 122 | Zoom to `zoom`, keeping the image's pixel under `point` (else the centre) in its place. |
+| `ImageCanvas.zoom_steps()` | 133 | Zoom `steps` notches in (negative: out). |
+| `ImageCanvas.actual_size()` | 137 | 100%: one image pixel to one screen pixel. |
+| `ImageCanvas._notify()` | 141 | Tell the window (and a linked canvas) that the view changed. |
+| `ImageCanvas.paintEvent()` | 147 | The image at its zoom and place, on a dark background. |
+| `ImageCanvas.resizeEvent()` | 165 | Keep the whole image shown (fit), or keep the view inside the image. |
+| `ImageCanvas.wheelEvent()` | 176 | The wheel zooms about the pointer, or, where `on_wheel_step` is set (the viewer, v108.219), steps through the images and zooms only with Ctrl. |
+| `ImageCanvas.mousePressEvent()` | 198 | The left button starts panning. |
+| `ImageCanvas.mouseMoveEvent()` | 204 | Panning: the image follows the mouse. |
+| `ImageCanvas.mouseReleaseEvent()` | 218 | Panning ends. |
+| `ImageCanvas.mouseDoubleClickEvent()` | 223 | The whole image, or 100% about the pointer. |
+| `_restore_geometry()` | 231 | Put the window where it was last (when that is on a connected monitor), else centred on the Mapper's. |
+| `_save_geometry()` | 264 | Remember the window's place and size. |
+| `_window_setup()` | 275 | A parentless window with the Mapper's icon (its colours and font: _window_font()). |
+| `_window_font()` | 300 | The dark colours, in the font of the menu bar's drop-downs (v108.192); once its controls are built. |
+| `_button()` | 307 | A toolbar button with its tip and action. |
+| `ImageViewer.__init__()` | 318 | A window for `images` (the note's images), showing the `index`th. |
+| `ImageViewer.show_image()` | 393 | Show the `index`th image, the whole of it. |
+| `ImageViewer._strip_index()` | 420 | (the Profile Note window's images, the index there of the image shown), or (None, -1) when the viewer was not opened from that window. |
+| `ImageViewer._strip()` | 430 | The Profile Note window's images this viewer shows, when it was opened from there. |
+| `ImageViewer._caption_typed()` | 434 | A caption typed: kept with the image and shown under its thumbnail (Save Note writes it). |
+| `ImageViewer.remove_shown()` | 441 | Remove (v108.201): the image shown, from the Profile Note window, after asking; then the next one is shown (the viewer closes when none is left). True when it was removed. |
+| `ImageViewer.step()` | 458 | The next (or previous) image, round from the last to the first and back. |
+| `ImageViewer._show_zoom()` | 463 | Show the zoom: Fit and the percentage. |
+| `ImageViewer.open_in_windows()` | 467 | Open the image shown in Windows' own viewer. |
+| `ImageViewer.keyPressEvent()` | 473 | ← → images, F fit, 1 100%, + − zoom, Esc closes. |
+| `ImageViewer.closeEvent()` | 496 | Remember the place and size. |
+| `CompareWindow.__init__()` | 509 | A window comparing the two images `images`. |
+| `CompareWindow.show_images()` | 547 | Put the two images in their canvases. |
+| `CompareWindow._linked()` | 555 | One canvas was zoomed or panned: the other follows while Link zoom is ticked. |
+| `CompareWindow.fit_both()` | 564 | Both images whole. |
+| `CompareWindow.actual_both()` | 569 | Both images at 100%. |
+| `CompareWindow.swap()` | 574 | The left image to the right and the right to the left. |
+| `CompareWindow.keyPressEvent()` | 579 | Esc closes; F fits both; 1 shows both at 100%. |
+| `CompareWindow.closeEvent()` | 589 | Remember the place and size. |
+| `_forget()` | 599 | The window closed: the Mapper no longer keeps it. |
+| `_keep()` | 607 | Keep the window while it is open (it has no parent), and show it in front. |
+| `open_viewer()` | 621 | Open the viewer on the `index`th of `images` (`owner`: the Profile Note window, for its captions). |
+| `open_compare()` | 626 | Open two images side by side. |
 
 </div>
 
@@ -1788,6 +1790,28 @@ The inventory lists every **top-level function and class method** of the `spnav_
 
 </div>
 
+#### `game_changes.py` — 13 functions
+
+<div class="functions">
+
+| Function / method                 | Line | Purpose                                                    |
+|-----------------------------------|-----:|------------------------------------------------------------|
+| `_cut_comment()` | 39 | `text` without a // comment outside quotes. |
+| `_unquote()` | 50 | A value without the quotes around it. |
+| `short_key()` | 58 | The key as shown: 'DisplayMode@0;22564;43096' -> 'DisplayMode', '@1' -> 'DisplayMode #1'. |
+| `key_words()` | 71 | A key as words: 'VideoMemoryScale' -> 'Video memory scale', 'fullscreen_mode' -> 'Fullscreen mode'. |
+| `_norm_key()` | 84 | The key that matches the same setting in another copy of the file (no Call of Duty hashes). |
+| `read_settings()` | 90 | The settings of a settings file's text, in file order. |
+| `setting_name()` | 134 | How a setting is named in the report: the game's description, with the key after it. |
+| `file_changes()` | 143 | What differs, setting by setting, between two copies of a settings file (bytes). |
+| `setting_changes()` | 171 | The settings that changed between the backup (ZIP bytes) and the game's files now in `folder`. |
+| `counts()` | 196 | (changed, new, gone) settings in all the files. |
+| `_fit()` | 206 | `text` cut to `width` characters (… at the end when cut). |
+| `_table()` | 212 | Rows of columns, lined up, each column as wide as its widest cell. |
+| `changes_text()` | 223 | The changes as a report to read (fixed-width font). |
+
+</div>
+
 #### `pass_wait.py` — 2 functions
 
 <div class="functions">
@@ -1920,33 +1944,34 @@ The inventory lists every **top-level function and class method** of the `spnav_
 
 </div>
 
-#### `ui/game_backup.py` — 21 functions
+#### `ui/game_backup.py` — 22 functions
 
 <div class="functions">
 
 | Function / method                 | Line | Purpose                                                    |
 |-----------------------------------|-----:|------------------------------------------------------------|
-| `user_folders()` | 51 | The placeholders' folders on this PC (Documents as Windows has it). |
-| `GameBackup.__init__()` | 59 | For the Mapper window `win`, in the window `parent`. |
-| `GameBackup.row()` | 111 | 'Game settings backup: <its line> [Backup ▾]' as a row to put in a window. |
-| `GameBackup.real_file()` | 120 | The chosen settings file's path on this PC ("" when none). |
-| `GameBackup.ask()` | 125 | A message in the drop-downs' font. |
-| `GameBackup.profile_stem()` | 131 | The loaded profile's name ("profile" without a profile file). |
-| `GameBackup.backup_entry()` | 136 | The profile's backup of the game's settings, or None. |
-| `GameBackup.settings_folder()` | 140 | (real folder, portable folder) of the chosen settings file, or ("", ""). |
-| `GameBackup.backup_folder()` | 148 | The folder the profile's backup goes back to on this PC (the settings file's, when it has none). |
-| `GameBackup.refresh_backup()` | 155 | Show the profile's backup, and enable what can be done with it. |
-| `GameBackup.store_backup()` | 172 | Keep the backup (or None: none) with the profile, and write it into its file. |
-| `GameBackup.backup()` | 191 | Back up the folder of the game's settings file into the profile, as a ZIP. |
-| `GameBackup.compare()` | 228 | Compare the backup with the game's files now, in a report window. |
-| `GameBackup.restore()` | 250 | Put the backup's files back: on this PC only, never while the game is open, after a confirm prompt. |
-| `GameBackup.refuse_open()` | 311 | The game is open: restoring is not allowed. |
-| `GameBackup.export_zip()` | 324 | Export ZIP…: the backup as a .zip file, named after the profile and the day. |
-| `GameBackup.browse_zip()` | 346 | Browse for a backup ZIP (v108.203): a ZIP exported before, or any ZIP of the game's settings folder, chosen in the zips folder or anywhere, becomes the profile's backup; it goes back into the folder of the settings file chosen. |
-| `GameBackup.remove_backup()` | 392 | Remove the backup from the profile, after asking. |
-| `GameBackup.share_copy()` | 415 | Save a copy of the profile for sharing, without the game's files (its screenshots stay). |
-| `_target_exe()` | 449 | The profile's target program, or "". |
-| `show_report()` | 457 | A report to read (a comparison), in a fixed-width font at the drop-downs' size. |
+| `user_folders()` | 54 | The placeholders' folders on this PC (Documents as Windows has it). |
+| `GameBackup.__init__()` | 62 | For the Mapper window `win`, in the window `parent`. |
+| `GameBackup.row()` | 115 | 'Game settings backup: <its line> [Backup ▾]' as a row to put in a window. |
+| `GameBackup.real_file()` | 124 | The chosen settings file's path on this PC ("" when none). |
+| `GameBackup.ask()` | 129 | A message in the drop-downs' font. |
+| `GameBackup.profile_stem()` | 135 | The loaded profile's name ("profile" without a profile file). |
+| `GameBackup.backup_entry()` | 140 | The profile's backup of the game's settings, or None. |
+| `GameBackup.settings_folder()` | 144 | (real folder, portable folder) of the chosen settings file, or ("", ""). |
+| `GameBackup.backup_folder()` | 152 | The folder the profile's backup goes back to on this PC (the settings file's, when it has none). |
+| `GameBackup.refresh_backup()` | 159 | Show the profile's backup, and enable what can be done with it. |
+| `GameBackup.store_backup()` | 176 | Keep the backup (or None: none) with the profile, and write it into its file. |
+| `GameBackup.backup()` | 195 | Back up the folder of the game's settings file into the profile, as a ZIP. |
+| `GameBackup.compare()` | 232 | Compare the backup with the game's files now, in a report window. |
+| `GameBackup.view_changes()` | 254 | Only the settings that changed since the backup, in a report window (v108.219). |
+| `GameBackup.restore()` | 286 | Put the backup's files back: on this PC only, never while the game is open, after a confirm prompt. |
+| `GameBackup.refuse_open()` | 347 | The game is open: restoring is not allowed. |
+| `GameBackup.export_zip()` | 360 | Export ZIP…: the backup as a .zip file, named after the profile and the day. |
+| `GameBackup.browse_zip()` | 382 | Browse for a backup ZIP (v108.203): a ZIP exported before, or any ZIP of the game's settings folder, chosen in the zips folder or anywhere, becomes the profile's backup; it goes back into the folder of the settings file chosen. |
+| `GameBackup.remove_backup()` | 428 | Remove the backup from the profile, after asking. |
+| `GameBackup.share_copy()` | 451 | Save a copy of the profile for sharing, without the game's files (its screenshots stay). |
+| `_target_exe()` | 485 | The profile's target program, or "". |
+| `show_report()` | 493 | A report to read (a comparison), in a fixed-width font at the drop-downs' size. |
 
 </div>
 

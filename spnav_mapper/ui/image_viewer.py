@@ -1,9 +1,11 @@
 """The note's images in the Mapper's own viewer, and two side by side (v108.190).
 
 A double-click on a thumbnail in the Profile Note window opens the image
-here. The mouse wheel zooms about the pointer, dragging pans, a double-click
-switches between the whole image and 100%, and the arrow keys step through
-the note's images. Compare shows two images side by side with their zoom
+here. The mouse wheel steps through the note's images (v108.219: toward you
+the next, away the one before, round from the last to the first), Ctrl with
+the wheel zooms about the pointer, dragging pans, a double-click switches
+between the whole image and 100%, and the arrow keys step through the
+images too. In Compare the wheel zooms. Compare shows two images side by side with their zoom
 and position linked, to compare a game's settings before and after an
 update. Each window remembers its place and size, so it can stay on the
 second monitor while the game runs.
@@ -32,6 +34,17 @@ from .scaling import S
 VIEWER_PREFERENCE = "note_viewer_geometry"
 COMPARE_PREFERENCE = "note_compare_geometry"
 BACKGROUND = "#111827"
+
+
+WHEEL_NOTCH = 120  # angleDelta of one notch of a mouse wheel
+
+
+def _ctrl_held(event):
+    """True when Ctrl was held with the wheel."""
+    try:
+        return bool(event.modifiers() & Qt.KeyboardModifier.ControlModifier)
+    except (AttributeError, TypeError):
+        return False
 
 
 def _point(event):
@@ -161,11 +174,23 @@ class ImageCanvas(QWidget):
             pass
 
     def wheelEvent(self, event):
-        """The wheel zooms about the pointer."""
+        """The wheel zooms about the pointer, or, where `on_wheel_step` is set (the
+        viewer, v108.219), steps through the images and zooms only with Ctrl."""
         try:
-            notches = event.angleDelta().y() / 120.0
+            delta = event.angleDelta().y()
         except AttributeError:
             return
+        step = getattr(self, "on_wheel_step", None)
+        if step is not None and not _ctrl_held(event):
+            # Whole notches: a fine wheel or a touchpad adds up small turns first.
+            self._wheel_rest = getattr(self, "_wheel_rest", 0) + delta
+            notches = int(self._wheel_rest / WHEEL_NOTCH)
+            if notches:
+                self._wheel_rest -= notches * WHEEL_NOTCH
+                step(-notches)  # toward you (a negative turn): the next image
+            event.accept()
+            return
+        notches = delta / float(WHEEL_NOTCH)
         if notches:
             self.zoom_steps(notches, _point(event))
         event.accept()
@@ -300,14 +325,22 @@ class ImageViewer(QWidget):
         layout.setContentsMargins(S(8), S(8), S(8), S(8))
         layout.setSpacing(S(6))
         bar = QHBoxLayout()
-        self.prev_btn = _button("◀", "The previous image (Left arrow).", lambda: self.step(-1))
-        self.next_btn = _button("▶", "The next image (Right arrow).", lambda: self.step(1))
+        self.prev_btn = _button(
+            "◀", "The previous image (Left arrow, or the mouse wheel away from you).", lambda: self.step(-1)
+        )
+        self.next_btn = _button(
+            "▶", "The next image (Right arrow, or the mouse wheel toward you).", lambda: self.step(1)
+        )
         self.fit_btn = _button("Fit", "The whole image (F).", lambda: self.canvas.fit_now())
         self.actual_btn = _button(
             "100%", "One image pixel to one screen pixel (1).", lambda: self.canvas.actual_size()
         )
-        self.out_btn = _button("−", "Zoom out (−, or the mouse wheel).", lambda: self.canvas.zoom_steps(-1))
-        self.in_btn = _button("+", "Zoom in (+, or the mouse wheel).", lambda: self.canvas.zoom_steps(1))
+        self.out_btn = _button(
+            "−", "Zoom out (−, or Ctrl with the mouse wheel).", lambda: self.canvas.zoom_steps(-1)
+        )
+        self.in_btn = _button(
+            "+", "Zoom in (+, or Ctrl with the mouse wheel).", lambda: self.canvas.zoom_steps(1)
+        )
         self.zoom_label = QLabel("")
         self.windows_btn = _button(
             "Open in Windows", "Open the image in Windows' own viewer (Photos).", self.open_in_windows
@@ -351,6 +384,7 @@ class ImageViewer(QWidget):
         layout.addWidget(self.caption)
         self.canvas = ImageCanvas(self)
         self.canvas.on_view_changed = lambda _canvas: self._show_zoom()
+        self.canvas.on_wheel_step = self.step  # v108.219: the wheel steps through the images
         layout.addWidget(self.canvas, 1)
         _window_font(self)
         _restore_geometry(self, VIEWER_PREFERENCE, (S(1280), S(820)))
@@ -422,8 +456,9 @@ class ImageViewer(QWidget):
         return True
 
     def step(self, by):
-        """The next (or previous) image."""
-        self.show_image(self.index + by)
+        """The next (or previous) image, round from the last to the first and back."""
+        if len(self.images) > 1:
+            self.show_image(self.index + by)
 
     def _show_zoom(self):
         """Show the zoom: Fit and the percentage."""

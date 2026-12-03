@@ -5,6 +5,24 @@ with every update since. The user's README is the PDF reference manual,
 `spnav_mapper/resources/SpaceNavigator_Mapper_README.pdf`: right-click the
 "SpaceNavigator Mapper" title in the app to open it.
 
+## v108.220 — the Backup menu inside the window; the reports as wide as the app; No Changes
+
+- **Backup ▾** menu: it opens under the button, kept inside the Mapper's
+  window; at the window's right edge it ends at the button's right edge
+  instead of running past the window (`tip_place.menu_left()`).
+- **Compare with the game's files now…** and **View Game Changes since
+  backup…** open their report window as wide as the Mapper's window, lined
+  up with it, in the middle of its height (`fit_report_to_app()`); the text
+  box's least size is smaller, to fit a narrow window.
+- **View Game Changes since backup**: names no files (Compare does): no
+  file names, no folder, no files added or gone; all the changed settings
+  in one table, then the new and the gone. When nothing changed it says
+  **No Changes** (also in the status line); files added or gone, a file
+  that is not text, or a changed comment alone are not changes there. The
+  window's title is *Game Changes since backup*.
+- Tests: the menu's place in each case; both report windows at the app's
+  width; the changes list without files; No Changes.
+
 ## v108.219 — the wheel steps through the images; the game's changed settings
 
 - **Image viewer** (a double-click on a thumbnail in the Profile Note

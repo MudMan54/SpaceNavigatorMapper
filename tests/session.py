@@ -1405,11 +1405,21 @@ def v190(W):
         with open(account + "/new.txt", "w", encoding="utf-8") as stream:
             stream.write("x\n")
         probe["compare"] = backup.compare().replace(SBX, "<SBX>").splitlines()
+        app = W().geometry()
+        probe["compare window"] = [list(W()._last_report._fitted_to), [app.x(), app.width(), app.height()]]
+        # v108.220: the menu opens inside the Mapper's window.
+        frame = W().frameGeometry()
+        x, _y = backup.show_menu()
+        probe["menu inside"] = [
+            x >= frame.x(),
+            x + backup.menu.sizeHint().width() <= frame.x() + frame.width(),
+        ]
         # v108.219: only the settings that changed, in their own report window.
         probe["changes"] = {
             "text": backup.view_changes().replace(SBX, "<SBX>").splitlines(),
             "status": prompt.status.text(),
             "title": W()._last_report.windowTitle(),
+            "window": list(W()._last_report._fitted_to),
             "menu": [a.text() for a in backup.menu.actions() if a.text()][:3],
         }
         fakeqt.QMessageBox.ANSWER = None

@@ -1,7 +1,7 @@
 # SpaceNavigator Mapper — Full Editor README
 
 **Application:** SpaceNavigator Mapper (Windows / PyQt6)  
-**Version:** v108.219 (12/03/2026)  
+**Version:** v108.220 (12/03/2026)  
 **GitHub:** <https://github.com/MudMan54/SpaceNavigatorMapper>  
 **Purpose:** Map a 3Dconnexion SpaceNavigator's six motion axes and two hardware buttons to keyboard inputs.  
 **Interface covered:** the Full Editor, the application's only interface. Compact Mode was removed in v108.137.  
@@ -347,10 +347,10 @@ A note can also hold images: screenshots of the game's own settings (its key bin
 - **Captions** (v108.197): each image has its own, at most **120 characters** (v108.200; 40 before). Type it in the caption window (a double-click on the thumbnail's caption) or in the viewer's top row.
 - **The viewer** (a double-click on a thumbnail) shows an image in the Mapper's own window. In its top row, between the zoom buttons and **Open in Windows**, the image's **caption** box (v108.197; Save Note writes it), the caption scrolling there too when it is longer than the box, until it is clicked to type in. Otherwise: the **mouse wheel steps through the note's images** (v108.219): toward you the next, away from you the one before, round from the last to the first; **Ctrl with the wheel** zooms about the pointer; dragging pans, a double-click switches between the whole image and 100%, ◀ ▶ (or the arrow keys) step through the images too; **F** fits, **1** is 100%, **+** / **−** zoom, **Esc** closes. **Remove** (v108.201, or the **Delete** key), after Open in Windows, removes the image shown from the note, after asking (only it, also when it is a page of a set), and shows the next one; the viewer closes when none is left. Save Note writes the note without it. Remove is ghosted in a viewer not opened from the Profile Note window. **Open in Windows** opens it in Windows' own viewer (Photos). An image edited and saved there comes back while the Profile Note window is open (v108.198): its thumbnail and the viewer show the edit, and **Save Note** writes it into the profile. Photos' *Save as copy* makes a new file, which the Mapper does not follow (add it with **Add Image…**). **Compare** shows two images side by side with their zoom and position linked (**Link zoom**), and **Swap**; there the wheel zooms. Each window remembers its place and size, so it can stay on the second monitor while the game runs.
 - **Copy to Profiles…** lists the other profiles, those for the same game first, and writes the chosen images into their notes at once (after a confirm prompt; each profile's previous contents go to the backups folder). Their note text stays as it is; images already there are skipped, so copying twice does not double up. **Replace images that have the same caption** puts a new screenshot of the Movement tab in place of the old one in each profile, after a game update (a new set of pages in place of the whole old set).
-- **Game settings backup** (v108.194), in the Profile Note window under the game's settings file (v108.198; v108.197 in the Image Capture window), **Backup ▾** green: the **Backup ▾** menu works on the folder of the game's settings file (its players folder, subfolders such as the account-ID folder included), kept as a ZIP **inside the profile file**, named after the profile and the day (*MW4_2026-11-24.zip*). The line beside it shows the backup: its name, files, size and when it was saved, or *none in this profile*. It keeps the game's graphics, display, audio and sensitivity settings, not its key binds (Call of Duty keeps those with the account: the screenshots are their record). Logs, crash dumps, temporary files and files over 4 MB are left out.
+- **Game settings backup** (v108.194), in the Profile Note window under the game's settings file (v108.198; v108.197 in the Image Capture window), **Backup ▾** green: the **Backup ▾** menu works on the folder of the game's settings file (its players folder, subfolders such as the account-ID folder included), kept as a ZIP **inside the profile file**, named after the profile and the day (*MW4_2026-11-24.zip*). The line beside it shows the backup: its name, files, size and when it was saved, or *none in this profile*. It keeps the game's graphics, display, audio and sensitivity settings, not its key binds (Call of Duty keeps those with the account: the screenshots are their record). Logs, crash dumps, temporary files and files over 4 MB are left out. The menu opens under the button, kept inside the Mapper's window (v108.220).
   - **Back up the game's settings into the profile**: a new backup (after asking, when it replaces one).
-  - **Compare with the game's files now…**: a report of what changed since the backup: each changed line, `-` as in the backup and `+` as now; files only in the backup, files only now. **Copy** puts the report on the clipboard. For after a game update.
-  - **View Game Changes since backup…** (v108.219): only the **settings** whose values changed, file by file, in a table: the setting, its value **in the backup** and its value **now**, for example *Window resolution (Resolution)   1920 x 1080   2560 x 1440*. Then the settings that are **new** since the backup and those that are **gone**, and the files added or gone. A setting is named by the game's own description from the comment line above it in the file (*Fullscreen mode (DisplayMode)*), or from its key (*VideoMemoryScale* becomes *Video memory scale*). A value's quotes and a trailing `//` comment are left out, so a changed comment or spacing is no change. It reads Call of Duty's `@` and `.cst` files, `key = value` files with `[sections]`, `set`-style lines and `key value` lines; a file that is not text is only said to have changed. **Copy** puts the list on the clipboard.
+  - **Compare with the game's files now…**: a report of what changed since the backup: each changed line, `-` as in the backup and `+` as now; files only in the backup, files only now. **Copy** puts the report on the clipboard. For after a game update. The report window opens as wide as the Mapper's window and lined up with it (v108.220), as does View Game Changes'.
+  - **View Game Changes since backup…** (v108.219): only the **settings** whose values changed, file by file, in a table: the setting, its value **in the backup** and its value **now**, for example *Window resolution (Resolution)   1920 x 1080   2560 x 1440*. Then the settings that are **new** since the backup and those that are **gone**. It names no files (v108.220; Compare does), all the settings in one table; when nothing changed it says **No Changes**. A setting is named by the game's own description from the comment line above it in the file (*Fullscreen mode (DisplayMode)*), or from its key (*VideoMemoryScale* becomes *Video memory scale*). A value's quotes and a trailing `//` comment are left out, so a changed comment or spacing is no change. It reads Call of Duty's `@` and `.cst` files, `key = value` files with `[sections]`, `set`-style lines and `key value` lines; a file that is not text is left out. **Copy** puts the list on the clipboard.
   - **Restore to the game…**: puts the backup's files back, after a confirm prompt. **Not allowed while the game is open**: the message *Not allowed to restore when open.* says to close the game and wait until it has fully exited (it rewrites its files when it exits); the Mapper checks again just before writing. It needs the profile's target program, to tell whether the game runs. Only on the PC the backup was made on: the files name that PC's monitor, graphics card and audio devices (the backup carries a short mark of the PC, not its name). The game's files there now are first zipped into `Documents\SpaceNavigator Mapper\config\backups\game_settings\` (*MW4_before-restore_2026-11-24_12-50-03.zip*); files that are not in the backup stay as they are. The game may still replace them with settings kept with your account.
   - **Export ZIP…**: the backup as a `.zip` file, with its name, in `Documents\SpaceNavigator Mapper\zips` (v108.203).
   - **Remove the backup from the profile…**: the game's own files are not touched.
@@ -408,9 +408,9 @@ The editor's title bar has no maximize button; a maximize from the keyboard (Win
 
 <!-- BEGIN FUNCTION REFERENCE: written by tools/build_readme_pdf.py -->
 
-The inventory lists every **top-level function and class method** of the `spnav_mapper` package of v108.219, with its source line and purpose (the first line of its docstring). It is written by `tools/build_readme_pdf.py` from the source, so it stays complete when the code changes. An underscore prefix means an internal helper or event handler; it does not imply a user-visible control. Nested callbacks are not listed. Line numbers refer to v108.219 and change in later releases.
+The inventory lists every **top-level function and class method** of the `spnav_mapper` package of v108.220, with its source line and purpose (the first line of its docstring). It is written by `tools/build_readme_pdf.py` from the source, so it stays complete when the code changes. An underscore prefix means an internal helper or event handler; it does not imply a user-visible control. Nested callbacks are not listed. Line numbers refer to v108.220 and change in later releases.
 
-**1246 functions and methods in 64 modules.**
+**1249 functions and methods in 64 modules.**
 
 ### 8.1. Start-up, paths and preferences
 
@@ -1796,19 +1796,19 @@ The inventory lists every **top-level function and class method** of the `spnav_
 
 | Function / method                 | Line | Purpose                                                    |
 |-----------------------------------|-----:|------------------------------------------------------------|
-| `_cut_comment()` | 39 | `text` without a // comment outside quotes. |
-| `_unquote()` | 50 | A value without the quotes around it. |
-| `short_key()` | 58 | The key as shown: 'DisplayMode@0;22564;43096' -> 'DisplayMode', '@1' -> 'DisplayMode #1'. |
-| `key_words()` | 71 | A key as words: 'VideoMemoryScale' -> 'Video memory scale', 'fullscreen_mode' -> 'Fullscreen mode'. |
-| `_norm_key()` | 84 | The key that matches the same setting in another copy of the file (no Call of Duty hashes). |
-| `read_settings()` | 90 | The settings of a settings file's text, in file order. |
-| `setting_name()` | 134 | How a setting is named in the report: the game's description, with the key after it. |
-| `file_changes()` | 143 | What differs, setting by setting, between two copies of a settings file (bytes). |
-| `setting_changes()` | 171 | The settings that changed between the backup (ZIP bytes) and the game's files now in `folder`. |
-| `counts()` | 196 | (changed, new, gone) settings in all the files. |
-| `_fit()` | 206 | `text` cut to `width` characters (… at the end when cut). |
-| `_table()` | 212 | Rows of columns, lined up, each column as wide as its widest cell. |
-| `changes_text()` | 223 | The changes as a report to read (fixed-width font). |
+| `_cut_comment()` | 40 | `text` without a // comment outside quotes. |
+| `_unquote()` | 51 | A value without the quotes around it. |
+| `short_key()` | 59 | The key as shown: 'DisplayMode@0;22564;43096' -> 'DisplayMode', '@1' -> 'DisplayMode #1'. |
+| `key_words()` | 72 | A key as words: 'VideoMemoryScale' -> 'Video memory scale', 'fullscreen_mode' -> 'Fullscreen mode'. |
+| `_norm_key()` | 85 | The key that matches the same setting in another copy of the file (no Call of Duty hashes). |
+| `read_settings()` | 91 | The settings of a settings file's text, in file order. |
+| `setting_name()` | 135 | How a setting is named in the report: the game's description, with the key after it. |
+| `file_changes()` | 144 | What differs, setting by setting, between two copies of a settings file (bytes). |
+| `setting_changes()` | 172 | The settings that changed between the backup (ZIP bytes) and the game's files now in `folder`. |
+| `counts()` | 197 | (changed, new, gone) settings in all the files. |
+| `_fit()` | 207 | `text` cut to `width` characters (… at the end when cut). |
+| `_table()` | 213 | Rows of columns, lined up, each column as wide as its widest cell. |
+| `changes_text()` | 224 | The changes as a report to read (fixed-width font): only settings, no files (v108.220). |
 
 </div>
 
@@ -1836,17 +1836,18 @@ The inventory lists every **top-level function and class method** of the `spnav_
 
 </div>
 
-#### `tip_place.py` — 5 functions
+#### `tip_place.py` — 6 functions
 
 <div class="functions">
 
 | Function / method                 | Line | Purpose                                                    |
 |-----------------------------------|-----:|------------------------------------------------------------|
-| `_inside()` | 18 | True when the rectangle lies wholly inside `area`. |
-| `_hits()` | 24 | True when the rectangle overlaps `rect`. |
-| `_clamp()` | 30 | `value` kept between `low` and `high` (`low` when there is no room). |
-| `spots()` | 35 | The four places for a tip of `size` around `anchor`: name -> (x, y). |
-| `place_tip()` | 54 | The top-left corner for a tip of `size` that explains `anchor`. |
+| `_inside()` | 19 | True when the rectangle lies wholly inside `area`. |
+| `_hits()` | 25 | True when the rectangle overlaps `rect`. |
+| `_clamp()` | 31 | `value` kept between `low` and `high` (`low` when there is no room). |
+| `spots()` | 36 | The four places for a tip of `size` around `anchor`: name -> (x, y). |
+| `place_tip()` | 55 | The top-left corner for a tip of `size` that explains `anchor`. |
+| `menu_left()` | 95 | Where a menu under a button starts, so that it stays inside the app's window (v108.220). |
 
 </div>
 
@@ -1944,34 +1945,36 @@ The inventory lists every **top-level function and class method** of the `spnav_
 
 </div>
 
-#### `ui/game_backup.py` — 22 functions
+#### `ui/game_backup.py` — 24 functions
 
 <div class="functions">
 
 | Function / method                 | Line | Purpose                                                    |
 |-----------------------------------|-----:|------------------------------------------------------------|
-| `user_folders()` | 54 | The placeholders' folders on this PC (Documents as Windows has it). |
-| `GameBackup.__init__()` | 62 | For the Mapper window `win`, in the window `parent`. |
-| `GameBackup.row()` | 115 | 'Game settings backup: <its line> [Backup ▾]' as a row to put in a window. |
-| `GameBackup.real_file()` | 124 | The chosen settings file's path on this PC ("" when none). |
-| `GameBackup.ask()` | 129 | A message in the drop-downs' font. |
-| `GameBackup.profile_stem()` | 135 | The loaded profile's name ("profile" without a profile file). |
-| `GameBackup.backup_entry()` | 140 | The profile's backup of the game's settings, or None. |
-| `GameBackup.settings_folder()` | 144 | (real folder, portable folder) of the chosen settings file, or ("", ""). |
-| `GameBackup.backup_folder()` | 152 | The folder the profile's backup goes back to on this PC (the settings file's, when it has none). |
-| `GameBackup.refresh_backup()` | 159 | Show the profile's backup, and enable what can be done with it. |
-| `GameBackup.store_backup()` | 176 | Keep the backup (or None: none) with the profile, and write it into its file. |
-| `GameBackup.backup()` | 195 | Back up the folder of the game's settings file into the profile, as a ZIP. |
-| `GameBackup.compare()` | 232 | Compare the backup with the game's files now, in a report window. |
-| `GameBackup.view_changes()` | 254 | Only the settings that changed since the backup, in a report window (v108.219). |
-| `GameBackup.restore()` | 286 | Put the backup's files back: on this PC only, never while the game is open, after a confirm prompt. |
-| `GameBackup.refuse_open()` | 347 | The game is open: restoring is not allowed. |
-| `GameBackup.export_zip()` | 360 | Export ZIP…: the backup as a .zip file, named after the profile and the day. |
-| `GameBackup.browse_zip()` | 382 | Browse for a backup ZIP (v108.203): a ZIP exported before, or any ZIP of the game's settings folder, chosen in the zips folder or anywhere, becomes the profile's backup; it goes back into the folder of the settings file chosen. |
-| `GameBackup.remove_backup()` | 428 | Remove the backup from the profile, after asking. |
-| `GameBackup.share_copy()` | 451 | Save a copy of the profile for sharing, without the game's files (its screenshots stay). |
-| `_target_exe()` | 485 | The profile's target program, or "". |
-| `show_report()` | 493 | A report to read (a comparison), in a fixed-width font at the drop-downs' size. |
+| `user_folders()` | 55 | The placeholders' folders on this PC (Documents as Windows has it). |
+| `GameBackup.__init__()` | 63 | For the Mapper window `win`, in the window `parent`. |
+| `GameBackup.show_menu()` | 118 | Open the menu under the button, kept inside the Mapper's window (v108.220). |
+| `GameBackup.row()` | 135 | 'Game settings backup: <its line> [Backup ▾]' as a row to put in a window. |
+| `GameBackup.real_file()` | 144 | The chosen settings file's path on this PC ("" when none). |
+| `GameBackup.ask()` | 149 | A message in the drop-downs' font. |
+| `GameBackup.profile_stem()` | 155 | The loaded profile's name ("profile" without a profile file). |
+| `GameBackup.backup_entry()` | 160 | The profile's backup of the game's settings, or None. |
+| `GameBackup.settings_folder()` | 164 | (real folder, portable folder) of the chosen settings file, or ("", ""). |
+| `GameBackup.backup_folder()` | 172 | The folder the profile's backup goes back to on this PC (the settings file's, when it has none). |
+| `GameBackup.refresh_backup()` | 179 | Show the profile's backup, and enable what can be done with it. |
+| `GameBackup.store_backup()` | 196 | Keep the backup (or None: none) with the profile, and write it into its file. |
+| `GameBackup.backup()` | 215 | Back up the folder of the game's settings file into the profile, as a ZIP. |
+| `GameBackup.compare()` | 252 | Compare the backup with the game's files now, in a report window. |
+| `GameBackup.view_changes()` | 274 | Only the settings that changed since the backup, in a report window (v108.219; no files, "No Changes" when none, v108.220). |
+| `GameBackup.restore()` | 303 | Put the backup's files back: on this PC only, never while the game is open, after a confirm prompt. |
+| `GameBackup.refuse_open()` | 364 | The game is open: restoring is not allowed. |
+| `GameBackup.export_zip()` | 377 | Export ZIP…: the backup as a .zip file, named after the profile and the day. |
+| `GameBackup.browse_zip()` | 399 | Browse for a backup ZIP (v108.203): a ZIP exported before, or any ZIP of the game's settings folder, chosen in the zips folder or anywhere, becomes the profile's backup; it goes back into the folder of the settings file chosen. |
+| `GameBackup.remove_backup()` | 445 | Remove the backup from the profile, after asking. |
+| `GameBackup.share_copy()` | 468 | Save a copy of the profile for sharing, without the game's files (its screenshots stay). |
+| `_target_exe()` | 502 | The profile's target program, or "". |
+| `show_report()` | 510 | A report to read (a comparison), in a fixed-width font at the drop-downs' size, as wide as the Mapper's window (v108.220). |
+| `fit_report_to_app()` | 552 | The report window as wide as the Mapper's window, lined up with it, in the middle of its height (v108.220). |
 
 </div>
 

@@ -370,6 +370,16 @@ def test_compare_and_restore(tmp_path):
     assert again["written"] == 0 and again["message"] == "the game's files were already as in the backup"
 
 
+def test_the_backup_menu_stays_inside_the_app():
+    # v108.220: under the button; at the app's right edge it ends at the button's right edge.
+    from spnav_mapper.tip_place import menu_left
+
+    assert menu_left(100, 180, 300, 0, 1000) == 100  # room: under the button's left edge
+    assert menu_left(900, 990, 300, 0, 1000) == 690  # it would pass the right edge
+    assert menu_left(900, 1100, 300, 0, 1000) == 700  # the button itself past it: the app's edge
+    assert menu_left(50, 120, 500, 100, 400) == 100  # wider than the room: from the app's left
+
+
 def test_settings_are_read_from_each_games_file():
     # v108.219: key, value (no quotes, no // comment) and the comment line above, for each format.
     from spnav_mapper import game_changes as gc
@@ -413,7 +423,10 @@ def test_game_changes_list_only_the_settings_that_changed(tmp_path):
     data = gf.backup_bytes(entry)
     same = gc.setting_changes(data, str(folder))
     assert same["files"] == [] and same["same"] == 2
-    assert "No setting has changed since the backup." in gc.changes_text(same, "MW4.zip", "", "players")
+    # v108.220: "No Changes" when none.
+    assert (
+        gc.changes_text(same, "2026-12-03 10:00") == "Since the backup saved 2026-12-03 10:00:\n\nNo Changes"
+    )
     # The resolution of the example, a new setting, one gone, a file only now, comments changed.
     settings = folder / "s.1.0.cod26.txt"
     now = MW4.replace("ASUS VG32VQR", "DELL U2723QE").replace(
@@ -436,14 +449,19 @@ def test_game_changes_list_only_the_settings_that_changed(tmp_path):
     assert changes["new"] == [("Window resolution (Resolution)", "2560 x 1440")] and changes["gone"] == []
     assert result["unchanged_files"] == ["1234567890/g.cod26.1.0.l.txt"]  # only its comment changed
     assert result["only_now"] == ["extra.txt"] and gc.counts(result) == (2, 1, 0)
-    text = gc.changes_text(result, "MW4_2026-12-03.zip", "2026-12-03 10:00", "%LOCALAPPDATA%/players")
+    text = gc.changes_text(result, "2026-12-03 10:00")
     lines = text.splitlines()
-    assert lines[0] == "Game changes since the backup MW4_2026-12-03.zip, saved 2026-12-03 10:00."
-    assert "2 settings changed, 1 new, 0 gone, in 1 file." in lines
+    assert lines[0] == "Since the backup saved 2026-12-03 10:00:"
+    assert "2 settings changed, 1 new, 0 gone." in lines
     head = next(line for line in lines if line.strip().startswith("Setting") and "In the backup" in line)
     row = next(line for line in lines if "(Monitor)" in line)
     assert row.index("ASUS VG32VQR") == head.index("In the backup") and row.index("DELL") == head.index("Now")
-    assert "    New since the backup:" in lines and "    extra.txt" in lines
+    assert "    New since the backup:" in lines
+    # v108.220: no files named, as Compare does: no file names, folder, or files added or gone.
+    assert not any(n in text for n in ("s.1.0.cod26", "g.cod26", "extra.txt", ".txt", "players", "file"))
+    # Only files added or gone, or a comment changed: No Changes.
+    files_only = dict(result, files=[])
+    assert gc.changes_text(files_only).endswith("\n\nNo Changes")
     # A file that is not text: changed, its settings not listed.
     binary = gc.file_changes(b"\x00\x01", b"\x00\x02")
     assert binary["binary"] and not binary["changed"]

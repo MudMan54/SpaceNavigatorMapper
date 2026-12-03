@@ -1468,17 +1468,25 @@ def test_the_game_settings_backup(v190):
     # changed (Monitor), with the game's description, its value in the backup and now.
     changes = probe["changes"]
     assert changes["menu"][1:3] == ["Compare with the game's files now…", "View Game Changes since backup…"]
-    assert changes["title"].startswith("Game Changes since backup — game_20")
-    assert changes["status"] == "1 setting changed since the backup; 1 file added or gone."
+    assert changes["title"] == "Game Changes since backup"
+    assert changes["status"] == "1 setting changed since the backup."
     text = changes["text"]
-    assert text[1] == "The game's files now: %LOCALAPPDATA%/Activision/Call of Duty/players"
-    assert "1 setting changed, 0 new, 0 gone, in 1 file." in text
+    assert text[0].startswith("Since the backup saved 20")
+    assert "1 setting changed, 0 new, 0 gone." in text
     row = next(line for line in text if "(Monitor)" in line)
     assert (
         row.split()
         == "Monitor name of the monitor used to display the game (Monitor) ASUS VG32VQR DELL U2723QE".split()
     )
-    assert "    1234567890/new.txt" in text and not any("DisplayMode" in line for line in text)
+    assert not any("DisplayMode" in line for line in text)
+    # v108.220: no files named (the new file, the settings file), as Compare does.
+    assert not any(".txt" in line or "players" in line for line in text)
+    # v108.220: both reports as wide as the Mapper's window, lined up with it; the Backup menu
+    # opens inside the Mapper's window.
+    (cx, _cy, cwidth, cheight), (ax, awidth, aheight) = probe["compare window"]
+    assert (cx, cwidth) == (ax, awidth) and cheight <= aheight
+    assert changes["window"][0] == ax and changes["window"][2] == awidth
+    assert probe["menu inside"] == [True, True]
     # Not while the game runs: the warning asked for.
     assert probe["restore while open"] == [False, "✖ Not allowed to restore when open."]
     boxes = [e[2:5] for e in step["effects"] if e[1] == "message-box"]

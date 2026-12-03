@@ -1,4 +1,5 @@
-"""Where a hover tip goes (v108.178): beside what it explains, never under the pointer.
+"""Where a hover tip goes (v108.178): beside what it explains, never under the pointer;
+and where a button's menu starts so that it stays inside the Mapper's window (v108.220).
 
 Rectangles are (x, y, width, height) and points (x, y), in screen pixels; no Qt.
 
@@ -89,3 +90,15 @@ def place_tip(anchor, size, bounds, cursor, order=ORDER, avoid=(), outer=None, g
         if clear(x, y, [under_pointer]):
             return x, y
     return last
+
+
+def menu_left(button_left, button_right, menu_width, app_left, app_right):
+    """Where a menu under a button starts, so that it stays inside the app's window (v108.220).
+
+    Under the button's left edge; ending at the button's right edge (or the app's) when it
+    would pass the app's right edge; never left of the app's left edge.
+    """
+    x = button_left
+    if x + menu_width > app_right:
+        x = min(button_right, app_right) - menu_width
+    return max(x, app_left)

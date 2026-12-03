@@ -28,6 +28,7 @@ from PyQt6.QtWidgets import (
 from .. import game_files as gf
 from .. import game_settings as gs
 from ..paths import BACKUP_DIR, SHARES_DIR, ZIPS_DIR, ready, shown_path
+from ..tip_place import menu_left
 from ..win32 import documents_folder, program_running
 from .scaling import S
 
@@ -107,10 +108,29 @@ class GameBackup:
             act.triggered.connect(lambda _checked=False, run=runs[key]: run())
             self.actions[key] = act
         self.menu.aboutToShow.connect(self.refresh_backup)
-        self.button.setMenu(self.menu)
+        # v108.220: the menu opens inside the Mapper's window (not past its right edge, where the
+        # button is), so it is shown by the button's click rather than as the button's own menu.
+        self.button.clicked.connect(lambda _checked=False: self.show_menu())
         from .profile_note_dialog import note_font
 
         self.menu.setFont(note_font(win))  # the drop-downs' font
+
+    def show_menu(self):
+        """Open the menu under the button, kept inside the Mapper's window (v108.220)."""
+        from PyQt6.QtCore import QPoint
+
+        button = self.button
+        below = button.mapToGlobal(QPoint(0, button.height()))
+        right = button.mapToGlobal(QPoint(button.width(), 0)).x()
+        try:
+            app = self.win.frameGeometry()
+            left_edge, right_edge = app.x(), app.x() + app.width()
+        except (AttributeError, RuntimeError):
+            left_edge, right_edge = below.x(), right
+        x = menu_left(below.x(), right, self.menu.sizeHint().width(), left_edge, right_edge)
+        self._menu_at = (x, below.y())
+        self.menu.popup(QPoint(x, below.y()))
+        return self._menu_at
 
     def row(self):
         """'Game settings backup: <its line> [Backup ▾]' as a row to put in a window."""
@@ -252,7 +272,8 @@ class GameBackup:
         return text
 
     def view_changes(self):
-        """Only the settings that changed since the backup, in a report window (v108.219)."""
+        """Only the settings that changed since the backup, in a report window (v108.219; no files,
+        "No Changes" when none, v108.220)."""
         from .. import game_changes as gc
 
         entry = self.backup_entry()
@@ -264,21 +285,17 @@ class GameBackup:
         except ValueError as exc:
             self.say(f"✖ {exc}")
             return ""
-        text = gc.changes_text(
-            result, entry["name"], entry.get("saved", ""), gs.to_portable(folder, user_folders())
-        )
+        text = gc.changes_text(result, entry.get("saved", ""))  # v108.220: settings only, no files
         self.win._last_game_changes = result
-        show_report(self.parent, self.win, f"Game Changes since backup — {entry['name']}", text)
+        show_report(self.parent, self.win, "Game Changes since backup", text)
         changed, new, gone = gc.counts(result)
-        files = len(result["only_backup"]) + len(result["only_now"])
-        if not (changed or new or gone or files or result["files"]):
-            self.say("✔ No setting has changed since the backup.")
+        if not (changed or new or gone):
+            self.say("✔ No Changes since the backup.")
         else:
             self.say(
                 f"{changed} setting{'s' if changed != 1 else ''} changed since the backup"
                 + (f", {new} new" if new else "")
                 + (f", {gone} gone" if gone else "")
-                + (f"; {files} file{'s' if files != 1 else ''} added or gone" if files else "")
                 + "."
             )
         return text
@@ -491,7 +508,8 @@ def _target_exe(win):
 
 
 def show_report(parent, win, title, text):
-    """A report to read (a comparison), in a fixed-width font at the drop-downs' size."""
+    """A report to read (a comparison), in a fixed-width font at the drop-downs' size, as wide as the
+    Mapper's window (v108.220)."""
     from PyQt6.QtGui import QFont
 
     from .profile_note_dialog import note_font, use_dropdown_font
@@ -507,7 +525,7 @@ def show_report(parent, win, title, text):
     view.setReadOnly(True)
     view.setPlainText(text)
     view.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
-    view.setMinimumSize(S(900), S(480))
+    view.setMinimumSize(S(420), S(300))
     layout.addWidget(view, 1)
     row = QHBoxLayout()
     row.addStretch(1)
@@ -522,6 +540,23 @@ def show_report(parent, win, title, text):
     fixed = QFont("Consolas")
     fixed.setPointSizeF(note_font(win).pointSizeF())
     view.setFont(fixed)
+    fit_report_to_app(dialog, win)
     win._last_report = dialog
     dialog.exec()
     return dialog
+
+
+REPORT_HEIGHT = 600  # S() pixels, at most the app's height
+
+
+def fit_report_to_app(dialog, win):
+    """The report window as wide as the Mapper's window, lined up with it, in the middle of
+    its height (v108.220)."""
+    try:
+        app = win.geometry()
+        height = min(app.height(), max(S(REPORT_HEIGHT), dialog.minimumSizeHint().height()))
+        top = app.y() + max(0, (app.height() - height) // 2)
+        dialog.setGeometry(app.x(), top, app.width(), height)
+        dialog._fitted_to = (app.x(), top, app.width(), height)
+    except (AttributeError, RuntimeError):
+        pass

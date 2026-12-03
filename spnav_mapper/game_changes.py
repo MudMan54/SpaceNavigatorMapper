@@ -3,8 +3,9 @@
 Backup ▾ > View Game Changes since backup lists, setting by setting, only
 what differs between the game's files in the profile's backup and the game's
 files now: its name, its value in the backup and its value now; then the
-settings that are new, and those that are gone. Compare (game_files.compare)
-shows the changed lines; this shows the changed settings.
+settings that are new, and those that are gone; "No Changes" when none
+differ. It names no files (v108.220): Compare (game_files.compare) shows the
+changed lines and files; this shows the changed settings.
 
 A settings file is read line by line, whatever its game:
 
@@ -220,57 +221,44 @@ def _table(rows, heads):
     return lines
 
 
-def changes_text(result, backup_name, saved, folder):
-    """The changes as a report to read (fixed-width font)."""
-    when = f", saved {saved}" if saved else ""
-    out = [f"Game changes since the backup {backup_name}{when}.", f"The game's files now: {folder}", ""]
+def changes_text(result, saved=""):
+    """The changes as a report to read (fixed-width font): only settings, no files (v108.220).
+
+    The settings of all the files in one table, then those new and those gone;
+    "No Changes" when none changed.
+    """
+    since = f"Since the backup saved {saved}:" if saved else "Since the backup:"
     changed, new, gone = counts(result)
-    if not (result["files"] or result["only_backup"] or result["only_now"]):
-        out.append("No setting has changed since the backup.")
-        if result["unchanged_files"]:
-            out.append(
-                "Only spacing, comments or order differ in: " + ", ".join(result["unchanged_files"]) + "."
-            )
-        return "\n".join(out)
-    out.append(
-        f"{changed} setting{'s' if changed != 1 else ''} changed, {new} new, {gone} gone, "
-        f"in {len(result['files'])} file{'s' if len(result['files']) != 1 else ''}."
-    )
-    for name, changes in result["files"]:
-        out += ["", name]
-        if changes["binary"]:
-            out.append("    (not a text file: it has changed, but its settings cannot be listed)")
-            continue
-        if changes["changed"]:
-            rows = [
+    if not (changed or new or gone):
+        return "\n".join([since, "", "No Changes"])
+    rows = {"changed": [], "new": [], "gone": []}
+    for _name, changes in result["files"]:
+        for kind in rows:
+            rows[kind] += changes[kind]
+    out = [
+        since,
+        "",
+        f"{changed} setting{'s' if changed != 1 else ''} changed, {new} new, {gone} gone.",
+    ]
+    if rows["changed"]:
+        out.append("")
+        out += _table(
+            [
                 [_fit(label, LABEL_MAX), _fit(before, VALUE_MAX), _fit(after, VALUE_MAX)]
-                for label, before, after in changes["changed"]
-            ]
-            out += _table(rows, ["Setting", "In the backup", "Now"])
-        if changes["new"]:
-            out += ["", "    New since the backup:"]
-            out += _table(
-                [[_fit(label, LABEL_MAX), _fit(value, VALUE_MAX)] for label, value in changes["new"]],
-                ["Setting", "Now"],
-            )
-        if changes["gone"]:
-            out += ["", "    Gone since the backup:"]
-            out += _table(
-                [[_fit(label, LABEL_MAX), _fit(value, VALUE_MAX)] for label, value in changes["gone"]],
-                ["Setting", "In the backup"],
-            )
-    if result["unchanged_files"]:
-        out += [
-            "",
-            "No setting changed (only spacing, comments or order) in: "
-            + ", ".join(result["unchanged_files"]),
-        ]
-    if result["only_backup"]:
-        out += ["", "Files only in the backup (Restore puts them back):"] + [
-            f"    {n}" for n in result["only_backup"]
-        ]
-    if result["only_now"]:
-        out += ["", "Files only now (Restore leaves them as they are):"] + [
-            f"    {n}" for n in result["only_now"]
-        ]
+                for label, before, after in rows["changed"]
+            ],
+            ["Setting", "In the backup", "Now"],
+        )
+    if rows["new"]:
+        out += ["", "    New since the backup:"]
+        out += _table(
+            [[_fit(label, LABEL_MAX), _fit(value, VALUE_MAX)] for label, value in rows["new"]],
+            ["Setting", "Now"],
+        )
+    if rows["gone"]:
+        out += ["", "    Gone since the backup:"]
+        out += _table(
+            [[_fit(label, LABEL_MAX), _fit(value, VALUE_MAX)] for label, value in rows["gone"]],
+            ["Setting", "In the backup"],
+        )
     return "\n".join(out)

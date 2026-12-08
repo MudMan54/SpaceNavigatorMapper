@@ -5,6 +5,32 @@ with every update since. The user's README is the PDF reference manual,
 `spnav_mapper/resources/SpaceNavigator_Mapper_README.pdf`: right-click the
 "SpaceNavigator Mapper" title in the app to open it.
 
+## v108.221 — Save a Copy and New Profile in the Save/Reload prompt
+
+- **Save/Reload**'s prompt has two more buttons, at its left, for a name
+  other than the loaded profile's:
+  - **Save a Copy** writes the current settings (note, images and game
+    settings backup included) under the name typed and changes nothing
+    else: the loaded profile stays loaded and Save/Reload keeps saving to
+    it; `last_path.txt`, `last_config.json` and Auto-Profiles are left as
+    they were (the copy is listed for its program once it is loaded). Over
+    a profile already there, that profile's previous contents go to the
+    backups folder first; a new file needs no backup.
+  - **New Profile** (only for a name no profile has yet) writes an empty
+    profile and loads it: six empty binds on each axis, no Button 1/2 keys
+    or comments, no target, no note, images or game settings backup, and
+    the profile-wide timings at their defaults. The Device LED and Auto
+    Load / Manual On / Off stay as they are. The file is written before the
+    window changes, so a failed write leaves the loaded profile as it was.
+- Under the name, one line per button says what it will do with the name
+  typed; Save a Copy and New Profile are greyed out until it can use it.
+- `backups.write_profile()`; new module `new_profile.py` (`empty_profile()`,
+  `PROFILE_DEFAULTS`, also used for a new window's values).
+- Tests: `write_profile` and `empty_profile`; session script **v221**
+  (copy, copy over the copy, a copy of a profile with a program left out of
+  Auto-Profiles, New Profile refused for a name in use, New Profile, then
+  Save/Reload of it).
+
 ## v108.220 — the Backup menu inside the window; the reports as wide as the app; No Changes
 
 - **Backup ▾** menu: it opens under the button, kept inside the Mapper's

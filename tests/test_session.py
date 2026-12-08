@@ -134,8 +134,8 @@ def test_save_reload_with_a_new_name(full):
     assert refused["snapshot"]["status"] == "Save/Reload cancelled"
     renamed = full["save/reload as a new name"]
     prompt = renamed["attrs"]["save_reload"]
-    assert prompt["enabled"] and prompt["note"] == (
-        "A new profile, game race.json, is saved and loaded. game.json stays as it is."
+    assert prompt["enabled"] and prompt["note"].splitlines()[0] == (
+        "Save/Reload: a new profile, game race.json, is saved and loaded. game.json stays as it is."
     )
     assert renamed["attrs"]["profile_path"] == "<CFG>/game race.json"
     assert renamed["configs"]["game.json"] == before["configs"]["game.json"]
@@ -1712,3 +1712,95 @@ def test_spacemouse_models_send_the_same_keys(full, tmp_path, model, logged):
     assert any(e[1] == "hid-feature" for c in full.values() for e in c["effects"])
     logs = [p.read_text(encoding="utf-8", errors="replace") for p in (tmp_path / "sbx").rglob("startup.log")]
     assert any("HID device: " + logged in text for text in logs)
+
+
+# v108.221 -----------------------------------------------------------------------
+@pytest.fixture(scope="module")
+def v221(tmp_path_factory):
+    return run_session(tmp_path_factory.mktemp("v221"), "v221")
+
+
+def test_v221_session_runs_clean(v221):
+    for label, checkpoint in v221.items():
+        assert not checkpoint.get("errors") and not checkpoint.get("step_failure"), label
+
+
+def test_save_a_copy_and_new_profile_need_a_new_name(v221):
+    own = v221["v221: the loaded name: no copy, no new profile"]
+    prompt = own["attrs"]["v221"]["prompt"]
+    assert prompt["buttons"] == ["New Profile", "Save a Copy", "Save/Reload", "Cancel"]
+    assert prompt["enabled"] == {
+        "New Profile": False,
+        "Save a Copy": False,
+        "Save/Reload": True,
+        "Cancel": True,
+    }
+    assert prompt["note"][-1] == "Type a new name for Save a Copy or New Profile."
+    assert len(prompt["fonts"]) == 1  # the drop-downs' font, as the rest of the prompt
+    in_use = v221["v221: new profile refused for a name in use"]["attrs"]["v221"]["prompt"]
+    assert in_use["enabled"]["New Profile"] is False and in_use["enabled"]["Save a Copy"] is True
+    assert in_use["note"][-1] == "New Profile needs a name no profile has yet."
+    for checkpoint in (own, v221["v221: new profile refused for a name in use"]):
+        assert checkpoint["snapshot"]["status"] == "Save/Reload cancelled"
+
+
+def test_save_a_copy_stays_on_the_loaded_profile(v221):
+    before = v221["v221: game.json loaded and changed"]
+    done = v221["v221: save a copy"]
+    probe = done["attrs"]["v221"]
+    assert probe["prompt"]["note"][1] == "Save a Copy: game copy.json is saved; game.json stays loaded."
+    # The copy has the settings shown, note included; the window, game.json and last_path.txt are as before.
+    assert probe["copy"]["comment2"] == "Changed here" and probe["copy"]["note"]["text"] == "Game note"
+    assert probe["window"] == before["attrs"]["v221"]["window"]
+    assert done["configs"]["game.json"] == before["configs"]["game.json"]
+    assert done["configs"]["last_path.txt"] == ["<CFG>/game.json"]
+    assert not [name for name in done["configs"] if name.startswith("backups/")]  # a new file: no backup
+    assert done["snapshot"]["status"] == "✔ Copy saved as game copy.json; game.json stays loaded"
+    # Over a copy already there: its previous contents go to the backups folder.
+    again = v221["v221: save a copy over the copy"]
+    assert again["attrs"]["v221"]["copy"]["comment2"] == "Changed twice"
+    kept = json.loads(again["configs"]["backups/game copy_<stamp>.json"][0])
+    assert kept["comment2"] == "Changed here"
+    assert again["snapshot"]["status"] == (
+        "✔ Copy saved as game copy.json; its previous contents are in the backups folder; game.json stays loaded"
+    )
+
+
+def test_a_copy_is_not_put_in_auto_profiles(v221):
+    probe = v221["v221: a copy is not put in Auto-Profiles"]["attrs"]["v221"]
+    assert probe["copy"]["target_exe"] == "C:/Tools/notes.exe"
+    assert probe["rules after"] == probe["rules before"]
+    assert probe["window"]["loaded"] == "<CFG>/notes.json"
+
+
+def test_new_profile_is_empty_and_loaded(v221):
+    done = v221["v221: new profile"]
+    probe = done["attrs"]["v221"]
+    assert probe["prompt"]["note"][2] == (
+        "New Profile: an empty blank.json is saved and loaded; changes not saved to notes.json are dropped."
+    )
+    window = probe["window"]
+    assert window["loaded"] == "<CFG>/blank.json" and window["last path"] == "<CFG>/blank.json"
+    assert window["combos"] == ["None"] and window["comments"] == ["", ""]
+    assert window["buttons"] == [None, None] and window["note"] == ""
+    assert window["target"] == [None, "", "[None]"]
+    before = v221["v221: a copy is not put in Auto-Profiles"]["attrs"]["v221"]["window"]
+    assert (window["led"], window["mode"]) == (before["led"], before["mode"])  # how the Mapper is used
+    blank = probe["blank"]
+    assert all(axis["binds"] == [] for axis in blank["axes"].values())
+    assert "note" not in blank and blank["target_exe"] == ""
+    assert "blank" in done["snapshot"]["title"]
+    assert done["snapshot"]["status"] == "✔ New profile blank.json: empty, saved and loaded"
+    # Nothing else was written: no backup for the new file, the profile loaded before unchanged.
+    earlier = v221["v221: a copy is not put in Auto-Profiles"]
+    assert sorted(set(done["configs"]) - set(earlier["configs"])) == ["blank.json"]
+    for name in ("notes.json", "game.json", "game copy.json", "auto_profiles.json"):
+        assert done["configs"][name] == earlier["configs"][name]
+    # Save/Reload then saves to it, as to any profile.
+    saved = v221["v221: save/reload the new profile"]
+    assert saved["attrs"]["v221"]["window"]["loaded"] == "<CFG>/blank.json"
+    assert saved["snapshot"]["status"] == "✔ Saved and reloaded blank.json"
+    assert all(
+        b["combo"] is None for a in saved["attrs"]["v221"]["blank"]["axes"].values() for b in a["binds"]
+    )
+    assert v221["v221: game.json loaded again"]["attrs"]["v221"]["window"]["combos"] != ["None"]

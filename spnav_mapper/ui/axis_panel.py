@@ -22,6 +22,7 @@ from .. import bind_copy
 from ..axis_history import DOWN, HELD, MACRO, NOBACK_UP, PASS_HELD, REBOUND_HELD, TAP, UP, unsent
 from ..keyboard_io import combo_to_text, send_combo
 from ..macros import MacroRun, normalize_macro, step_text
+from ..new_profile import EMPTY_AXIS_DEAD
 from ..pass_wait import PASS_MS_CHOICES, PASS_MS_DEFAULT, PASS_MS_RECOMMENDED, clamp_pass_ms, pass_text
 from ..settings import BINDS_PER_AXIS
 from ..settle import (
@@ -408,7 +409,7 @@ class AxisPanel(QGroupBox):
         self.setSizePolicy(QtWidgets.QSizePolicy.Policy.Maximum, QtWidgets.QSizePolicy.Policy.Preferred)
         self._status_cb = _status_ignored
         self._reset_noback()
-        self.dead = 5
+        self.dead = EMPTY_AXIS_DEAD
         self.binds = [
             {
                 "direction": None,
@@ -958,7 +959,7 @@ class AxisPanel(QGroupBox):
 
     def reset_axis(self):
         """Clear every bind of the axis back to the defaults."""
-        self.dead = 5
+        self.dead = EMPTY_AXIS_DEAD
         bind_copy.forget_paste(self)  # v108.182
         for i, b in enumerate(self.binds):
             b.update(

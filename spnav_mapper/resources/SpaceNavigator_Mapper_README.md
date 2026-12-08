@@ -1,7 +1,7 @@
 # SpaceNavigator Mapper — Full Editor README
 
 **Application:** SpaceNavigator Mapper (Windows / PyQt6)  
-**Version:** v108.220 (12/03/2026)  
+**Version:** v108.221 (12/08/2026)  
 **GitHub:** <https://github.com/MudMan54/SpaceNavigatorMapper>  
 **Purpose:** Map a 3Dconnexion SpaceNavigator's six motion axes and two hardware buttons to keyboard inputs.  
 **Interface covered:** the Full Editor, the application's only interface. Compact Mode was removed in v108.137.  
@@ -61,7 +61,7 @@ A custom build using a SpaceNavigator: a ball placed over the original puck, and
 | **Auto Load / Manual On / Off** | How output is switched on: by the target program being in front (Auto Load), always (Manual On), or never (Off). See section 4. |
 | **Target: OFF / ON** | Turns output on or off. In Auto Load it follows the target program automatically; it flashes while the Mapper itself, not its target, is in front. **Target: ON (History)** while the Axis History window is open (section 4). |
 | **Target's row** (Target, Profile Edit, Save/Reload, Save as, Load) | Starts where the **Profile:** button starts and ends where the Auto Load selector ends, in every Display size (v108.193). Target keeps its width (two fifths of the row; its text's width below 100%), giving up some of it when the others need it; **Profile Edit** (v108.200: opens the profile's note, as a right-click on the profile's name does), Save/Reload, Save as and Load share the room equally up to the selector's end, the same gap between all, each at least its text's width, so none is cut off (v108.195; v108.200). The editor is no wider for Profile Edit. (v108.190 to v108.196 a camera button ended the row; v108.197: screenshots are taken from the Profile Note window.) |
-| **Save/Reload** | Asks first, showing the file name, then saves the profile and loads it again. Keep the name to save over the profile; type a new one to save a new profile and load it (section 5). |
+| **Save/Reload** | Asks first, showing the file name, then saves the profile and loads it again. Keep the name to save over the profile; type a new one to save a new profile and load it. With a new name the prompt also offers **Save a Copy** and **New Profile** (v108.221; section 5). |
 | **Save as** | Opens a file dialog to save the profile under a new `.json` name. |
 | **Load** | Opens a file dialog to load a profile. |
 | **Button 1: / Button 2:** | Click to pick the key combination for the device's left or right button; the label shows it. The button lights while the hardware button is pressed. |
@@ -295,7 +295,13 @@ Profiles are **JSON (`.json`) files**. From v108.203 everything the Mapper saves
 
 **Moving from before v108.203.** The profiles and settings used to be in a `configs` folder beside the launcher (`main.py`, the single-file `.py` or the EXE). At its first start, when `Documents\SpaceNavigator Mapper\config` has no profile yet, the Mapper copies that `configs` folder there, backups included, points `last_path.txt` and the Auto-Profiles rules at the copies, and writes `copied_from.txt` saying where they came from. The old folder is left as it was; after that it is not used. (Started from a new folder with no `configs` beside it, the Mapper starts with an empty `config` folder: copy your profiles into it, or load them from where they are and save them again.)
 
-- **Save/Reload** asks first. Its prompt shows the file name: keep it to save over the profile and reload it, or type a new name (with or without `.json`) to save the settings as a new profile in the same folder and load that one; the file loaded before stays as it is. The prompt says what will happen as you type, and refuses names Windows cannot use and the names of the Mapper's own settings files (`last_config`, `auto_profiles`, `ui_preferences`, `window_state`). A name that already exists is replaced, with its previous contents in the backups folder. **Save as** saves under a new name with a file dialog. Every save first copies the previous file into `config\backups`; a save whose backup fails is not written.
+- **Save/Reload** asks first. Its prompt shows the file name: keep it to save over the profile and reload it, or type a new name (with or without `.json`) to save the settings as a new profile in the same folder and load that one; the file loaded before stays as it is. The prompt says what will happen as you type, and refuses names Windows cannot use and the names of the Mapper's own settings files (`last_config`, `auto_profiles`, `ui_preferences`, `window_state`). A name that already exists is replaced, with its previous contents in the backups folder. **Save as** saves under a new name with a file dialog.
+
+  With a name other than the loaded profile's, the prompt's left-hand buttons are offered too (v108.221); under the name, three lines say what each button will do with it:
+  - **Save a Copy** writes the settings shown (note, images and game settings backup included) under that name and changes nothing else: the loaded profile stays loaded, Save/Reload keeps saving to it, and `last_path.txt`, `last_config.json` and Auto-Profiles are left as they were. The copy is listed for its target program in Auto-Profiles once it is loaded. A copy over a profile already there puts that profile's previous contents in the backups folder first.
+  - **New Profile** (only for a name no profile has yet) writes an empty profile under that name and loads it: six empty binds on each axis at DZone 5%, no Button 1/2 keys or comments, no target, no note, images, capture settings or game settings backup, and the profile-wide timings at their defaults. The Device LED and the Auto Load / Manual On / Off choice stay as they are. Changes not saved to the profile loaded before are dropped (save them first with Save/Reload). The file is written before the window changes, so a failed write leaves the loaded profile as it was.
+
+  Save/Reload, Save a Copy over an existing profile, and the note's saves first copy the file they replace into `config\backups`; a save whose backup fails is not written. A new file (a copy or a new profile under a new name) has nothing to back up; Save as writes without a backup.
 - **Load Backup** (Options) copies the chosen backup into `config` as a new `…_restored` profile and loads that copy; the backup itself is never changed.
 - **Delete Linked Program** (top of the target list) removes the target program from the loaded profile: after **Yes** at the confirm prompt it clears the target, saves the profile (the previous contents go to the backups folder), removes the profile from the Auto-Profiles groups for that program, and reloads it. The profile file itself is kept.
 - At start-up the Mapper loads the profile named in `last_path.txt`, else `last_config.json`.
@@ -408,9 +414,9 @@ The editor's title bar has no maximize button; a maximize from the keyboard (Win
 
 <!-- BEGIN FUNCTION REFERENCE: written by tools/build_readme_pdf.py -->
 
-The inventory lists every **top-level function and class method** of the `spnav_mapper` package of v108.220, with its source line and purpose (the first line of its docstring). It is written by `tools/build_readme_pdf.py` from the source, so it stays complete when the code changes. An underscore prefix means an internal helper or event handler; it does not imply a user-visible control. Nested callbacks are not listed. Line numbers refer to v108.220 and change in later releases.
+The inventory lists every **top-level function and class method** of the `spnav_mapper` package of v108.221, with its source line and purpose (the first line of its docstring). It is written by `tools/build_readme_pdf.py` from the source, so it stays complete when the code changes. An underscore prefix means an internal helper or event handler; it does not imply a user-visible control. Nested callbacks are not listed. Line numbers refer to v108.221 and change in later releases.
 
-**1249 functions and methods in 64 modules.**
+**1256 functions and methods in 65 modules.**
 
 ### 8.1. Start-up, paths and preferences
 
@@ -552,7 +558,7 @@ The inventory lists every **top-level function and class method** of the `spnav_
 
 </div>
 
-#### `backups.py` — 4 functions
+#### `backups.py` — 7 functions
 
 <div class="functions">
 
@@ -560,8 +566,11 @@ The inventory lists every **top-level function and class method** of the `spnav_
 |-----------------------------------|-----:|------------------------------------------------------------|
 | `_snapshot()` | 10 | Write bytes into a folder under a unique time-stamped file name. |
 | `save_with_backup()` | 32 | Preserve the previous bytes, then atomically replace the live profile. |
-| `list_backups()` | 58 | The backup files in the backups folder, newest first. |
-| `restore_backup()` | 66 | Create a separate editable profile; leave the recovery copy untouched. |
+| `write_profile()` | 46 | Write a profile that is not the loaded one (v108.221: Save a Copy, New Profile). |
+| `_profile_bytes()` | 59 | A profile as the bytes written to its file. |
+| `_replace()` | 64 | Put `data` in `path` at once: written beside it first, then moved over it. |
+| `list_backups()` | 81 | The backup files in the backups folder, newest first. |
+| `restore_backup()` | 89 | Create a separate editable profile; leave the recovery copy untouched. |
 
 </div>
 
@@ -735,81 +744,83 @@ The inventory lists every **top-level function and class method** of the `spnav_
 
 | Function / method                 | Line | Purpose                                                    |
 |-----------------------------------|-----:|------------------------------------------------------------|
-| `_give_refresh_space_to_credit()` | 69 | Remove the Refresh button and enlarge `labels` into its space. |
-| `apply_header_fonts()` | 120 | The header's buttons and the Auto Load selector in the drop-downs' font (v108.193). |
-| `header_font_for()` | 146 | `font`, bold for a header button whose style sheet draws its letters bold (v108.206). |
-| `_note_late_ticks()` | 167 | The tick watch's line, in the start-up log. |
-| `note_header_fit()` | 174 | Write the header buttons' widths and their texts' to the start-up log (v108.206). |
-| `match_comment_font()` | 185 | Give `label` the point size of the comment field `comment` (family unchanged). |
-| `MainWindow.__init__()` | 198 | Build the window, load the last profile and start the timers. |
-| `MainWindow._build_full_editor()` | 216 | Lay out the header, button row, six axis panels and status bar. |
-| `MainWindow._dark_stylesheet()` | 560 | The application's dark style sheet. |
-| `MainWindow._title_clicked()` | 653 | A left click on the title sends the window to the taskbar. |
-| `MainWindow._enlarge_axis_comment_text()` | 666 | Use the existing field height and reclaim padding for larger type. |
-| `MainWindow._apply_custom_titlebar_color()` | 690 | Apply a custom Windows 10/11 title bar color using DWM APIs. |
-| `MainWindow._allow_output_now()` | 721 | True when keys may be sent now, with window `fg` in front (mode, target, foreground). |
-| `MainWindow._axis_moved_most()` | 738 | The axis farthest from its centre just now, beyond its dead zone (None when all are at rest). |
-| `MainWindow.refresh_gui()` | 753 | Each GUI tick: feed axis values and button changes to the binds. |
-| `MainWindow._on_hw_button_event()` | 778 | Press or release Button 1/2's combo when the device button changes. |
-| `MainWindow.release_all_keys()` | 809 | Release every held key, Button 1/2 and binds alike, and stop macros. |
-| `MainWindow.clear_all()` | 819 | Release every held key and say so in the status bar. |
-| `MainWindow._after_show_device_scan()` | 824 | Connect hardware after first paint; never block the initial window show. |
-| `MainWindow._after_show_window_scan()` | 845 | Build the target list once visible, preserving initial combo semantics. |
-| `MainWindow._fg_matches_target()` | 867 | True when the program in front (`fg`, looked up when not given) is the target program. |
-| `MainWindow._set_activation()` | 875 | Turn output on or off and update the Target button. |
-| `MainWindow._apply_activation()` | 887 | Apply Target ON/OFF, asking for a target when none is set. |
-| `MainWindow._get_auto_select_mode()` | 914 | The current mode: Auto Load, Manual On or Off. |
-| `MainWindow._set_auto_select_mode()` | 918 | Select Auto Load, Manual On or Off (without signalling unless `emit`). |
-| `MainWindow._apply_auto_mode_selection()` | 926 | Apply the selected mode to activation and Auto-Profiles. |
-| `MainWindow._on_target_button_toggled()` | 952 | Target button clicked: turn output on or off. |
-| `MainWindow._auto_recompute_activation()` | 959 | In Auto Load, activate output only while the target is in front (`fg`: the window in front). |
-| `MainWindow._history_window_in_front()` | 972 | True when Axis History holds the Target on and its window (`fg`) is in front. |
-| `MainWindow.set_history_target()` | 982 | Target on for the current profile while the Axis History window is open; as before after. |
-| `MainWindow._handle_quick_button_press()` | 1027 | Button 1/2 pressed on screen: open its key picker. |
-| `MainWindow._handle_quick_button_release()` | 1033 | Button 1/2 released on screen: restore its look. |
-| `MainWindow._repolish()` | 1039 | Re-apply the style sheet after a dynamic property changed. |
-| `MainWindow._open_quick_picker()` | 1045 | Open the key picker for Button 1 or Button 2. |
-| `MainWindow._toggle_led()` | 1063 | Options > Device LED: switch the device LED. |
-| `MainWindow._flash_button_main()` | 1070 | Flash a header button amber for a moment (Save/Reload). |
-| `MainWindow._flash_hw_button_label()` | 1078 | Pulse Button 1 / Button 2 deep red when the device's button is pressed. |
-| `MainWindow._on_target_flash_tick()` | 1085 | Flash the Target button while the Mapper, not its target, is in front. |
-| `MainWindow.focusInEvent()` | 1099 | Window focused: start the Target button flash check and refresh the targets. |
-| `MainWindow.focusOutEvent()` | 1107 | Window unfocused: stop flashing the Target button. |
-| `MainWindow._on_game_timer_tick()` | 1117 | Count a second of game time while output is on (not Axis History's temporary Target). |
-| `MainWindow._on_game_time_label_double_click()` | 1124 | Reset the game time when the label is double-clicked. |
+| `_give_refresh_space_to_credit()` | 70 | Remove the Refresh button and enlarge `labels` into its space. |
+| `apply_header_fonts()` | 121 | The header's buttons and the Auto Load selector in the drop-downs' font (v108.193). |
+| `header_font_for()` | 147 | `font`, bold for a header button whose style sheet draws its letters bold (v108.206). |
+| `_note_late_ticks()` | 168 | The tick watch's line, in the start-up log. |
+| `note_header_fit()` | 175 | Write the header buttons' widths and their texts' to the start-up log (v108.206). |
+| `match_comment_font()` | 186 | Give `label` the point size of the comment field `comment` (family unchanged). |
+| `MainWindow.__init__()` | 199 | Build the window, load the last profile and start the timers. |
+| `MainWindow._build_full_editor()` | 217 | Lay out the header, button row, six axis panels and status bar. |
+| `MainWindow._dark_stylesheet()` | 561 | The application's dark style sheet. |
+| `MainWindow._title_clicked()` | 654 | A left click on the title sends the window to the taskbar. |
+| `MainWindow._enlarge_axis_comment_text()` | 667 | Use the existing field height and reclaim padding for larger type. |
+| `MainWindow._apply_custom_titlebar_color()` | 691 | Apply a custom Windows 10/11 title bar color using DWM APIs. |
+| `MainWindow._allow_output_now()` | 722 | True when keys may be sent now, with window `fg` in front (mode, target, foreground). |
+| `MainWindow._axis_moved_most()` | 739 | The axis farthest from its centre just now, beyond its dead zone (None when all are at rest). |
+| `MainWindow.refresh_gui()` | 754 | Each GUI tick: feed axis values and button changes to the binds. |
+| `MainWindow._on_hw_button_event()` | 779 | Press or release Button 1/2's combo when the device button changes. |
+| `MainWindow.release_all_keys()` | 810 | Release every held key, Button 1/2 and binds alike, and stop macros. |
+| `MainWindow.clear_all()` | 820 | Release every held key and say so in the status bar. |
+| `MainWindow._after_show_device_scan()` | 825 | Connect hardware after first paint; never block the initial window show. |
+| `MainWindow._after_show_window_scan()` | 846 | Build the target list once visible, preserving initial combo semantics. |
+| `MainWindow._fg_matches_target()` | 868 | True when the program in front (`fg`, looked up when not given) is the target program. |
+| `MainWindow._set_activation()` | 876 | Turn output on or off and update the Target button. |
+| `MainWindow._apply_activation()` | 888 | Apply Target ON/OFF, asking for a target when none is set. |
+| `MainWindow._get_auto_select_mode()` | 915 | The current mode: Auto Load, Manual On or Off. |
+| `MainWindow._set_auto_select_mode()` | 919 | Select Auto Load, Manual On or Off (without signalling unless `emit`). |
+| `MainWindow._apply_auto_mode_selection()` | 927 | Apply the selected mode to activation and Auto-Profiles. |
+| `MainWindow._on_target_button_toggled()` | 953 | Target button clicked: turn output on or off. |
+| `MainWindow._auto_recompute_activation()` | 960 | In Auto Load, activate output only while the target is in front (`fg`: the window in front). |
+| `MainWindow._history_window_in_front()` | 973 | True when Axis History holds the Target on and its window (`fg`) is in front. |
+| `MainWindow.set_history_target()` | 983 | Target on for the current profile while the Axis History window is open; as before after. |
+| `MainWindow._handle_quick_button_press()` | 1028 | Button 1/2 pressed on screen: open its key picker. |
+| `MainWindow._handle_quick_button_release()` | 1034 | Button 1/2 released on screen: restore its look. |
+| `MainWindow._repolish()` | 1040 | Re-apply the style sheet after a dynamic property changed. |
+| `MainWindow._open_quick_picker()` | 1046 | Open the key picker for Button 1 or Button 2. |
+| `MainWindow._toggle_led()` | 1064 | Options > Device LED: switch the device LED. |
+| `MainWindow._flash_button_main()` | 1071 | Flash a header button amber for a moment (Save/Reload). |
+| `MainWindow._flash_hw_button_label()` | 1079 | Pulse Button 1 / Button 2 deep red when the device's button is pressed. |
+| `MainWindow._on_target_flash_tick()` | 1086 | Flash the Target button while the Mapper, not its target, is in front. |
+| `MainWindow.focusInEvent()` | 1100 | Window focused: start the Target button flash check and refresh the targets. |
+| `MainWindow.focusOutEvent()` | 1108 | Window unfocused: stop flashing the Target button. |
+| `MainWindow._on_game_timer_tick()` | 1118 | Count a second of game time while output is on (not Axis History's temporary Target). |
+| `MainWindow._on_game_time_label_double_click()` | 1125 | Reset the game time when the label is double-clicked. |
 
 </div>
 
-#### `ui/profiles.py` — 24 functions
+#### `ui/profiles.py` — 26 functions
 
 <div class="functions">
 
 | Function / method                 | Line | Purpose                                                    |
 |-----------------------------------|-----:|------------------------------------------------------------|
-| `ProfilesMixin.load_config()` | 30 | Load button: choose a profile file and load it. |
-| `ProfilesMixin.load_last_config()` | 37 | Load the profile used last (start-up). |
-| `ProfilesMixin._load_config_from_path()` | 45 | Load a profile file and refresh the title. |
-| `ProfilesMixin.save_config()` | 52 | Save as button: choose a file and save the profile. |
-| `ProfilesMixin.save_config_quick()` | 58 | Save the profile to `path`, else its current file; returns the path. |
-| `ProfilesMixin.save_reload_config()` | 64 | Save/Reload: ask first, with the file name editable, then reload exactly the file written. |
-| `ProfilesMixin.remove_linked_program()` | 91 | Remove the program linked to the loaded profile, then save and reload it (v108.145). |
-| `ProfilesMixin.linked_program()` | 102 | (display name, exe path) of the program linked to the loaded profile, or None. |
-| `ProfilesMixin._remove_linked_program_impl()` | 112 | Confirm, then unlink the program, save and reload the profile. |
-| `ProfilesMixin.load_backup_config()` | 159 | Load a recovery copy without making the backup itself editable. |
-| `ProfilesMixin._save_config_impl()` | 173 | Save as: ask for a .json path and write the profile there. |
-| `ProfilesMixin._quick_save_destination()` | 201 | (path, fallback) where Save/Reload writes: the active profile, else the last-used path, else (fallback True) a suggested one under CONFIG_DIR. |
-| `ProfilesMixin._save_config_quick_impl()` | 215 | Save without a file dialog to `path`, else the active profile, else the last-used path, else a suggested path under CONFIG_DIR; also refresh last_config.json. |
-| `ProfilesMixin._link_to_its_program()` | 236 | v108.170: list a profile with a target program in that program's Auto-Profiles group. |
-| `ProfilesMixin._read_profile()` | 260 | (profile, migrated) read from a JSON file. |
-| `ProfilesMixin._apply_profile()` | 265 | Put a profile's settings into every panel and control. |
-| `ProfilesMixin._button_key_label()` | 302 | Button 1 / Button 2's label: its key combination, if any. |
-| `ProfilesMixin._load_config_from_path_impl()` | 307 | Read a profile file and apply it to every panel and control. |
-| `ProfilesMixin._load_config_impl()` | 327 | Show the open-file dialog and load the chosen profile. |
-| `ProfilesMixin._load_last_config_impl()` | 334 | Load last_config.json, the state at the last exit (no profile file is active). |
-| `ProfilesMixin._profile_data()` | 351 | Everything a profile file stores, taken from the current window. |
-| `ProfilesMixin._target_fields()` | 386 | The target program's profile fields, so Auto-Profiles and re-finding the target work later: its EXE and the names in its version information. |
-| `ProfilesMixin._sanitize_config()` | 409 | (profile, migrated): the profile with old mode names upgraded ("Press-only"). |
-| `ProfilesMixin._suggest_save_path()` | 419 | Default Save as path: the loaded profile's name, else config.json, in the config folder (v108.203: Documents\\SpaceNavigator Mapper\\config, wherever the profile was loaded from). |
+| `ProfilesMixin.load_config()` | 31 | Load button: choose a profile file and load it. |
+| `ProfilesMixin.load_last_config()` | 38 | Load the profile used last (start-up). |
+| `ProfilesMixin._load_config_from_path()` | 46 | Load a profile file and refresh the title. |
+| `ProfilesMixin.save_config()` | 53 | Save as button: choose a file and save the profile. |
+| `ProfilesMixin.save_config_quick()` | 59 | Save the profile to `path`, else its current file; returns the path. |
+| `ProfilesMixin.save_reload_config()` | 65 | Save/Reload: ask first, with the file name editable, then reload exactly the file written. |
+| `ProfilesMixin.save_copy()` | 98 | Save a Copy (v108.221): write the current settings to `path` and stay on the loaded profile. |
+| `ProfilesMixin.new_profile()` | 120 | New Profile (v108.221): write an empty profile to `path` (a new name) and load it. |
+| `ProfilesMixin.remove_linked_program()` | 153 | Remove the program linked to the loaded profile, then save and reload it (v108.145). |
+| `ProfilesMixin.linked_program()` | 164 | (display name, exe path) of the program linked to the loaded profile, or None. |
+| `ProfilesMixin._remove_linked_program_impl()` | 174 | Confirm, then unlink the program, save and reload the profile. |
+| `ProfilesMixin.load_backup_config()` | 221 | Load a recovery copy without making the backup itself editable. |
+| `ProfilesMixin._save_config_impl()` | 235 | Save as: ask for a .json path and write the profile there. |
+| `ProfilesMixin._quick_save_destination()` | 263 | (path, fallback) where Save/Reload writes: the active profile, else the last-used path, else (fallback True) a suggested one under CONFIG_DIR. |
+| `ProfilesMixin._save_config_quick_impl()` | 277 | Save without a file dialog to `path`, else the active profile, else the last-used path, else a suggested path under CONFIG_DIR; also refresh last_config.json. |
+| `ProfilesMixin._link_to_its_program()` | 298 | v108.170: list a profile with a target program in that program's Auto-Profiles group. |
+| `ProfilesMixin._read_profile()` | 322 | (profile, migrated) read from a JSON file. |
+| `ProfilesMixin._apply_profile()` | 327 | Put a profile's settings into every panel and control. |
+| `ProfilesMixin._button_key_label()` | 364 | Button 1 / Button 2's label: its key combination, if any. |
+| `ProfilesMixin._load_config_from_path_impl()` | 369 | Read a profile file and apply it to every panel and control. |
+| `ProfilesMixin._load_config_impl()` | 389 | Show the open-file dialog and load the chosen profile. |
+| `ProfilesMixin._load_last_config_impl()` | 396 | Load last_config.json, the state at the last exit (no profile file is active). |
+| `ProfilesMixin._profile_data()` | 413 | Everything a profile file stores, taken from the current window. |
+| `ProfilesMixin._target_fields()` | 448 | The target program's profile fields, so Auto-Profiles and re-finding the target work later: its EXE and the names in its version information. |
+| `ProfilesMixin._sanitize_config()` | 471 | (profile, migrated): the profile with old mode names upgraded ("Press-only"). |
+| `ProfilesMixin._suggest_save_path()` | 481 | Default Save as path: the loaded profile's name, else config.json, in the config folder (v108.203: Documents\\SpaceNavigator Mapper\\config, wherever the profile was loaded from). |
 
 </div>
 
@@ -1301,118 +1312,118 @@ The inventory lists every **top-level function and class method** of the `spnav_
 
 | Function / method                 | Line | Purpose                                                    |
 |-----------------------------------|-----:|------------------------------------------------------------|
-| `bind_enabled()` | 56 | False for a bind switched off on its menu (v108.183): it keeps its settings and sends nothing. |
-| `bind_has_output()` | 61 | True when the bind has something to send: its macro in Macro mode, else its key. |
-| `own_style()` | 95 | `declarations` for the widget itself only: ".QPushButton { ... }". |
-| `_tick_dir_ok()` | 107 | True when the axis value is on a side the Tick bind's direction allows (not at centre). |
-| `_set_ghost()` | 118 | Grey out (or restore) a Quick Bind control that the mode does not use. |
-| `_covers()` | 184 | True when a bind with `direction` works on axis side `side` ("+" or "-"). |
-| `bind_noback_from()` | 189 | A loaded bind's (NoBack +, NoBack -). |
-| `noback_on()` | 206 | True when `bind` has NoBack on axis side `side` and works on that side. |
-| `fit_noback_to_direction()` | 220 | Keep NoBack on the side(s) the bind has (v108.161). |
-| `chosen_noback_sides()` | 242 | The axis sides with NoBack on that the bind works on. |
-| `noback_names()` | 247 | The bind's NoBack as its menu names it: the direction of the way back ("-" for a POS bind). |
-| `_read_dead_value()` | 252 | Per-bind dead zone from profile data, accepting older field names. |
-| `_status_ignored()` | 263 | Key-sending status messages are not shown. |
-| `clamp_hold_ms()` | 328 | A Min Hold in ms, 0 to 500 (`default` for one that is not a number). |
-| `hold_text()` | 336 | 'Min Hold: 175ms', the width of three digits. |
-| `clamp_tap_ms()` | 341 | A Tap Dwell in ms, 0 to 200 (`default` for one that is not a number). |
-| `tap_text()` | 349 | 'Tap Dwell: 45ms', the width of three digits. |
-| `give_tip()` | 354 | Set `widget`'s hover tip and keep it to restore after a Tick-mode note. |
-| `step_glyph_px()` | 367 | The pixel size of a − / + glyph in a button `side` pixels square. |
-| `step_buttons()` | 372 | The red − and green + buttons beside Min%, Max% and DZone. |
-| `AxisPanel.__init__()` | 403 | Create an axis panel with six binds and its Quick Bind editor. |
-| `AxisPanel.eventFilter()` | 473 | Re-align the bind rows after the panel is shown, moved or resized. |
-| `AxisPanel._align_bind_rows()` | 486 | Make the bind rows end where the Quick Bind Mode box ends. |
-| `AxisPanel._build_ui()` | 499 | Lay out the Bind buttons, comments and the Quick Bind editor. |
-| `AxisPanel._change_dead()` | 754 | Step the selected bind's DZone% up or down. |
-| `AxisPanel._change_tap()` | 762 | Step the selected bind's Tap Dwell (0-200 ms); in Hold mode, its Min Hold (0-500 ms). |
-| `AxisPanel._bind_hold_ms()` | 776 | A bind's Min Hold in ms (0: none of its own). |
-| `AxisPanel._held_ms()` | 781 | How long a Hold bind's key has been down, in ms. |
-| `AxisPanel._hold_kept()` | 786 | True while a Hold bind's own Min Hold still keeps its key down (v108.187). |
-| `AxisPanel._bind_tap_ms()` | 791 | A bind's Tap Dwell (the profile's when it has none). |
-| `AxisPanel._profile_tap_ms()` | 795 | The profile's Tap Dwell: the one a bind without its own gets. |
-| `AxisPanel._change_max()` | 799 | Step the selected bind's Max% (0-100). |
-| `AxisPanel._refresh_slot_btn()` | 810 | Update a Bind button's label, colours and Bind Dir/NoBack lines. |
-| `AxisPanel._slot_style()` | 875 | The Bind button's stylesheet: selected, bound or empty. |
-| `AxisPanel._on_qb_play_change()` | 887 | Store the Macro Play choice (Once or Repeat). |
-| `AxisPanel._sync_mode_groups()` | 896 | Show the Play row for Macro, and the repeat row for Press/Repeat or a repeating macro. |
-| `AxisPanel._on_qb_repeat_change()` | 908 | Store the Repeat every (ms) choice. |
-| `AxisPanel._refresh_repeat_note()` | 917 | v108.167: say so when the Tap Dwell makes Press/Repeat tap less often than Repeat every. |
-| `AxisPanel._open_picker_for()` | 937 | Double-click: open the key picker, or the macro editor in Macro mode. |
-| `AxisPanel.reset_axis()` | 959 | Clear every bind of the axis back to the defaults. |
-| `AxisPanel._on_comment_change()` | 999 | Store a bind's comment as it is typed. |
-| `AxisPanel._edited()` | 1003 | v108.171: the profile was changed here; in Auto Load the window offers Manual On. |
-| `AxisPanel._starts_action()` | 1027 | True when `kind` starts what bind `idx` does (a press, a tap, a macro; a Release-only release). |
-| `AxisPanel._record()` | 1033 | Axis history: note what bind `idx` just did (when recording); in a dry run, as not sent. |
-| `AxisPanel._send_combo()` | 1048 | Press or release a bind's combo (nothing in a dry run). |
-| `AxisPanel._keep_dry_states()` | 1053 | Output allowed: the dry run starts from the binds' own states when output goes off. |
-| `AxisPanel._copy_run()` | 1057 | Run every bind on copies of `states`, sending nothing; returns the copies' new states. |
-| `AxisPanel._dry_run()` | 1070 | Output off: run every bind on a copy of its state, sending nothing, recording what it would send. |
-| `AxisPanel._mark_noback_holds()` | 1074 | Run the binds without NoBack (on copies); mark each that would have started but did not. |
-| `AxisPanel.contextMenuEvent()` | 1092 | Right-click the panel (its border or an empty spot): Axis History… for this axis. |
-| `AxisPanel._show_value()` | 1106 | The axis name and its value, in the panel's border. |
-| `AxisPanel._reset_and_blink()` | 1110 | Flash the panel border amber to confirm, then reset the axis. |
-| `AxisPanel._is_top_axis()` | 1123 | True when this axis is the one moved the most just now (v108.184). |
-| `AxisPanel._toggle_motion_flash()` | 1127 | Blink the panel border while the axis moves and no keys are being sent. |
-| `AxisPanel._stop_motion_flash()` | 1145 | Stop the motion blink and restore the border (and the Bind buttons blinking with it). |
-| `AxisPanel._show_bind_menu()` | 1154 | Right-click on a Bind button: NoBack and Edit macro for the bind, Reset for the axis. |
-| `AxisPanel._bind_menu_position()` | 1329 | Where Bind button `idx`'s menu opens: its left edge at the button's right edge, level with its top. |
-| `AxisPanel._set_bind_noback()` | 1337 | Turn NoBack on or off for one bind, for the way back from axis side `side`. |
-| `AxisPanel._set_bind_enabled()` | 1345 | Switch a bind on or off (v108.183). Off, it lets go of its key and stops its macro at once. |
-| `AxisPanel._stop_bind()` | 1358 | Stop what a bind is doing: release its held key, stop its macro. |
-| `AxisPanel._bind_name()` | 1370 | A bind's name for messages: "Z Bind #2". |
-| `AxisPanel._say()` | 1374 | Show a short message in the window's status bar (nothing without one). |
-| `AxisPanel._copy_bind()` | 1381 | Copy a bind's settings and its comment (v108.181). |
-| `AxisPanel._paste_bind()` | 1386 | Replace a bind's settings and its comment with the copied bind's (v108.181). |
-| `AxisPanel._undo_paste()` | 1401 | Put the bind the last paste went into back as it was (v108.182). It may be another axis's. |
-| `AxisPanel._put_bind()` | 1415 | Give a bind these settings and this comment (a paste, or its undo). |
-| `AxisPanel._set_bind_settle()` | 1454 | Set one bind's Rebound time (0: off). |
-| `AxisPanel._set_bind_pass()` | 1461 | Set one bind's Pass Wait (0: off); v108.211. |
-| `AxisPanel._refresh_bind_lines()` | 1468 | The Bind button's lines: green along the top for its Bind Dir, white along the bottom for its NoBack, toward the way back (v108.161: the opposite of the green: left for a POS bind). |
-| `AxisPanel._dir_char()` | 1507 | '+' or '-' for the side of the axis value; None at centre. |
-| `AxisPanel._hys()` | 1511 | Hysteresis percentage used when leaving a band. |
-| `AxisPanel._min_hold_ms()` | 1515 | The profile's short guard for a Hold bind without a Min Hold of its own (60 ms). |
-| `AxisPanel._hold_ignore_max()` | 1524 | True when Hold binds keep holding beyond Max%. |
-| `AxisPanel._macro_runs()` | 1531 | The macro runs of this panel, keyed by bind index. |
-| `AxisPanel._macro_running()` | 1538 | True while the bind's macro is playing (never in a dry run). |
-| `AxisPanel._start_macro()` | 1545 | Play bind `idx`'s macro unless it is still playing. True when it started (a dry run plays nothing). |
-| `AxisPanel.stop_macros()` | 1563 | Stop playing macros (one bind's, or all) and release the keys they hold. |
-| `AxisPanel.set_macro()` | 1573 | The editor's Save: the bind's new steps. |
-| `AxisPanel._open_macro_editor()` | 1580 | Open the macro editor for a bind and store the saved steps. |
-| `AxisPanel._send_tap()` | 1591 | Press a combo and release it after its Tap Dwell (0-200 ms). |
-| `AxisPanel._taps()` | 1604 | The window's TapSender, shared by its axes (made by the first one that taps). |
-| `AxisPanel._dir_ok()` | 1616 | True when the axis value is on a side the bind's direction allows. |
-| `AxisPanel._reset_noback()` | 1624 | Forget the NoBack side and highest band reached. |
-| `AxisPanel._noback_bands()` | 1632 | (start, reached_at(magnitude)) for every mapped bind on this side. |
-| `AxisPanel._advance_noback()` | 1653 | Remember the highest mapped band reached during this excursion. |
-| `AxisPanel._side_has_noback()` | 1680 | True when a mapped bind has NoBack on this side. |
-| `AxisPanel._noback_blocks()` | 1684 | True when NoBack must keep a bind starting at ``start`` quiet. |
-| `AxisPanel._settle_ms()` | 1703 | A bind's Rebound time in ms (0: off). |
-| `AxisPanel._settle_used()` | 1708 | True when Rebound applies to the bind: a Tick, or NoBack on (on `side`, or on a side it has). |
-| `AxisPanel._band_start()` | 1714 | Where the bind starts: its Tick%, or its DZone% plus Min%. |
-| `AxisPanel._reset_settle()` | 1718 | Forget every bind's Rebound state. |
-| `AxisPanel._advance_settle()` | 1723 | Take a new sample for every bind's rebound settle guard; the binds to keep quiet now. |
-| `AxisPanel._pass_ms()` | 1767 | A bind's Pass Wait in ms (0: off). |
-| `AxisPanel._pass_used()` | 1772 | True when Pass Wait can apply to the bind: it has a Bind Dir and is not a Tick. |
-| `AxisPanel._pass_gate()` | 1776 | Whether bind `idx`, not running, may start now; its band is reached when `in_band`. |
-| `AxisPanel._bind_minimum()` | 1817 | Where a bind starts: its DZone% plus Min%, capped at 100. |
-| `AxisPanel._tick_threshold()` | 1822 | The Tick% at which a Tick bind fires. |
-| `AxisPanel._process_bind()` | 1829 | Run one bind's mode (Hold, taps, repeat, macro) for a new axis value. |
-| `AxisPanel.update_val()` | 1979 | Take a new axis value: update the display, NoBack and every bind. |
-| `AxisPanel.clear_keys()` | 2027 | Release held keys, stop macros and clear active states. |
-| `AxisPanel._pulse_bind_button()` | 2055 | Note that a bind's band is reached while no keys are being sent: its button blinks. |
-| `AxisPanel._show_band_blink()` | 2063 | Give a Bind button its blink's grey, or its own style back. |
-| `AxisPanel._update_band_blink()` | 2070 | After a tick: start the blink of the binds whose band is now reached, end it for the others. |
-| `AxisPanel._process_one()` | 2086 | Run one bind for a new axis value: Tick here, every other mode in _process_bind. |
-| `AxisPanel._load_selected_into_qb()` | 2123 | Show the selected bind in Quick Bind: Bind Dir, Mode, Play, Repeat and values. |
-| `AxisPanel._select_slot()` | 2147 | Select a bind (click on its Bind button) and show it in Quick Bind. |
-| `AxisPanel._qb_changed()` | 2155 | Store Bind Dir and Mode from Quick Bind into the selected bind. |
-| `AxisPanel._change_min()` | 2169 | Step the selected bind's Min% (Tick% in Tick mode), 0-100. |
-| `AxisPanel._apply_selected_mode_ui()` | 2185 | Show the Quick Bind controls the selected mode uses (Tick%, Play, Repeat). |
-| `AxisPanel._keep_tap_label_width()` | 2241 | Room for the wider of "Tap Dwell: 200ms" and "Min Hold: 500ms", so the − / + beside the line do not move when the Mode changes what the line shows (v108.187). |
-| `AxisPanel.get_config()` | 2255 | Profile data for the axis: dead zone, selection and six binds. |
-| `AxisPanel.set_config()` | 2291 | Load an axis's profile data into its six binds and refresh the panel. |
+| `bind_enabled()` | 57 | False for a bind switched off on its menu (v108.183): it keeps its settings and sends nothing. |
+| `bind_has_output()` | 62 | True when the bind has something to send: its macro in Macro mode, else its key. |
+| `own_style()` | 96 | `declarations` for the widget itself only: ".QPushButton { ... }". |
+| `_tick_dir_ok()` | 108 | True when the axis value is on a side the Tick bind's direction allows (not at centre). |
+| `_set_ghost()` | 119 | Grey out (or restore) a Quick Bind control that the mode does not use. |
+| `_covers()` | 185 | True when a bind with `direction` works on axis side `side` ("+" or "-"). |
+| `bind_noback_from()` | 190 | A loaded bind's (NoBack +, NoBack -). |
+| `noback_on()` | 207 | True when `bind` has NoBack on axis side `side` and works on that side. |
+| `fit_noback_to_direction()` | 221 | Keep NoBack on the side(s) the bind has (v108.161). |
+| `chosen_noback_sides()` | 243 | The axis sides with NoBack on that the bind works on. |
+| `noback_names()` | 248 | The bind's NoBack as its menu names it: the direction of the way back ("-" for a POS bind). |
+| `_read_dead_value()` | 253 | Per-bind dead zone from profile data, accepting older field names. |
+| `_status_ignored()` | 264 | Key-sending status messages are not shown. |
+| `clamp_hold_ms()` | 329 | A Min Hold in ms, 0 to 500 (`default` for one that is not a number). |
+| `hold_text()` | 337 | 'Min Hold: 175ms', the width of three digits. |
+| `clamp_tap_ms()` | 342 | A Tap Dwell in ms, 0 to 200 (`default` for one that is not a number). |
+| `tap_text()` | 350 | 'Tap Dwell: 45ms', the width of three digits. |
+| `give_tip()` | 355 | Set `widget`'s hover tip and keep it to restore after a Tick-mode note. |
+| `step_glyph_px()` | 368 | The pixel size of a − / + glyph in a button `side` pixels square. |
+| `step_buttons()` | 373 | The red − and green + buttons beside Min%, Max% and DZone. |
+| `AxisPanel.__init__()` | 404 | Create an axis panel with six binds and its Quick Bind editor. |
+| `AxisPanel.eventFilter()` | 474 | Re-align the bind rows after the panel is shown, moved or resized. |
+| `AxisPanel._align_bind_rows()` | 487 | Make the bind rows end where the Quick Bind Mode box ends. |
+| `AxisPanel._build_ui()` | 500 | Lay out the Bind buttons, comments and the Quick Bind editor. |
+| `AxisPanel._change_dead()` | 755 | Step the selected bind's DZone% up or down. |
+| `AxisPanel._change_tap()` | 763 | Step the selected bind's Tap Dwell (0-200 ms); in Hold mode, its Min Hold (0-500 ms). |
+| `AxisPanel._bind_hold_ms()` | 777 | A bind's Min Hold in ms (0: none of its own). |
+| `AxisPanel._held_ms()` | 782 | How long a Hold bind's key has been down, in ms. |
+| `AxisPanel._hold_kept()` | 787 | True while a Hold bind's own Min Hold still keeps its key down (v108.187). |
+| `AxisPanel._bind_tap_ms()` | 792 | A bind's Tap Dwell (the profile's when it has none). |
+| `AxisPanel._profile_tap_ms()` | 796 | The profile's Tap Dwell: the one a bind without its own gets. |
+| `AxisPanel._change_max()` | 800 | Step the selected bind's Max% (0-100). |
+| `AxisPanel._refresh_slot_btn()` | 811 | Update a Bind button's label, colours and Bind Dir/NoBack lines. |
+| `AxisPanel._slot_style()` | 876 | The Bind button's stylesheet: selected, bound or empty. |
+| `AxisPanel._on_qb_play_change()` | 888 | Store the Macro Play choice (Once or Repeat). |
+| `AxisPanel._sync_mode_groups()` | 897 | Show the Play row for Macro, and the repeat row for Press/Repeat or a repeating macro. |
+| `AxisPanel._on_qb_repeat_change()` | 909 | Store the Repeat every (ms) choice. |
+| `AxisPanel._refresh_repeat_note()` | 918 | v108.167: say so when the Tap Dwell makes Press/Repeat tap less often than Repeat every. |
+| `AxisPanel._open_picker_for()` | 938 | Double-click: open the key picker, or the macro editor in Macro mode. |
+| `AxisPanel.reset_axis()` | 960 | Clear every bind of the axis back to the defaults. |
+| `AxisPanel._on_comment_change()` | 1000 | Store a bind's comment as it is typed. |
+| `AxisPanel._edited()` | 1004 | v108.171: the profile was changed here; in Auto Load the window offers Manual On. |
+| `AxisPanel._starts_action()` | 1028 | True when `kind` starts what bind `idx` does (a press, a tap, a macro; a Release-only release). |
+| `AxisPanel._record()` | 1034 | Axis history: note what bind `idx` just did (when recording); in a dry run, as not sent. |
+| `AxisPanel._send_combo()` | 1049 | Press or release a bind's combo (nothing in a dry run). |
+| `AxisPanel._keep_dry_states()` | 1054 | Output allowed: the dry run starts from the binds' own states when output goes off. |
+| `AxisPanel._copy_run()` | 1058 | Run every bind on copies of `states`, sending nothing; returns the copies' new states. |
+| `AxisPanel._dry_run()` | 1071 | Output off: run every bind on a copy of its state, sending nothing, recording what it would send. |
+| `AxisPanel._mark_noback_holds()` | 1075 | Run the binds without NoBack (on copies); mark each that would have started but did not. |
+| `AxisPanel.contextMenuEvent()` | 1093 | Right-click the panel (its border or an empty spot): Axis History… for this axis. |
+| `AxisPanel._show_value()` | 1107 | The axis name and its value, in the panel's border. |
+| `AxisPanel._reset_and_blink()` | 1111 | Flash the panel border amber to confirm, then reset the axis. |
+| `AxisPanel._is_top_axis()` | 1124 | True when this axis is the one moved the most just now (v108.184). |
+| `AxisPanel._toggle_motion_flash()` | 1128 | Blink the panel border while the axis moves and no keys are being sent. |
+| `AxisPanel._stop_motion_flash()` | 1146 | Stop the motion blink and restore the border (and the Bind buttons blinking with it). |
+| `AxisPanel._show_bind_menu()` | 1155 | Right-click on a Bind button: NoBack and Edit macro for the bind, Reset for the axis. |
+| `AxisPanel._bind_menu_position()` | 1330 | Where Bind button `idx`'s menu opens: its left edge at the button's right edge, level with its top. |
+| `AxisPanel._set_bind_noback()` | 1338 | Turn NoBack on or off for one bind, for the way back from axis side `side`. |
+| `AxisPanel._set_bind_enabled()` | 1346 | Switch a bind on or off (v108.183). Off, it lets go of its key and stops its macro at once. |
+| `AxisPanel._stop_bind()` | 1359 | Stop what a bind is doing: release its held key, stop its macro. |
+| `AxisPanel._bind_name()` | 1371 | A bind's name for messages: "Z Bind #2". |
+| `AxisPanel._say()` | 1375 | Show a short message in the window's status bar (nothing without one). |
+| `AxisPanel._copy_bind()` | 1382 | Copy a bind's settings and its comment (v108.181). |
+| `AxisPanel._paste_bind()` | 1387 | Replace a bind's settings and its comment with the copied bind's (v108.181). |
+| `AxisPanel._undo_paste()` | 1402 | Put the bind the last paste went into back as it was (v108.182). It may be another axis's. |
+| `AxisPanel._put_bind()` | 1416 | Give a bind these settings and this comment (a paste, or its undo). |
+| `AxisPanel._set_bind_settle()` | 1455 | Set one bind's Rebound time (0: off). |
+| `AxisPanel._set_bind_pass()` | 1462 | Set one bind's Pass Wait (0: off); v108.211. |
+| `AxisPanel._refresh_bind_lines()` | 1469 | The Bind button's lines: green along the top for its Bind Dir, white along the bottom for its NoBack, toward the way back (v108.161: the opposite of the green: left for a POS bind). |
+| `AxisPanel._dir_char()` | 1508 | '+' or '-' for the side of the axis value; None at centre. |
+| `AxisPanel._hys()` | 1512 | Hysteresis percentage used when leaving a band. |
+| `AxisPanel._min_hold_ms()` | 1516 | The profile's short guard for a Hold bind without a Min Hold of its own (60 ms). |
+| `AxisPanel._hold_ignore_max()` | 1525 | True when Hold binds keep holding beyond Max%. |
+| `AxisPanel._macro_runs()` | 1532 | The macro runs of this panel, keyed by bind index. |
+| `AxisPanel._macro_running()` | 1539 | True while the bind's macro is playing (never in a dry run). |
+| `AxisPanel._start_macro()` | 1546 | Play bind `idx`'s macro unless it is still playing. True when it started (a dry run plays nothing). |
+| `AxisPanel.stop_macros()` | 1564 | Stop playing macros (one bind's, or all) and release the keys they hold. |
+| `AxisPanel.set_macro()` | 1574 | The editor's Save: the bind's new steps. |
+| `AxisPanel._open_macro_editor()` | 1581 | Open the macro editor for a bind and store the saved steps. |
+| `AxisPanel._send_tap()` | 1592 | Press a combo and release it after its Tap Dwell (0-200 ms). |
+| `AxisPanel._taps()` | 1605 | The window's TapSender, shared by its axes (made by the first one that taps). |
+| `AxisPanel._dir_ok()` | 1617 | True when the axis value is on a side the bind's direction allows. |
+| `AxisPanel._reset_noback()` | 1625 | Forget the NoBack side and highest band reached. |
+| `AxisPanel._noback_bands()` | 1633 | (start, reached_at(magnitude)) for every mapped bind on this side. |
+| `AxisPanel._advance_noback()` | 1654 | Remember the highest mapped band reached during this excursion. |
+| `AxisPanel._side_has_noback()` | 1681 | True when a mapped bind has NoBack on this side. |
+| `AxisPanel._noback_blocks()` | 1685 | True when NoBack must keep a bind starting at ``start`` quiet. |
+| `AxisPanel._settle_ms()` | 1704 | A bind's Rebound time in ms (0: off). |
+| `AxisPanel._settle_used()` | 1709 | True when Rebound applies to the bind: a Tick, or NoBack on (on `side`, or on a side it has). |
+| `AxisPanel._band_start()` | 1715 | Where the bind starts: its Tick%, or its DZone% plus Min%. |
+| `AxisPanel._reset_settle()` | 1719 | Forget every bind's Rebound state. |
+| `AxisPanel._advance_settle()` | 1724 | Take a new sample for every bind's rebound settle guard; the binds to keep quiet now. |
+| `AxisPanel._pass_ms()` | 1768 | A bind's Pass Wait in ms (0: off). |
+| `AxisPanel._pass_used()` | 1773 | True when Pass Wait can apply to the bind: it has a Bind Dir and is not a Tick. |
+| `AxisPanel._pass_gate()` | 1777 | Whether bind `idx`, not running, may start now; its band is reached when `in_band`. |
+| `AxisPanel._bind_minimum()` | 1818 | Where a bind starts: its DZone% plus Min%, capped at 100. |
+| `AxisPanel._tick_threshold()` | 1823 | The Tick% at which a Tick bind fires. |
+| `AxisPanel._process_bind()` | 1830 | Run one bind's mode (Hold, taps, repeat, macro) for a new axis value. |
+| `AxisPanel.update_val()` | 1980 | Take a new axis value: update the display, NoBack and every bind. |
+| `AxisPanel.clear_keys()` | 2028 | Release held keys, stop macros and clear active states. |
+| `AxisPanel._pulse_bind_button()` | 2056 | Note that a bind's band is reached while no keys are being sent: its button blinks. |
+| `AxisPanel._show_band_blink()` | 2064 | Give a Bind button its blink's grey, or its own style back. |
+| `AxisPanel._update_band_blink()` | 2071 | After a tick: start the blink of the binds whose band is now reached, end it for the others. |
+| `AxisPanel._process_one()` | 2087 | Run one bind for a new axis value: Tick here, every other mode in _process_bind. |
+| `AxisPanel._load_selected_into_qb()` | 2124 | Show the selected bind in Quick Bind: Bind Dir, Mode, Play, Repeat and values. |
+| `AxisPanel._select_slot()` | 2148 | Select a bind (click on its Bind button) and show it in Quick Bind. |
+| `AxisPanel._qb_changed()` | 2156 | Store Bind Dir and Mode from Quick Bind into the selected bind. |
+| `AxisPanel._change_min()` | 2170 | Step the selected bind's Min% (Tick% in Tick mode), 0-100. |
+| `AxisPanel._apply_selected_mode_ui()` | 2186 | Show the Quick Bind controls the selected mode uses (Tick%, Play, Repeat). |
+| `AxisPanel._keep_tap_label_width()` | 2242 | Room for the wider of "Tap Dwell: 200ms" and "Min Hold: 500ms", so the − / + beside the line do not move when the Mode changes what the line shows (v108.187). |
+| `AxisPanel.get_config()` | 2256 | Profile data for the axis: dead zone, selection and six binds. |
+| `AxisPanel.set_config()` | 2292 | Load an axis's profile data into its six binds and refresh the panel. |
 
 </div>
 
@@ -1812,6 +1823,16 @@ The inventory lists every **top-level function and class method** of the `spnav_
 
 </div>
 
+#### `new_profile.py` — 1 function
+
+<div class="functions">
+
+| Function / method                 | Line | Purpose                                                    |
+|-----------------------------------|-----:|------------------------------------------------------------|
+| `empty_profile()` | 10 | Profile data with nothing set: no binds, no Button 1/2 keys or comments, no target, no note, images or game settings, and the profile-wide values at their defaults. |
+
+</div>
+
 #### `pass_wait.py` — 2 functions
 
 <div class="functions">
@@ -2113,19 +2134,20 @@ The inventory lists every **top-level function and class method** of the `spnav_
 
 </div>
 
-#### `ui/save_reload_dialog.py` — 7 functions
+#### `ui/save_reload_dialog.py` — 8 functions
 
 <div class="functions">
 
 | Function / method                 | Line | Purpose                                                    |
 |-----------------------------------|-----:|------------------------------------------------------------|
-| `profile_stem()` | 22 | The typed name without the spaces around it or a ".json" ending. |
-| `name_problem()` | 30 | Why `stem` cannot name a profile file, or "" when it can. |
-| `SaveReloadDialog.__init__()` | 48 | Build the prompt for saving to `path` (the name can be changed). |
-| `SaveReloadDialog.chosen_path()` | 95 | The file to save and reload, or None while the name cannot be used. |
-| `SaveReloadDialog.is_new_name()` | 102 | True when the name differs from the loaded profile's. |
-| `SaveReloadDialog._update()` | 106 | Say what Save/Reload will do with the name typed; disable it for a name that cannot be used. |
-| `ask_save_reload_path()` | 132 | Show the prompt for `path`; the file to save and reload, or None when cancelled. |
+| `profile_stem()` | 28 | The typed name without the spaces around it or a ".json" ending. |
+| `name_problem()` | 36 | Why `stem` cannot name a profile file, or "" when it can. |
+| `SaveReloadDialog.__init__()` | 54 | Build the prompt for saving to `path` (the name can be changed). |
+| `SaveReloadDialog._choose()` | 125 | A button was pressed: remember which, and close the prompt. |
+| `SaveReloadDialog.chosen_path()` | 130 | The file named, or None while the name cannot be used. |
+| `SaveReloadDialog.is_new_name()` | 137 | True when the name differs from the loaded profile's. |
+| `SaveReloadDialog._update()` | 141 | Say what each button will do with the name typed; disable those that cannot use it. |
+| `ask_save_reload()` | 189 | Show the prompt for `path`: (RELOAD, COPY or NEW, the file named), or None when cancelled. |
 
 </div>
 
@@ -2269,6 +2291,7 @@ Verified by the automated tests for this version (simulated Windows, Qt and devi
 - [x] Each axis's six comment fields line up with their Bind buttons.
 - [x] Delete Linked Program asks first, then unlinks, saves and reloads.
 - [x] Save/Reload with a new name saves a new profile, loads it and keeps the old file; settings-file names are refused.
+- [x] Save a Copy (v108.221) writes the settings under a new name and keeps the loaded profile loaded, Auto-Profiles and the last-used file unchanged; over a profile already there it backs that one up first. New Profile writes an empty profile under a name no profile has, and loads it; the LED and Auto Load / Manual On / Off stay.
 - [x] Axis History records samples, keys and NoBack holds, shows several axes (separate or on one graph), exports a CSV and a chart report, and stops when unchecked.
 - [x] Min Hold keeps a Hold bind's key down for its time (a flick, NoBack letting go), lets go at once when output goes off, and is saved per bind; Axis History records how long each key was held.
 - [x] A profile's note is saved in its file; an important note flashes the profile name until it has been opened, then the name stays red, at later loads and at the next start too; a note whose text changed flashes again.
@@ -2304,6 +2327,7 @@ Still to check on the running Windows build:
 - [ ] Button 1 freezing Axis History from inside the game.
 - [ ] The profile name's red and white flash, its steady red, the note's dialog, and no flash at the next start once the note has been opened.
 - [ ] Keys to a game run as administrator, with Windows' prompt at start allowed and declined.
+- [ ] Save/Reload's prompt on Windows: the three lines under the name, Save a Copy and New Profile greyed out until a new name is typed, the buttons not cut off at each Display size.
 - [ ] The taskbar button's right-click menu (Restore / Exit SpaceNavigator Mapper) in the EXE and from source, pinned and not pinned.
 - [ ] The editor's size and Positions Saved on both monitors at their Windows scale settings, including a sign-in start in the tray and a monitor connected while the Mapper runs.
 - [ ] The EXE built by `BUILD_EXE_WINDOWS.bat` on a PC without Python.

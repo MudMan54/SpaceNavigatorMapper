@@ -180,7 +180,11 @@ it, and `BUILD_EXE_WINDOWS.bat` installs PyQt6 for the build.
   front, even from the tray.
 - **Save/Reload** asks first, showing the file name. Keep it to save over the
   profile, or type a new name: the settings are saved as a new profile, which
-  is then loaded; the old file stays as it is.
+  is then loaded; the old file stays as it is. With a new name the prompt also
+  offers **Save a Copy** (the settings saved under that name while the loaded
+  profile stays loaded; the copy is not listed in Auto-Profiles until it is
+  loaded) and **New Profile** (an empty profile saved under that name and
+  loaded: no binds, Button 1/2 keys, target or note).
 - **Axis History** (Options): records the last 10 seconds of every axis, the
   keys its binds send (with how long each was held) and where NoBack or
   Rebound held one back, and shows them as a graph with each bind's start
@@ -341,7 +345,8 @@ spnav_mapper/
   image_zoom.py             the viewer's zoom and pan (no Qt)
   win32.py                  windows, processes, program names, target filter
   auto_profiles.py          Auto-Profiles rules (no Qt)
-  backups.py                save with backup, restore
+  backups.py                save with backup, write a copy, restore
+  new_profile.py            an empty profile for New Profile (no Qt)
   display_preferences.py    interface size, Windows auto-start
   restart.py                restart after a Display change
   single_instance.py        one copy at a time; a second launch shows the running copy
@@ -350,7 +355,7 @@ spnav_mapper/
     axis_panel.py           one axis: six binds, Quick Bind, NoBack per bind, Tick
     targets.py              target list and picker
     profiles.py             load / save / save-as / backups
-    save_reload_dialog.py   Save/Reload's prompt, with the file name editable
+    save_reload_dialog.py   Save/Reload's prompt: the file name, Save/Reload, Save a Copy, New Profile
     axis_history_window.py  the Axis History window (several axes), its graphs and Options switch;
                             attached to the editor; Export
     profile_note_dialog.py  the profile's note: its dialog, the profile name's flash, Options > Profile Note…

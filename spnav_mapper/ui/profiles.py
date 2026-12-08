@@ -1,4 +1,4 @@
-"""Profile files: new, load, save, save-as, backups (ProfilesMixin).
+"""Profile files: new, load, save, save-as, save a copy, backups (ProfilesMixin).
 
 Every public action refreshes the window title and tray tooltip afterwards,
 whichever way the action ends; the work itself is in the ``_..._impl``
@@ -11,16 +11,17 @@ import os
 from PyQt6.QtWidgets import QFileDialog, QMessageBox
 
 from ..auto_profiles import link_profile_to_program, unlink_profile_from_program
-from ..backups import restore_backup, save_with_backup
+from ..backups import restore_backup, save_with_backup, write_profile
 from ..game_files import clean_backup
 from ..game_settings import clean_capture
 from ..keyboard_io import combo_to_text
+from ..new_profile import empty_profile
 from ..paths import BACKUP_DIR, CONFIG_DIR, LAST_CONFIG_FILE, LAST_PATH_FILE, moved
 from ..profile_note import put_note, without_note_images
 from ..settings import AXES, REVISION_DATE, VERSION, ensure_dir
 from ..win32 import best_program_name, version_info_strings
 from .profile_note_dialog import note_loaded, take_note_from_profile
-from .save_reload_dialog import ask_save_reload_path
+from .save_reload_dialog import COPY, NEW, ask_save_reload
 from .widgets import _auto_mode_from_config
 from .window_chrome import refresh_title
 
@@ -66,12 +67,18 @@ class ProfilesMixin:
 
         v108.142: nothing is saved or reloaded unless confirmed. v108.148: a
         new name saves a new profile and loads it; the old file is kept.
+        v108.221: the prompt's Save a Copy and New Profile (see save_copy / new_profile).
         """
         current, _fallback = self._quick_save_destination()
-        path = ask_save_reload_path(self, current)
-        if not path:
+        choice = ask_save_reload(self, current)
+        if not choice:
             self.statusBar().showMessage("Save/Reload cancelled", 2000)
             return False
+        action, path = choice
+        if action == COPY:
+            return self.save_copy(path)
+        if action == NEW:
+            return self.new_profile(path)
         try:
             saved = self.save_config_quick(path)
             if not saved:
@@ -87,6 +94,61 @@ class ProfilesMixin:
         except Exception as exc:
             self.statusBar().showMessage(f"✖ Save/Reload failed: {exc}", 5000)
             return False
+
+    def save_copy(self, path):
+        """Save a Copy (v108.221): write the current settings to `path` and stay on the loaded profile.
+
+        Nothing else changes: the loaded profile, where Save/Reload saves next,
+        last_config.json and Auto-Profiles (which lists the copy once it is
+        loaded). A file already at `path` goes to the backups folder first.
+        """
+        name = os.path.basename(path)
+        try:
+            backup = write_profile(path, self._profile_data(), BACKUP_DIR)
+        except OSError as exc:
+            self.statusBar().showMessage(f"✖ Save a Copy failed: {exc}", 5000)
+            return False
+        stays = (
+            f"{os.path.basename(self.profile_path)} stays loaded"
+            if self.profile_path
+            else "the settings shown stay as they are"
+        )
+        replaced = "; its previous contents are in the backups folder" if backup else ""
+        self.statusBar().showMessage(f"✔ Copy saved as {name}{replaced}; {stays}", 5000)
+        return True
+
+    def new_profile(self, path):
+        """New Profile (v108.221): write an empty profile to `path` (a new name) and load it.
+
+        The file is written before anything in the window changes, so a failed
+        write leaves the loaded profile as it was.
+        """
+        name = os.path.basename(path)
+        if os.path.exists(path):  # the prompt only offers New Profile for a new name
+            self.statusBar().showMessage(f"✖ {name} already exists; New Profile needs a new name.", 5000)
+            return False
+        cfg = empty_profile(
+            VERSION, self._get_auto_select_mode(), self.auto_chk.isChecked(), self.led_chk.isChecked()
+        )
+        try:
+            write_profile(path, cfg, BACKUP_DIR)
+        except OSError as exc:
+            self.statusBar().showMessage(f"✖ New Profile failed: {exc}", 5000)
+            return False
+        self.release_all_keys()
+        if not self._load_config_from_path(path):
+            return False
+        try:
+            with open(LAST_PATH_FILE, "w", encoding="utf-8") as stream:  # as Save/Reload with a new name
+                stream.write(path)
+        except OSError:
+            pass  # the profile is loaded; only the next start's choice of file is missed
+        if self.combo.count() and self.combo.itemData(0) is None:  # the target list shows [None] now
+            self.combo.blockSignals(True)
+            self.combo.setCurrentIndex(0)
+            self.combo.blockSignals(False)
+        self.statusBar().showMessage(f"✔ New profile {name}: empty, saved and loaded", 5000)
+        return True
 
     def remove_linked_program(self):
         """Remove the program linked to the loaded profile, then save and reload it (v108.145).

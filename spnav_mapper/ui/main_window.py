@@ -23,6 +23,7 @@ from PyQt6.QtWidgets import QApplication, QComboBox, QHBoxLayout, QLabel, QMainW
 
 from ..devices import SpaceNavigator
 from ..keyboard_io import send_combo
+from ..new_profile import PROFILE_DEFAULTS
 from ..paths import CONFIG_DIR, LAST_PATH_FILE, moved
 from ..settings import (
     AXES,
@@ -234,10 +235,10 @@ class MainWindow(ProfilesMixin, TargetsMixin, AutoProfilesMixin, WindowChromeMix
         self._buttons_prev = 0
         self._hw_btn_active = {1: False, 2: False}
         self.quick_key1 = self.quick_key2 = None  # Button 1 / Button 2 combos
-        self.hys_pct = 3
-        self.min_hold_ms = 60
-        self.hold_ignore_max = True
-        self.tap_down_ms = 45
+        self.hys_pct = PROFILE_DEFAULTS["hys_pct"]
+        self.min_hold_ms = PROFILE_DEFAULTS["min_hold_ms"]
+        self.hold_ignore_max = PROFILE_DEFAULTS["hold_ignore_max"]
+        self.tap_down_ms = PROFILE_DEFAULTS["tap_down_ms"]
 
         cw = QWidget()
         root = QVBoxLayout(cw)

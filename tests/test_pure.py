@@ -219,6 +219,41 @@ def test_save_with_backup_and_restore(tmp_path):
         backups.restore_backup(bad, tmp_path)
 
 
+def test_write_profile_backs_up_only_a_file_it_replaces(tmp_path):
+    # v108.221: Save a Copy and New Profile; a new file is not backed up (nothing was replaced).
+    copy = tmp_path / "game copy.json"
+    backup_dir = tmp_path / "backups"
+    assert backups.write_profile(copy, {"axes": {}, "n": 1}, backup_dir) is None
+    assert json.loads(copy.read_text(encoding="utf-8"))["n"] == 1
+    assert not backup_dir.exists()
+    kept = backups.write_profile(copy, {"axes": {}, "n": 2}, backup_dir)
+    assert json.loads(kept.read_text(encoding="utf-8"))["n"] == 1
+    assert json.loads(copy.read_text(encoding="utf-8"))["n"] == 2
+    assert kept.name.startswith("game copy_") and not list(tmp_path.glob(".spnav-*"))
+
+
+def test_empty_profile_keeps_only_how_the_mapper_is_used():
+    from spnav_mapper.new_profile import PROFILE_DEFAULTS, empty_profile
+    from spnav_mapper.settings import AXES
+
+    cfg = empty_profile("v9", "Auto Load", True, True)
+    assert list(cfg["axes"]) == AXES
+    assert all(axis == {"dead": 5, "selected": 0, "binds": []} for axis in cfg["axes"].values())
+    assert cfg["axes"]["X"] is not cfg["axes"]["Y"]
+    assert [cfg[k] for k in ("target", "quick_key1", "quick_key2", "comment1", "comment2")] == [None] * 3 + [
+        ""
+    ] * 2
+    assert cfg["target_exe"] == cfg["target_app_name"] == ""
+    assert "note" not in cfg and "capture" not in cfg and "game_files" not in cfg
+    assert {k: cfg[k] for k in PROFILE_DEFAULTS} == PROFILE_DEFAULTS
+    assert (cfg["auto_select_mode"], cfg["auto_mode"], cfg["led_on"], cfg["version"]) == (
+        "Auto Load",
+        True,
+        True,
+        "v9",
+    )
+
+
 # --- Window placement records ----------------------------------------------------------------
 def test_read_views_understands_every_layout():
     assert window_placement.read_views({"views": {"compact": {"x": 1}, "junk": {}}}) == {"compact": {"x": 1}}

@@ -36,9 +36,33 @@ def save_with_backup(path, config, directory):
     A backup failure aborts the save. Backups are never pruned automatically.
     """
     path = Path(path)
-    data = json.dumps(config, indent=2, ensure_ascii=False).encode('utf-8')
+    data = _profile_bytes(config)
     previous = path.read_bytes() if path.exists() else data
     backup = _snapshot(directory, path.stem, previous)
+    _replace(path, data)
+    return backup
+
+
+def write_profile(path, config, directory):
+    """Write a profile that is not the loaded one (v108.221: Save a Copy, New Profile).
+
+    A file already there is backed up first, as with every save; a new file
+    gets no backup, since nothing is replaced. Returns the backup, or None.
+    """
+    path = Path(path)
+    if path.exists():
+        return save_with_backup(path, config, directory)
+    _replace(path, _profile_bytes(config))
+    return None
+
+
+def _profile_bytes(config):
+    """A profile as the bytes written to its file."""
+    return json.dumps(config, indent=2, ensure_ascii=False).encode('utf-8')
+
+
+def _replace(path, data):
+    """Put `data` in `path` at once: written beside it first, then moved over it."""
     temporary = None
     try:
         with tempfile.NamedTemporaryFile(
@@ -52,7 +76,6 @@ def save_with_backup(path, config, directory):
     finally:
         if temporary is not None:
             temporary.unlink(missing_ok=True)
-    return backup
 
 
 def list_backups(directory):

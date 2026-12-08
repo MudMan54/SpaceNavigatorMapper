@@ -413,6 +413,8 @@ def probe(win):
         out["v190"] = json.loads(json.dumps(win._v190, default=repr))
     if getattr(win, "_v203", None):
         out["v203"] = json.loads(json.dumps(win._v203, default=repr))
+    if getattr(win, "_v221", None):
+        out["v221"] = json.loads(json.dumps(win._v221, default=repr))
     if hasattr(win, "profile_note"):  # v108.187: the profile's note and the profile name's colour
         tray = getattr(win, "_tray", None)
         out["note"] = {
@@ -797,6 +799,113 @@ def v203(W):
 
     step("saves and loads: each in its folder", saves)
     step("exit", lambda: find_action(W(), "Options", "Exit SpaceNavigator Mapper").trigger(), 500)
+
+
+def v221(W):
+    """v108.221: the Save/Reload prompt's Save a Copy and New Profile."""
+    from fakeqt import QPushButton, find_widget
+
+    W()._v221 = {}
+
+    def read(name):
+        with open(CFG + "/" + name, encoding="utf-8") as stream:
+            return json.load(stream)
+
+    def prompt(name=None, button=None):
+        """Click the editor's Save/Reload, type `name`, then press `button` ("Save/Reload",
+        "Save a Copy" or "New Profile"), or Cancel when None."""
+        dialogs = sys.modules["spnav_mapper.ui.save_reload_dialog"].SaveReloadDialog
+        seen = W()._v221["prompt"] = {}
+
+        def exec_(dialog):
+            if name is not None:
+                dialog.name_edit.setText(name)
+            buttons = [b for b in dialog.findChildren(QPushButton)]
+            seen.update(
+                name=dialog.name_edit.text(),
+                note=dialog.note.text().splitlines(),
+                buttons=[b.text() for b in buttons],
+                enabled={b.text(): b.isEnabled() for b in buttons},
+                fonts=sorted({round(w.font().pointSizeF(), 2) for w in buttons}),
+            )
+            if button is None:
+                return 0
+            next(b for b in buttons if b.text() == button).click()
+            return dialog.result()
+
+        saved_exec = dialogs.exec
+        dialogs.exec = exec_
+        try:
+            find_widget(W().centralWidget(), QPushButton, text="Save/Reload").click()
+        finally:
+            dialogs.exec = saved_exec
+
+    def window_state():
+        win = W()
+        return {
+            "loaded": named(win.profile_path or ""),
+            "combos": sorted({str(b["combo"]) for a in win.axes.values() for b in a.binds}),
+            "comments": [win.comment1.text(), win.comment2.text()],
+            "buttons": [win.quick_key1, win.quick_key2],
+            "note": win.profile_note,
+            "target": [win.target_hwnd, win.target_exe_path, win.combo.currentText()],
+            "led": win.led_chk.isChecked(),
+            "mode": win._get_auto_select_mode(),
+            "last path": named(open(CFG + "/last_path.txt", encoding="utf-8").read()),
+        }
+
+    def loaded():
+        W()._load_config_from_path(CFG + "/game.json")
+        W().comment2.setText("Changed here")
+        W().profile_note = "Game note"
+        W()._v221["window"] = window_state()
+        W()._v221["game"] = read("game.json")
+
+    step("v221: game.json loaded and changed", loaded, 200)
+    step("v221: the loaded name: no copy, no new profile", lambda: prompt(), 300)
+
+    def copy(name):
+        prompt(name, "Save a Copy")
+        W()._v221["window"] = window_state()
+        W()._v221["copy"] = read(name + ".json")
+
+    step("v221: save a copy", lambda: copy("game copy"), 300)
+
+    def copy_again():
+        W().comment2.setText("Changed twice")
+        copy("game copy")
+
+    step("v221: save a copy over the copy", copy_again, 300)
+    step("v221: new profile refused for a name in use", lambda: prompt("notes"), 300)
+
+    def program_copy():
+        W()._load_config_from_path(CFG + "/notes.json")  # its target: notes.exe, in Auto-Profiles
+        W()._v221["rules before"] = read("auto_profiles.json")
+        copy("notes copy")
+        W()._v221["rules after"] = read("auto_profiles.json")
+
+    step("v221: a copy is not put in Auto-Profiles", program_copy, 300)
+
+    def new():
+        prompt("blank", "New Profile")
+        W()._v221["window"] = window_state()
+        W()._v221["blank"] = read("blank.json")
+        W()._v221["game now"] = read("game.json")
+
+    step("v221: new profile", new, 300)
+
+    def save_new():
+        prompt(None, "Save/Reload")
+        W()._v221["window"] = window_state()
+        W()._v221["blank"] = read("blank.json")
+
+    step("v221: save/reload the new profile", save_new, 300)
+
+    def game_again():
+        W()._load_config_from_path(CFG + "/game.json")
+        W()._v221["window"] = window_state()
+
+    step("v221: game.json loaded again", game_again, 200)
 
 
 def v190(W):
@@ -1982,6 +2091,8 @@ def session(app):
         return v190(W)
     if SCRIPT == "v203":
         return v203(W)
+    if SCRIPT == "v221":
+        return v221(W)
     if SCRIPT == "tray":
         step(
             "restore from login tray",

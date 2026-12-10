@@ -1,7 +1,7 @@
 # SpaceNavigator Mapper — Full Editor README
 
 **Application:** SpaceNavigator Mapper (Windows / PyQt6)  
-**Version:** v108.221 (12/08/2026)  
+**Version:** v1.0.0 (12/10/2026)  
 **GitHub:** <https://github.com/MudMan54/SpaceNavigatorMapper>  
 **Purpose:** Map a 3Dconnexion SpaceNavigator's six motion axes and two hardware buttons to keyboard inputs.  
 **Interface covered:** the Full Editor, the application's only interface. Compact Mode was removed in v108.137.  
@@ -9,6 +9,8 @@
 **Code by:** Don Muddiman, ChatGPT and Claude
 
 > **Documentation basis and version note:** This edition updates the earlier Full Editor README (written from the v71.21 source) to the current source (the version above): the `spnav_mapper` package, which is also built into the single-file edition and the EXE. Everything below was checked against that source and its automated tests, which run the whole application against simulated Qt, Windows and HID layers. Only the original SpaceNavigator has been tested with real hardware. This README documents features and function responsibilities; it does not certify that every code path is bug-free. The release history of every version is in `CHANGELOG.md`.
+>
+> **Version 1.0.0** (December 2026) is the first public version; it has the features of development build v108.221. The v108.x numbers throughout this manual ("from v108.204", "before v108.177") are that development history; from 1.0.0 on, versions have three parts (1.0.1 for fixes, 1.1.0 for new features).
 >
 > **Main additions since the v71.21 edition:** six binds per axis (36 motion binds); Tick and Macro modes; NoBack per bind, chosen by right-clicking a Bind button; green Bind Dir and white NoBack lines on the Bind buttons; the axis name and value in each panel's border (the Reset button moved to the right-click menu); Auto Load / Manual On / Off; Auto-Profiles; Save/Reload with a confirm prompt whose file name can be changed; Load Backup; Delete Linked Program; Display sizes and Positions Saved; the system tray and its Profiles menu; one running copy; the EXE build; and this README, as a PDF or in a window, from a right-click on the title.
 
@@ -414,7 +416,7 @@ The editor's title bar has no maximize button; a maximize from the keyboard (Win
 
 <!-- BEGIN FUNCTION REFERENCE: written by tools/build_readme_pdf.py -->
 
-The inventory lists every **top-level function and class method** of the `spnav_mapper` package of v108.221, with its source line and purpose (the first line of its docstring). It is written by `tools/build_readme_pdf.py` from the source, so it stays complete when the code changes. An underscore prefix means an internal helper or event handler; it does not imply a user-visible control. Nested callbacks are not listed. Line numbers refer to v108.221 and change in later releases.
+The inventory lists every **top-level function and class method** of the `spnav_mapper` package of v1.0.0, with its source line and purpose (the first line of its docstring). It is written by `tools/build_readme_pdf.py` from the source, so it stays complete when the code changes. An underscore prefix means an internal helper or event handler; it does not imply a user-visible control. Nested callbacks are not listed. Line numbers refer to v1.0.0 and change in later releases.
 
 **1256 functions and methods in 65 modules.**
 
@@ -528,18 +530,18 @@ The inventory lists every **top-level function and class method** of the `spnav_
 | `is_restore_message()` | 50 | True for the message a second launch posts to restore the window. |
 | `exit_message_id()` | 56 | The registered "exit" message (0 when it cannot be registered). |
 | `is_exit_message()` | 67 | True for the message a launch with --exit posts to the running copy. |
-| `version_number()` | 79 | 108168 for "v108.168"; 0 when it cannot be read. |
-| `version_text()` | 89 | "v108.168" for 108168; "" for 0 (a copy from before v108.168, which does not say). |
-| `_user32_for_windows()` | 95 | user32 with the argument types the window search and messages need. |
-| `find_running_windows()` | 115 | [(hwnd, pid, version number)] of the running Mapper's Qt windows (0: it does not say). |
-| `running_version()` | 151 | The running copy's version number (0: from before v108.168, which does not say). |
-| `post_to_windows()` | 156 | Post `message` to the running Mapper's windows; True when one took it. |
-| `_restore_existing_window()` | 172 | Ask the already-running mapper to show itself (or, with the exit message, to exit). |
-| `accept_messages_from_lower()` | 184 | v108.174: let a start that is not administrator reach this window when it is. |
-| `mark_window_version()` | 210 | Mark the running copy's window with its version (see VERSION_PROP); True when done. |
-| `unmark_window_version()` | 221 | Remove the version mark before the window goes, as Windows asks. |
-| `acquire_single_instance()` | 232 | Claim the single-instance mutex, or ask the running copy to come forward. |
-| `_ask_running_copy()` | 270 | The lock is taken: ask the running copy to show itself (or to exit); True when asked. |
+| `version_number()` | 83 | 1000000 for "v1.0.0", 1002003 for "v1.2.3", 108168 for "v108.168"; 0 when it cannot be read. |
+| `version_text()` | 102 | "v1.2.3" for 1002003, "v108.168" for 108168; "" for 0 (a copy from before v108.168, which does not say). |
+| `_user32_for_windows()` | 110 | user32 with the argument types the window search and messages need. |
+| `find_running_windows()` | 130 | [(hwnd, pid, version number)] of the running Mapper's Qt windows (0: it does not say). |
+| `running_version()` | 166 | The running copy's version number (0: from before v108.168, which does not say). |
+| `post_to_windows()` | 171 | Post `message` to the running Mapper's windows; True when one took it. |
+| `_restore_existing_window()` | 187 | Ask the already-running mapper to show itself (or, with the exit message, to exit). |
+| `accept_messages_from_lower()` | 199 | v108.174: let a start that is not administrator reach this window when it is. |
+| `mark_window_version()` | 225 | Mark the running copy's window with its version (see VERSION_PROP); True when done. |
+| `unmark_window_version()` | 236 | Remove the version mark before the window goes, as Windows asks. |
+| `acquire_single_instance()` | 247 | Claim the single-instance mutex, or ask the running copy to come forward. |
+| `_ask_running_copy()` | 285 | The lock is taken: ask the running copy to show itself (or to exit); True when asked. |
 
 </div>
 

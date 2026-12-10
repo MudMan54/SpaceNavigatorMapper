@@ -4,6 +4,11 @@ Turn a 3Dconnexion SpaceNavigator into a game controller on Windows: each
 axis direction and both buttons send the keys you choose to the game you
 choose. Logic by Don Muddiman; code by Don Muddiman, ChatGPT and Claude.
 
+**Version 1.0.0** (December 2026) is the first public version, with the
+features of development build v108.221. Version numbers starting with v108 in
+this README and in `CHANGELOG.md` belong to that development history; from
+1.0.0 on they have three parts (1.0.1 for fixes, 1.1.0 for new features).
+
 *** Warning: when downloading the SpaceNavigator Mapper.exe **** 
 Windows Defender may flag the file as a virus; this is a false positive.
 Run  BUILD_EXE_WINDOWS.bat to build a single EXE yourself if you want.
@@ -421,7 +426,7 @@ clicks through the menus, and records what a user would see and every key sent.
 checks NoBack and Tick against the real axis code, and `tests/test_placement.py`
 checks placement on two monitors with different scale factors. GitHub Actions
 runs all of this on every push, and pushing a version tag (for example
-`v108.208`) additionally builds the Mapper with Nuitka on a Windows runner and
+`v1.0.1`) additionally builds the Mapper with Nuitka on a Windows runner and
 publishes `SpaceNavigatorMapper_<version>_Windows.zip` on the repository's
 Releases page: a `SpaceNavigatorMapper` folder with `SpaceNavigatorMapper.exe`
 and the files it needs. Unzip it anywhere and run the EXE inside; keep the

@@ -73,22 +73,37 @@ def is_exit_message(message_id):
 # v108.168: the running copy marks its window with its version (a window
 # property holding the number 108168 for v108.168), so a second start of
 # another version can tell, instead of quietly showing the old one.
+# From v1.0.0 a version has three parts and its number is major × 1,000,000 +
+# minor × 1000 + patch (1000000 for v1.0.0, 1002003 for v1.2.3): never one a
+# development build v108.168 to v108.221 marks its window with (108168 to 108221).
 VERSION_PROP = "MudMan54.SpaceNavigatorMapper.Version"
+THREE_PART = 1_000_000  # numbers from here on are three-part versions
 
 
 def version_number(text):
-    """108168 for "v108.168"; 0 when it cannot be read."""
+    """1000000 for "v1.0.0", 1002003 for "v1.2.3", 108168 for "v108.168"; 0 when it cannot be read."""
     digits = str(text or "").strip().lstrip("vV").split(".")
     try:
-        major, minor = int(digits[0]), int(digits[1]) if len(digits) > 1 else 0
-    except (ValueError, IndexError):
+        parts = [int(part) for part in digits]
+    except ValueError:
         return 0
-    return major * 1000 + minor if 0 <= minor < 1000 else 0
+    if len(parts) == 3:
+        major, minor, patch = parts
+        if major >= 1 and 0 <= minor < 1000 and 0 <= patch < 1000:
+            return major * THREE_PART + minor * 1000 + patch
+        return 0
+    if len(parts) in (1, 2):  # a development build: v108.168
+        major, minor = parts[0], parts[1] if len(parts) == 2 else 0
+        if 0 <= major < THREE_PART // 1000 and 0 <= minor < 1000:
+            return major * 1000 + minor
+    return 0
 
 
 def version_text(number):
-    """ "v108.168" for 108168; "" for 0 (a copy from before v108.168, which does not say)."""
+    """ "v1.2.3" for 1002003, "v108.168" for 108168; "" for 0 (a copy from before v108.168, which does not say)."""
     number = int(number or 0)
+    if number >= THREE_PART:
+        return f"v{number // THREE_PART}.{number // 1000 % 1000}.{number % 1000}"
     return f"v{number // 1000}.{number % 1000:03d}" if number > 0 else ""
 
 

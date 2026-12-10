@@ -644,7 +644,9 @@ def test_build_exe_batch_file():
     out = subprocess.run([sys.executable, "-c", code], cwd=root, capture_output=True, text=True, check=True)
     from spnav_mapper.version import VERSION
 
-    assert out.stdout.strip() == VERSION.lstrip("v") + ".0.0"
+    assert out.stdout.strip() == ".".join(
+        (VERSION.lstrip("v").split(".") + ["0"] * 4)[:4]
+    )  # v1.0.0 → 1.0.0.0
     assert re.fullmatch(r"\d+\.\d+\.\d+\.\d+", out.stdout.strip())
 
 

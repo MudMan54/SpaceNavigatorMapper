@@ -455,6 +455,18 @@ def test_another_version_running_is_not_shown_quietly(results):
     # The taskbar's Restore shows the running copy, whichever version it is.
     assert launches["older running, taskbar restore"]["asked"] == []
     assert launches["version numbers"] == [108168, "v108.164", 0, ""]
+    assert launches["three-part versions"] == [
+        1000000,
+        1000001,
+        1002003,
+        108221,
+        "v1.0.0",
+        "v1.2.3",
+        "v108.221",
+        0,
+        0,
+        0,
+    ]
 
 
 def test_button_comments_as_wide_as_an_axis_comment(results):

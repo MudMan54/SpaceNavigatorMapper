@@ -5,6 +5,28 @@ with every update since. The user's README is the PDF reference manual,
 `spnav_mapper/resources/SpaceNavigator_Mapper_README.pdf`: right-click the
 "SpaceNavigator Mapper" title in the app to open it.
 
+## v1.0.0 — first public version
+
+SpaceNavigator Mapper 1.0.0 is the first public version. It has the
+features of development build v108.221; the entries below this one, numbered
+v108.x, are the development history.
+
+- Turns a 3Dconnexion SpaceNavigator (and the other models listed in the
+  README) into keyboard input for the program you choose: six binds on each
+  of the six axes plus the two buttons, in Hold, Press/Release, Release-only,
+  Press/Repeat, Tick or Macro mode, with NoBack, Rebound and Pass Wait per
+  bind.
+- Profiles per game, loaded by Auto-Profiles when the game comes to the
+  front; Save/Reload (the file it replaces is kept in a backups folder),
+  Save a Copy and New Profile.
+- Profile notes with screenshots of the game's settings and a backup of the
+  game's settings files; Axis History to see and export what each push sent.
+- Version numbers now have three parts: 1.0.1, 1.0.2 … for fixes, 1.1.0 for
+  new features. The window, the README and its PDF, the file names and the
+  EXE's file version say v1.0.0.
+- Starting 1.0.0 while a v108 build is running still offers to exit that
+  build first: the running-version check reads three-part versions.
+
 ## v108.221 — Save a Copy and New Profile in the Save/Reload prompt
 
 - **Save/Reload**'s prompt has two more buttons, at its left, for a name

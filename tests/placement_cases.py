@@ -1943,6 +1943,19 @@ def taskbar_launch_case():
         single_instance.version_number("garbage"),
         single_instance.version_text(0),
     ]
+    # v1.0.0: three-part versions, never equal to a development build's number.
+    out["three-part versions"] = [
+        single_instance.version_number("v1.0.0"),
+        single_instance.version_number("v1.0.1"),
+        single_instance.version_number("v1.2.3"),
+        single_instance.version_number("v108.221"),
+        single_instance.version_text(1000000),
+        single_instance.version_text(1002003),
+        single_instance.version_text(108221),
+        single_instance.version_number("v1.0.1000"),
+        single_instance.version_number("v0.9.0"),
+        single_instance.version_number("v1.0.0.1"),
+    ]
 
     # The running copy, asked to exit: it exits as Options > Exit does.
     class Shown(window_chrome.WindowChromeMixin, Window):

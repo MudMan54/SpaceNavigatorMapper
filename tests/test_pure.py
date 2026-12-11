@@ -705,17 +705,22 @@ def test_readme_photos_are_in_the_repository_and_the_pdf(tmp_path):
     builder = _readme_builder()
     manual = builder.MARKDOWN.read_text(encoding="utf-8")
     sources = _image_sources(manual)
-    assert len(sources) == 8
+    # v1.0.1: the two screenshots first, then the eight photos.
+    assert len(sources) == 10 and [s.rsplit("/", 1)[1] for s in sources[:3]] == [
+        "V1.0.0.jpg",
+        "axis_history.jpg",
+        "desk.jpg",
+    ]
     for source in sources:
         assert (builder.MARKDOWN.parent / source).resolve().is_file(), source
     readme = (builder.ROOT / "README.md").read_text(encoding="utf-8")
     shown = _image_sources(readme)
     assert all((builder.ROOT / s).is_file() for s in shown)
-    # README.md shows every image in docs/images: eight photos, the editor screenshot, three menu animations.
+    # README.md shows every image in docs/images: eight photos, two screenshots, three menu animations.
     images = sorted(
         p.name for p in (builder.ROOT / "docs" / "images").iterdir() if p.suffix in (".jpg", ".gif")
     )
-    assert sorted(pathlib.PurePosixPath(s).name for s in shown) == images and len(images) == 12
+    assert sorted(pathlib.PurePosixPath(s).name for s in shown) == images and len(images) == 13
     # Each image goes into the printed page; a missing one stops the build.
     (tmp_path / "a.jpg").write_bytes(b"\xff\xd8jpeg")
     page = builder.embed_images('<img src="a.jpg" alt="x"><img src="https://x/y.png">', tmp_path)
@@ -724,8 +729,8 @@ def test_readme_photos_are_in_the_repository_and_the_pdf(tmp_path):
         builder.embed_images('<img src="missing.png">', tmp_path)
     pypdf = pytest.importorskip("pypdf")
     reader = pypdf.PdfReader(str(builder.PDF))
-    images = sum(len(page.images) for page in reader.pages[:6])
-    assert images == 8
+    images = sum(len(page.images) for page in reader.pages)
+    assert images == 10
 
 
 # --- Axis history (v108.149) ------------------------------------------------------

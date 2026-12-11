@@ -5,6 +5,19 @@ with every update since. The user's README is the PDF reference manual,
 `spnav_mapper/resources/SpaceNavigator_Mapper_README.pdf`: right-click the
 "SpaceNavigator Mapper" title in the app to open it.
 
+## v1.0.1 — screenshots first in the README
+
+- The README PDF (Help > Open README (PDF)) now opens with screenshots of
+  the editor and of the Axis History window, a link to the menu animations
+  on the GitHub page, then the photo of the build on the desk. The README
+  window (Help > Open README in a window) says the screenshots and photos
+  are in the PDF.
+- The GitHub page (README.md) opens with a Screenshots section: the editor,
+  Axis History, and animations of the menus, the bind right-click menus, the
+  macro editor and the key picker; the version notes and the photos follow.
+- Both now say at the top: no drivers or 3Dconnexion software required.
+- No change to how the Mapper works.
+
 ## v1.0.0 — first public version
 
 SpaceNavigator Mapper 1.0.0 is the first public version. It has the

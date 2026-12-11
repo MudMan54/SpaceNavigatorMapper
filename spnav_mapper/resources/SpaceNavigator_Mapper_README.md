@@ -1,9 +1,10 @@
 # SpaceNavigator Mapper — Full Editor README
 
 **Application:** SpaceNavigator Mapper (Windows / PyQt6)  
-**Version:** v1.0.0 (12/10/2026)  
+**Version:** v1.0.1 (12/11/2026)  
 **GitHub:** <https://github.com/MudMan54/SpaceNavigatorMapper>  
 **Purpose:** Map a 3Dconnexion SpaceNavigator's six motion axes and two hardware buttons to keyboard inputs.  
+**No drivers or 3Dconnexion software required:** the Mapper reads the device directly; 3DxWare does not need to be installed.  
 **Interface covered:** the Full Editor, the application's only interface. Compact Mode was removed in v108.137.  
 **Logic by:** Don Muddiman  
 **Code by:** Don Muddiman, ChatGPT and Claude
@@ -14,7 +15,16 @@
 >
 > **Main additions since the v71.21 edition:** six binds per axis (36 motion binds); Tick and Macro modes; NoBack per bind, chosen by right-clicking a Bind button; green Bind Dir and white NoBack lines on the Bind buttons; the axis name and value in each panel's border (the Reset button moved to the right-click menu); Auto Load / Manual On / Off; Auto-Profiles; Save/Reload with a confirm prompt whose file name can be changed; Load Backup; Delete Linked Program; Display sizes and Positions Saved; the system tray and its Profiles menu; one running copy; the EXE build; and this README, as a PDF or in a window, from a right-click on the title.
 
-<!-- PHOTOS -->
+<!-- PHOTOS: *The screenshots and photos are in the PDF: Help > Open README (PDF).* -->
+<div class="photo-shot">
+<figure><img src="../../docs/images/V1.0.0.jpg" alt="The SpaceNavigator Mapper v1.0.0 editor with a Call of Duty 4 profile loaded"><figcaption>The editor in v1.0.0 with a Call of Duty 4 profile: six axes, six binds on each, and each axis's Quick Bind settings.</figcaption></figure>
+</div>
+<div class="photo-shot">
+<figure><img src="../../docs/images/axis_history.jpg" alt="The Axis History window with graphs of the X, Y and Z axes and the keys their binds sent"><figcaption>Axis History (Options &gt; Axis History): each axis's last seconds as a graph, with the binds' bands, the keys sent, NoBack and Pass Wait, and the list of keys below.</figcaption></figure>
+</div>
+
+Animations of the menus, the bind right-click menus, the macro editor and the key picker are on the GitHub page: <https://github.com/MudMan54/SpaceNavigatorMapper#screenshots>.
+
 <div class="photo-hero">
 <figure><img src="../../docs/images/desk.jpg" alt="Don's desk with his custom SpaceNavigator build"><figcaption>Don's desk: his custom SpaceNavigator build, left of the keyboard, with the game on the main monitor.</figcaption></figure>
 </div>
@@ -416,7 +426,7 @@ The editor's title bar has no maximize button; a maximize from the keyboard (Win
 
 <!-- BEGIN FUNCTION REFERENCE: written by tools/build_readme_pdf.py -->
 
-The inventory lists every **top-level function and class method** of the `spnav_mapper` package of v1.0.0, with its source line and purpose (the first line of its docstring). It is written by `tools/build_readme_pdf.py` from the source, so it stays complete when the code changes. An underscore prefix means an internal helper or event handler; it does not imply a user-visible control. Nested callbacks are not listed. Line numbers refer to v1.0.0 and change in later releases.
+The inventory lists every **top-level function and class method** of the `spnav_mapper` package of v1.0.1, with its source line and purpose (the first line of its docstring). It is written by `tools/build_readme_pdf.py` from the source, so it stays complete when the code changes. An underscore prefix means an internal helper or event handler; it does not imply a user-visible control. Nested callbacks are not listed. Line numbers refer to v1.0.1 and change in later releases.
 
 **1256 functions and methods in 65 modules.**
 

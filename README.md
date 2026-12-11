@@ -4,6 +4,38 @@ Turn a 3Dconnexion SpaceNavigator into a game controller on Windows: each
 axis direction and both buttons send the keys you choose to the game you
 choose. Logic by Don Muddiman; code by Don Muddiman, ChatGPT and Claude.
 
+**No drivers or 3Dconnexion software required.** The Mapper reads the
+device directly; 3DxWare does not need to be installed.
+
+## Screenshots
+
+<p align="center">
+  <img src="docs/images/V1.0.0.jpg" alt="The SpaceNavigator Mapper v1.0.0 editor with a Call of Duty 4 profile loaded" width="760"><br>
+  <sub>The editor in v1.0.0 with a Call of Duty 4 profile: six axes, six binds on each, and each axis's Quick Bind settings.</sub>
+</p>
+
+<p align="center">
+  <img src="docs/images/axis_history.jpg" alt="The Axis History window with graphs of the X, Y and Z axes and the keys their binds sent" width="760"><br>
+  <sub>Axis History: each axis's last seconds as a graph, with the binds' bands, the keys sent, NoBack and Pass Wait, and the list of keys below.</sub>
+</p>
+
+<p align="center">
+  <img src="docs/images/menus_main.gif" alt="The Auto-Profiles, Options, Display and Help menus opened one after another" width="760"><br>
+  <sub>The menu bar: Auto-Profiles, Options, Display and Help, with their tooltips.</sub>
+</p>
+
+<p align="center">
+  <img src="docs/images/menus_bind.gif" alt="A bind button's right-click menu and its Pass Wait submenu" width="760"><br>
+  <sub>A bind's right-click menu: Bind Enabled, NoBack, Rebound, Pass Wait, Copy and Paste.</sub>
+</p>
+
+<p align="center">
+  <img src="docs/images/menus_macro_keys.gif" alt="The macro editor and the key picker" width="760"><br>
+  <sub>The macro editor, and the key picker for a bind's key combination.</sub>
+</p>
+
+## About this version
+
 **Version 1.0.0** (December 2026) is the first public version, with the
 features of development build v108.221. Version numbers starting with v108 in
 this README and in `CHANGELOG.md` belong to that development history; from
@@ -20,11 +52,6 @@ PyQt5 version. To run the `.py` files, install PyQt6 once with
 `py -m pip install PyQt6`, or let the Mapper offer to install it when it starts
 without it. PyQt5 is no longer used. An EXE needs neither: PyQt6 is built into
 it, and `BUILD_EXE_WINDOWS.bat` installs PyQt6 for the build.
-
-<p align="center">
-  <img src="docs/images/V1.0.0.jpg" alt="The SpaceNavigator Mapper v1.0.0 editor with a Call of Duty 4 profile loaded" width="760"><br>
-  <sub>The editor in v1.0.0 with a Call of Duty 4 profile: six axes, six binds on each, and each axis's Quick Bind settings.</sub>
-</p>
 
 <p align="center">
   <img src="docs/images/desk.jpg" alt="Don's desk with his custom SpaceNavigator build" width="760"><br>
@@ -213,23 +240,6 @@ SpaceNavigator has been tested with real hardware. No 3Dconnexion driver is
 needed.
 
 
-## The menus
-
-<p align="center">
-  <img src="docs/images/menus_main.gif" alt="The Auto-Profiles, Options, Display and Help menus opened one after another" width="760"><br>
-  <sub>The menu bar: Auto-Profiles, Options, Display and Help, with their tooltips.</sub>
-</p>
-
-<p align="center">
-  <img src="docs/images/menus_bind.gif" alt="A bind button's right-click menu and its Pass Wait submenu" width="760"><br>
-  <sub>A bind's right-click menu: Bind Enabled, NoBack, Rebound, Pass Wait, Copy and Paste.</sub>
-</p>
-
-<p align="center">
-  <img src="docs/images/menus_macro_keys.gif" alt="The macro editor and the key picker" width="760"><br>
-  <sub>The macro editor, and the key picker for a bind's key combination.</sub>
-</p>
-
 ## Photos
 
 Don's custom build using a SpaceNavigator: a ball placed over the original
@@ -406,7 +416,7 @@ spnav_mapper/
     readme_viewer.py        the title's README drop-down: the PDF, or a window
     keyboard_popup.py, widgets.py, profile_marquee.py, ...
   resources/                the icon and the README (Markdown and PDF)
-docs/images/                the photos, the editor screenshot and the menu animations in this README; the photos in the README PDF
+docs/images/                the screenshots, menu animations and photos in this README; the screenshots and photos in the README PDF
 tests/                      pytest suite (see below)
 tools/build_single_file.py  builds the single-file edition
 tools/build_readme_pdf.py   updates the README's version and function list, prints the PDF (photos put in it)

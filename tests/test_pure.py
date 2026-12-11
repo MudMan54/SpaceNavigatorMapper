@@ -711,9 +711,11 @@ def test_readme_photos_are_in_the_repository_and_the_pdf(tmp_path):
     readme = (builder.ROOT / "README.md").read_text(encoding="utf-8")
     shown = _image_sources(readme)
     assert all((builder.ROOT / s).is_file() for s in shown)
-    # README.md shows every image in docs/images: the eight photos and the v1.0.0 editor screenshot.
-    images = sorted(p.name for p in (builder.ROOT / "docs" / "images").glob("*.jpg"))
-    assert sorted(pathlib.PurePosixPath(s).name for s in shown) == images and len(images) == 9
+    # README.md shows every image in docs/images: eight photos, the editor screenshot, three menu animations.
+    images = sorted(
+        p.name for p in (builder.ROOT / "docs" / "images").iterdir() if p.suffix in (".jpg", ".gif")
+    )
+    assert sorted(pathlib.PurePosixPath(s).name for s in shown) == images and len(images) == 12
     # Each image goes into the printed page; a missing one stops the build.
     (tmp_path / "a.jpg").write_bytes(b"\xff\xd8jpeg")
     page = builder.embed_images('<img src="a.jpg" alt="x"><img src="https://x/y.png">', tmp_path)

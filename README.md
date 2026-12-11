@@ -212,6 +212,24 @@ Bluetooth Edition C63A, Universal Receiver C652). Only the original
 SpaceNavigator has been tested with real hardware. No 3Dconnexion driver is
 needed.
 
+
+## The menus
+
+<p align="center">
+  <img src="docs/images/menus_main.gif" alt="The Auto-Profiles, Options, Display and Help menus opened one after another" width="760"><br>
+  <sub>The menu bar: Auto-Profiles, Options, Display and Help, with their tooltips.</sub>
+</p>
+
+<p align="center">
+  <img src="docs/images/menus_bind.gif" alt="A bind button's right-click menu and its Pass Wait submenu" width="760"><br>
+  <sub>A bind's right-click menu: Bind Enabled, NoBack, Rebound, Pass Wait, Copy and Paste.</sub>
+</p>
+
+<p align="center">
+  <img src="docs/images/menus_macro_keys.gif" alt="The macro editor and the key picker" width="760"><br>
+  <sub>The macro editor, and the key picker for a bind's key combination.</sub>
+</p>
+
 ## Photos
 
 Don's custom build using a SpaceNavigator: a ball placed over the original
@@ -388,7 +406,7 @@ spnav_mapper/
     readme_viewer.py        the title's README drop-down: the PDF, or a window
     keyboard_popup.py, widgets.py, profile_marquee.py, ...
   resources/                the icon and the README (Markdown and PDF)
-docs/images/                the photos and the editor screenshot in this README, the photos in the README PDF
+docs/images/                the photos, the editor screenshot and the menu animations in this README; the photos in the README PDF
 tests/                      pytest suite (see below)
 tools/build_single_file.py  builds the single-file edition
 tools/build_readme_pdf.py   updates the README's version and function list, prints the PDF (photos put in it)

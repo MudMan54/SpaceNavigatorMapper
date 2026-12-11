@@ -1,6 +1,7 @@
 """Unit tests for the modules that need neither Qt nor Windows."""
 
 import json
+import pathlib
 
 import pytest
 
@@ -709,7 +710,10 @@ def test_readme_photos_are_in_the_repository_and_the_pdf(tmp_path):
         assert (builder.MARKDOWN.parent / source).resolve().is_file(), source
     readme = (builder.ROOT / "README.md").read_text(encoding="utf-8")
     shown = _image_sources(readme)
-    assert len(shown) == 8 and all((builder.ROOT / s).is_file() for s in shown)
+    assert all((builder.ROOT / s).is_file() for s in shown)
+    # README.md shows every image in docs/images: the eight photos and the v1.0.0 editor screenshot.
+    images = sorted(p.name for p in (builder.ROOT / "docs" / "images").glob("*.jpg"))
+    assert sorted(pathlib.PurePosixPath(s).name for s in shown) == images and len(images) == 9
     # Each image goes into the printed page; a missing one stops the build.
     (tmp_path / "a.jpg").write_bytes(b"\xff\xd8jpeg")
     page = builder.embed_images('<img src="a.jpg" alt="x"><img src="https://x/y.png">', tmp_path)

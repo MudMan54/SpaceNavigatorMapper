@@ -22,6 +22,11 @@ without it. PyQt5 is no longer used. An EXE needs neither: PyQt6 is built into
 it, and `BUILD_EXE_WINDOWS.bat` installs PyQt6 for the build.
 
 <p align="center">
+  <img src="docs/images/V1.0.0.jpg" alt="The SpaceNavigator Mapper v1.0.0 editor with a Call of Duty 4 profile loaded" width="760"><br>
+  <sub>The editor in v1.0.0 with a Call of Duty 4 profile: six axes, six binds on each, and each axis's Quick Bind settings.</sub>
+</p>
+
+<p align="center">
   <img src="docs/images/desk.jpg" alt="Don's desk with his custom SpaceNavigator build" width="760"><br>
   <sub>Don's desk: his custom SpaceNavigator build, left of the keyboard (more in <a href="#photos">Photos</a>).</sub>
 </p>
@@ -383,7 +388,7 @@ spnav_mapper/
     readme_viewer.py        the title's README drop-down: the PDF, or a window
     keyboard_popup.py, widgets.py, profile_marquee.py, ...
   resources/                the icon and the README (Markdown and PDF)
-docs/images/                the photos in this README and the README PDF
+docs/images/                the photos and the editor screenshot in this README, the photos in the README PDF
 tests/                      pytest suite (see below)
 tools/build_single_file.py  builds the single-file edition
 tools/build_readme_pdf.py   updates the README's version and function list, prints the PDF (photos put in it)
